@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **46** ・ 🟡 Partial **25** ・ 🔵 Planned **151** ・ ⚪ Later **3**
+🟢 Available **47** ・ 🟡 Partial **25** ・ 🔵 Planned **150** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -22,7 +22,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Parent-child object hierarchies | Core engine | 🔵 Planned |
 | Reusable object prefabs | Core engine | 🔵 Planned |
 | Multi-object editing | Core engine | 🔵 Planned |
-| Real-time performance profiler | Core engine | 🔵 Planned |
+| Real-time performance profiler | Core engine | 🟢 Available |
 | Offline 3D scene editing | Available tools | 🟢 Available |
 | Orbit, transform and snap | Available tools | 🟢 Available |
 | Scene search and inspectors | Available tools | 🟢 Available |

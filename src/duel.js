@@ -143,9 +143,9 @@ else{camera.position.copy(target).add(g.cam==='Overhead'?new V(0,16,3):offset.mu
 $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'  ·  ':'')+(won?'Level complete!   ·   R to replay':(remaining?remaining+(remaining===1?' pickup left   ·   ':' pickups left   ·   '):'')+(rig?Math.round(rig.speed*3.6)+' km/h · WASD drive · Space brake · R reset':car?Math.round(body.velocity.length()*3.6)+' km/h  ·  WASD drive  ·  Space brake  ·  R reset':'WASD move   ·   Space jump   ·   Drag to look   ·   R reset')))
 }
 let last=performance.now(),acc=0
-function frame(now){let dt=Math.min(.08,(now-last)/1000);last=now
+function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1))}
-renderer.render(scene,camera);requestAnimationFrame(frame)}
+const t1=performance.now();renderer.render(scene,camera);sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -2044,5 +2044,26 @@ async function offerRecovery(){
  })
  click('dismissLast',()=>box.hidden=true)
  }catch(e){localError(e)}
+}
+let profileFrames=0,profileElapsed=0,profileStep=0,profileDraw=0,profilePeak=0
+click('profileBtn',()=>{
+ $('perf').hidden=!$('perf').hidden
+ $('profileBtn').classList.toggle('active',!$('perf').hidden)
+})
+function sampleFrame(delta,update,draw){
+ if($('perf').hidden)return
+ profileElapsed+=delta;profileFrames++;profileStep+=update;profileDraw+=draw
+ profilePeak=Math.max(profilePeak,delta)
+ if(profileElapsed<300)return
+ const info=renderer.info,avg=n=>(n/profileFrames).toFixed(1)
+ $('perf').textContent=[
+ Math.round(1000*profileFrames/profileElapsed)+' FPS · '+avg(profileElapsed)+' ms/frame',
+ 'Slowest '+profilePeak.toFixed(1)+' ms',
+ 'Update '+avg(profileStep)+' ms · Draw CPU '+avg(profileDraw)+' ms',
+ info.render.calls+' calls · '+info.render.triangles.toLocaleString()+' triangles',
+ info.memory.geometries+' geometries · '+info.memory.textures+' textures',
+ meshes.length+' objects · '+fleet.length+' rigs'
+ ].join('\n')
+ profileFrames=profileElapsed=profileStep=profileDraw=profilePeak=0
 }
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
