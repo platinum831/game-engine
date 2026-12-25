@@ -1,0 +1,24 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+try{
+const p=await browser.newPage({viewport:{width:1600,height:950}}),errors=[]
+p.setDefaultTimeout(6000)
+p.on('pageerror',e=>errors.push(e.message))
+p.on('dialog',d=>d.accept())
+await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+const click=id=>p.locator('#'+id).click()
+await click('fresh')
+await p.evaluate(()=>{
+const n=document.getElementById('name')
+for(let i=0;i<81;i++){n.value='Version '+i;n.dispatchEvent(new Event('change'))}
+for(let i=0;i<81;i++)document.getElementById('undo').click()
+if(n.value!=='Untitled')throw Error(n.value)
+for(let i=0;i<81;i++)document.getElementById('redo').click()
+if(n.value!=='Version 80')throw Error(n.value)
+})
+
+assert.deepEqual(errors,[])
+console.log('Editor checks passed')
+}finally{await browser.close()}
+})()

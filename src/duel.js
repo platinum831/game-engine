@@ -31,8 +31,9 @@ let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.mo
 surfaceMaterial(m,o);m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
 scene.background=new T.Color(g.sky);if(!running)select(idx)
 }
-function checkpoint(){past.push(structuredClone(g));if(past.length>40)past.shift();future=[]}
-function restore(from,to){if(!from.length||running)return;to.push(g);g=from.pop();idx=Math.min(idx,g.objects.length-1);build();world()}
+function historyLabels(){ $('undo').title='Undo · '+past.length; $('redo').title='Redo · '+future.length }
+function checkpoint(){past.push(structuredClone(g));future=[];historyLabels()}
+function restore(from,to){if(!from.length||running)return;to.push(g);g=from.pop();historyLabels();idx=Math.min(idx,g.objects.length-1);build();world()}
 function click(id,f){$(id).onclick=f}
 function button(parent,text,f){let b=document.createElement('button');b.textContent=text;b.onclick=f;parent.append(b);return b}
 function list(){let l=$('list');l.replaceChildren();g.objects.forEach((o,i)=>{if(o.name.toLowerCase().includes($('filter').value.toLowerCase()))button(l,'◇  '+o.name,()=>select(i)).classList.toggle('active',idx===i)})}
@@ -1375,7 +1376,7 @@ plan=original>=0?structuredClone(g.objects[original].rig):demoRig()
 dirtyLab=false;backups=[];ahead=[];lab.showModal();resetLab()
 }
 function resetLab(){pick=[];chosen=null;gesture=null;zoom=1;pan=[0,0];$('rigName').value=plan.name;$('tip').textContent='';setTool('Select');renderFields();paintLab()}
-function saveLab(){backups.push(structuredClone(plan));if(backups.length>70)backups.shift();ahead=[];dirtyLab=true}
+function saveLab(){backups.push(structuredClone(plan));ahead=[];dirtyLab=true}
 function rewindLab(a,b){if(!a.length)return;b.push(plan);plan=a.pop();dirtyLab=true;resetLab()}
 function setTool(t){
 pick=[];tool=t
