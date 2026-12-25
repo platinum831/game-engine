@@ -95,7 +95,7 @@ function row(parent){let d=document.createElement('div');d.className='row';paren
 function select(i){
 idx=i;gizmo.detach();list();let panel=$('props'),o=g.objects[i];panel.replaceChildren();$('status').textContent=g.objects.length+' objects'
 if(!o){panel.textContent='Select an object or add one below the viewport.';return}
-if(!brush)gizmo.attach(meshes[i]);field(panel,'Name',o,'name','text');parentField(panel,o)
+if(!brush)gizmo.attach(meshes[i]);field(panel,'Name',o,'name','text');parentField(panel,o);button(panel,'Save prefab',()=>savePrefab(o))
 for(let [key,label] of [['p','Position'],['r','Rotation °'],['s','Scale']]){
 if((o.rig||o.shape==='Truck')&&key==='s')continue;panel.append(label);let d=row(panel);for(let j=0;j<3;j++)field(d,'XYZ'[j],o[key],j,'number',key==='s'?.05:-1000,1000).id=key+j}
 if(o.rig){button(panel,'Edit frame',beginLab);o.launch??=0;o.behavior??='Coast';field(panel,'Launch · km/h',o,'launch','number',0,140);field(panel,'When not driving',o,'behavior',['Coast','Accelerate','Brake'])}else if(!o.model)field(panel,'Material',o,'color','color')
@@ -2033,7 +2033,10 @@ async function showLibrary(){
  const container=$('records')
  container.replaceChildren()
  try{
- const entries=(await library('getAll')).filter(x=>x.kind==='project'||x.kind==='auto').sort((a,b)=>b.time-a.time)
+ const allEntries=await library('getAll')
+ $('prefabList').replaceChildren()
+ for(const e of allEntries.filter(x=>x.kind==='prefab'))prefabRow(e)
+ const entries=allEntries.filter(x=>x.kind==='project'||x.kind==='auto').sort((a,b)=>b.time-a.time)
  if(!entries.length)container.textContent='No local projects yet. Save a copy above.'
  for(const entry of entries){
   const line=row(container),label=document.createElement('span')
@@ -2223,5 +2226,34 @@ function followFamily(){
   new T.Matrix4().multiplyMatrices(parent.matrix,local).decompose(m.position,m.quaternion,m.scale)
   boxes[i].setFromObject(m)
  }
+}
+async function savePrefab(o){
+ const title=prompt('Prefab name',o.name)?.trim()
+ if(!title)return
+ const data=project()
+ data.objects=duplicateGroup([o,...g.objects.filter(c=>ancestors(c).includes(o))])
+ try{
+ await library('put',{kind:'prefab',id:crypto.randomUUID(),title,data,time:Date.now()})
+ $('projects').click()
+ }catch(e){$('projects').click();localError(e)}
+}
+function prefabRow(entry){
+ const line=row($('prefabList')),label=document.createElement('span')
+ label.textContent=entry.title+' · '+entry.data.objects.length+' objects';line.append(label)
+ button(line,'Place',async()=>{
+  try{
+   await prepare(entry.data)
+   if(running||!$('library').open)return
+   const copies=duplicateGroup(entry.data.objects),origin=copies[0].p.slice()
+   checkpoint()
+   for(const c of copies){
+    c.p[0]+=orbit.target.x-origin[0]
+    c.p[2]+=orbit.target.z-origin[2]
+   }
+   idx=g.objects.length
+   g.objects.push(...copies);$('library').close();build()
+  }catch(e){localError(e)}
+ })
+ button(line,'Delete',()=>{if(confirm('Remove prefab '+entry.title+' from this browser?'))library('delete',entry.id).then(showLibrary).catch(localError)})
 }
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
