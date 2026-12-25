@@ -1960,4 +1960,50 @@ $('vOne').value=mode==='Rear-end'?85:60
 $('vTwo').value=mode==='Parked target'?0:mode==='Rear-end'?15:60
 }
 
+// Local projects use structured clones so GLB data and terrain survive a reload.
+let libraryDB
+function library(action,...args){
+ if(!libraryDB)libraryDB=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('relay-workspace',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('entries',{keyPath:'id'})
+  request.onsuccess=()=>resolve(request.result)
+  request.onerror=()=>reject(request.error)
+ })
+ return libraryDB.then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction('entries',action.startsWith('get')?'readonly':'readwrite')
+  const request=tx.objectStore('entries')[action](...args)
+  tx.oncomplete=()=>resolve(request.result)
+  tx.onabort=()=>reject(tx.error)
+ }))
+}
+function localError(e){$('libraryNote').textContent='Storage error: '+e.message+' · Use Save project to download JSON.'}
+async function openEntry(entry){
+ await prepare(entry.data)
+ if(running)return
+ checkpoint();g=entry.data;idx=0;home();build();world();$('library').close()
+}
+async function showLibrary(){
+ const container=$('records')
+ container.replaceChildren()
+ try{
+ const entries=(await library('getAll')).filter(x=>x.kind==='project').sort((a,b)=>b.time-a.time)
+ if(!entries.length)container.textContent='No local projects yet. Save a copy above.'
+ for(const entry of entries){
+  const line=row(container),label=document.createElement('span')
+  label.textContent=entry.title+' · '+new Date(entry.time).toLocaleString()
+  line.append(label)
+  button(line,'Open',()=>openEntry(entry).catch(localError))
+  button(line,'Rename',async()=>{const title=prompt('Project title',entry.title)?.trim()
+   if(title){entry.title=entry.data.title=title;await library('put',entry).then(showLibrary).catch(localError)}})
+  button(line,'Delete',()=>{if(confirm('Remove this saved copy of '+entry.title+'?'))library('delete',entry.id).then(showLibrary).catch(localError)})
+ }
+ }catch(e){localError(e)}
+}
+if(!standalone){
+ click('projects',()=>{$('library').showModal();showLibrary()})
+ click('saveCopy',()=>library('put',{kind:'project',id:crypto.randomUUID(),title:g.title,data:structuredClone(g),time:Date.now()}).then(showLibrary).catch(localError))
+ for(const [id,name] of [['fresh','Blank level'],['yard','Crash yard'],['ridge','Mud trails'],['range','Collision range']]){
+ button($('templates'),name,()=>{$('library').close();$(id).click()})
+ }
+}
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[]}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
