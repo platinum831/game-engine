@@ -1,8 +1,8 @@
-# Relay 3D · Game Engine
+# Relay 3D Â· Game Engine
 
 Build 3D games offline, sculpt terrain, script gameplay and test custom node-and-beam vehicles.
 
-**[Download the project](https://github.com/platinum831/game-engine/archive/refs/heads/main.zip)** · [Development roadmap](ROADMAP.md) · [Collision Range guide](guides/Collision-Guide.md)
+**[Download the project](https://github.com/platinum831/game-engine/archive/refs/heads/main.zip)** Â· [Development roadmap](ROADMAP.md) Â· [Collision Range guide](guides/Collision-Guide.md)
 
 ## Start here
 
@@ -19,10 +19,10 @@ The 225 entries include 150 feature goals, 15 editors, 18 test tools, 39 current
 
 | Phases | Focus |
 | --- | --- |
-| 1–3 | Editor stability, soft-body collision and vehicle construction |
-| 4–6 | Suspension, tires, drivetrain, soil and water |
-| 7–9 | Graphics, audio, machinery and destructible worlds |
-| 10–11 | Gameplay, AI, mods and publishing |
+| 1â€“3 | Editor stability, soft-body collision and vehicle construction |
+| 4â€“6 | Suspension, tires, drivetrain, soil and water |
+| 7â€“9 | Graphics, audio, machinery and destructible worlds |
+| 10â€“11 | Gameplay, AI, mods and publishing |
 | 12 | Multiplayer, iOS and Android exports deferred |
 
 ## Guides and limits
@@ -34,6 +34,10 @@ Read [Frame Lab](guides/Frame-Lab-Guide.md), [terrain deformation](guides/World-
 Use Node.js 20+ with esbuild 0.25.5 on PATH or set ESBUILD_BINARY_PATH to its executable. Run `node build.mjs` from the repository root. The build bundles [editor source](src/duel.js) into [the template](src/duel.html) and replaces Relay-Collision-Range.html. Vendored Three.js, cannon-es and fengari-web include their licenses in src.
 
 To run collision and braking diagnostics, change into src and run `node duel/check.mjs`. This prints measurements for comparison.
+
+## Windows editor
+
+Run the Windows build below and launch **windows/Editor/RelayEditor.exe**. Keep the entire Editor folder together. This is a desktop WebView2 application with a separate local profile. Move projects between the browser and desktop versions via Save project and Open. See the [editor guide](guides/Editor.md) for the project library, recovery, batch editing, layouts and profiling.
 
 ## Windows games
 

@@ -3,3 +3,4 @@
 *.zip
 node_modules/
 Relay-plan.json
+/windows/Editor/
