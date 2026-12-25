@@ -32,8 +32,8 @@ surfaceMaterial(m,o);m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData
 scene.background=new T.Color(g.sky);if(!running)select(idx)
 }
 function historyLabels(){ $('undo').title='Undo · '+past.length; $('redo').title='Redo · '+future.length }
-function checkpoint(){past.push(structuredClone(g));future=[];historyLabels()}
-function restore(from,to){if(!from.length||running)return;to.push(g);g=from.pop();historyLabels();idx=Math.min(idx,g.objects.length-1);build();world()}
+function checkpoint(){queueSave();past.push(structuredClone(g));future=[];historyLabels()}
+function restore(from,to){if(!from.length||running)return;to.push(g);g=from.pop();queueSave();historyLabels();idx=Math.min(idx,g.objects.length-1);build();world()}
 function click(id,f){$(id).onclick=f}
 function button(parent,text,f){let b=document.createElement('button');b.textContent=text;b.onclick=f;parent.append(b);return b}
 function list(){let l=$('list');l.replaceChildren();g.objects.forEach((o,i)=>{if(o.name.toLowerCase().includes($('filter').value.toLowerCase()))button(l,'◇  '+o.name,()=>select(i)).classList.toggle('active',idx===i)})}
@@ -89,7 +89,7 @@ boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role=
 physics();initRuntime();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 function start(){
-if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');beginCampaign()
+if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
 player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert('Assign Player behavior to an object first.')
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
@@ -1986,11 +1986,11 @@ async function showLibrary(){
  const container=$('records')
  container.replaceChildren()
  try{
- const entries=(await library('getAll')).filter(x=>x.kind==='project').sort((a,b)=>b.time-a.time)
+ const entries=(await library('getAll')).filter(x=>x.kind==='project'||x.kind==='auto').sort((a,b)=>b.time-a.time)
  if(!entries.length)container.textContent='No local projects yet. Save a copy above.'
  for(const entry of entries){
   const line=row(container),label=document.createElement('span')
-  label.textContent=entry.title+' · '+new Date(entry.time).toLocaleString()
+  label.textContent=(entry.kind==='auto'?'Autosave · ':'')+entry.title+' · '+new Date(entry.time).toLocaleString()
   line.append(label)
   button(line,'Open',()=>openEntry(entry).catch(localError))
   button(line,'Rename',async()=>{const title=prompt('Project title',entry.title)?.trim()
@@ -2005,5 +2005,29 @@ if(!standalone){
  for(const [id,name] of [['fresh','Blank level'],['yard','Crash yard'],['ridge','Mud trails'],['range','Collision range']]){
  button($('templates'),name,()=>{$('library').close();$(id).click()})
  }
+}
+let autoTimer, pendingSave=false, saveSequence=0
+const sessionId=crypto.randomUUID()
+function queueSave(){
+ if(standalone)return
+ pendingSave=true
+ clearTimeout(autoTimer)
+ autoTimer=setTimeout(flushSave,950)
+}
+async function flushSave(){
+ if(!pendingSave||standalone)return
+ if(running||painting||gizmo.dragging){autoTimer=setTimeout(flushSave,1000);return}
+ const seq=++saveSequence
+ pendingSave=false
+ try{
+ const entry={kind:'auto',id:'auto-'+sessionId,title:g.title,time:Date.now(),data:structuredClone(g)}
+ await library('put',entry)
+ $('saveState').textContent='Autosaved · '+new Date(entry.time).toLocaleTimeString()
+ if($('library').open)showLibrary()
+ }catch(e){$('saveState').textContent='Autosave failed · Save JSON';localError(e)}
+}
+if(!standalone){
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()})
+ window.addEventListener('pagehide',flushSave)
 }
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[]}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
