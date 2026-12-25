@@ -1,0 +1,113 @@
+<!doctype html><meta charset=utf-8><title>Relay • Game Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111319;color:#eceef4;font:14px Segoe UI,sans-serif}header,footer,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,footer{padding:14px 18px;background:#1a1d25;border-bottom:1px solid #30343d}strong{font-size:19px;letter-spacing:2px}em{color:#a9f488;font-style:normal}.push{flex:1}button,input,select{font:inherit;color:inherit;background:#292e39;border:1px solid #393e49;padding:9px;border-radius:7px;min-width:0}button{cursor:pointer;font-weight:600}button:hover{border-color:#a9f488}.on,#play{color:#162416;background:#a9f488}main{display:grid;grid-template-columns:180px minmax(380px,1fr) 218px;min-height:calc(100vh - 125px)}aside{background:#191c23;padding:16px}aside button,aside input,aside select{width:100%;margin:4px 0;text-align:left}h3{font-size:11px;color:#a4adbe;text-transform:uppercase;letter-spacing:1.6px;margin:18px 0 10px}section{padding:20px;align-self:center}canvas{width:100%;display:block;touch-action:none;border-radius:8px;outline:1px solid #424758;margin:15px 0;cursor:crosshair}small,footer,label,p{color:#adb5c7;line-height:1.55}b{font-size:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}input[type=color]{height:38px;padding:4px}#tools span{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:10px}#title{width:160px}#status{color:#a9f488}
+</style>
+<header><strong><em>◩</em> RELAY</strong><input id=title aria-label="Game title"><button id=fresh>New</button><button id=openGame>Open</button><button id=save>Save project</button><div class=push></div><button id=exportGame>Export game ↗</button><button id=play>▶ Play</button></header>
+<main><aside><h3>Tools</h3><div id=tools></div><h3>Scene</h3><select id=mode><option>Platformer</option><option>Top-down</option></select><label>Sky<input type=color id=sky></label><label>Move speed<input type=number id=speed min=1 max=15></label><label>Jump power<input type=number id=jump min=1 max=25></label></aside>
+<section><div class=row><b id=state>Scene editor</b><div class=push></div><button id=undo>↶ Undo</button><button id=redo>↷ Redo</button><button id=grid>Grid</button></div><canvas id=view width=960 height=540></canvas><div class=row><small id=hint></small><div class=push></div><small id=pos></small></div></section>
+<aside><h3>Inspector</h3><div id=inspect></div><h3>How to play</h3><p>Move with WASD or arrows. Jump with Space. Collect every gem and reach the gate. Press R to restart.</p><h3>Project</h3><small>Save a project to edit it later. Export a standalone HTML file to share your game.</small></aside></main>
+<footer><span id=status></span><div class=push></div>960 × 540 &nbsp; / &nbsp; 30 px grid &nbsp; / &nbsp; Ctrl + S saves</footer>
+<input hidden type=file id=file accept=".json"><input hidden type=file id=art accept="image/png,image/jpeg,image/webp">
+<script>
+function engine(c,g,edit=false){
+let ctx=c.getContext('2d'),keys={},images={},a,p,vx,vy,ground,end,t=0,last=0,acc=0,id;
+function reset(){a=g.objects.map(o=>({...o}));p=a.find(o=>o.type==='Player');vx=vy=t=0;ground=false;end=''}
+reset()
+function key(e){if(e.target.matches('input,select'))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=e.type==='keydown';if(keys.KeyR)reset()}
+function blur(){keys={}}
+function hit(o){return p.x<o.x+o.w&&p.x+p.w>o.x&&p.y<o.y+o.h&&p.y+p.h>o.y}
+function step(){
+if(end)return;t++;
+let top=g.mode==='Top-down',up=keys.ArrowUp||keys.KeyW,down=keys.ArrowDown||keys.KeyS;
+vx=((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0))*g.speed;
+if(top)vy=((down?1:0)-(up?1:0))*g.speed;
+else{if(ground&&(keys.Space||up))vy=-g.jump;vy=Math.min(18,vy+.65)}
+ground=false;
+for(let axis of ['x','y']){
+let d=axis==='x'?vx:vy,s=axis==='x'?'w':'h';if(!d)continue;
+p[axis]+=d;
+for(let o of a)if(o.type==='Block'&&hit(o)){p[axis]=d>0?o[axis]-p[s]:o[axis]+o[s];if(axis==='y'){vy=0;if(d>0)ground=true}}
+}
+p.x=Math.max(0,Math.min(960-p.w,p.x));if(p.y<0){p.y=0;vy=0}if(top)p.y=Math.min(540-p.h,p.y);
+if(p.y>540){reset();return}
+for(let o of a){
+if(o.range)o.x=g.objects[a.indexOf(o)].x+Math.sin(t*.035)*o.range;
+if(!hit(o))continue;
+if(o.type==='Hazard'){reset();return}
+if(o.type==='Gem')o.gone=true
+}
+if(!a.some(o=>o.type==='Gem'&&!o.gone)&&a.some(o=>o.type==='Gate'&&hit(o)))end='Level complete!'
+}
+function draw(sel,grid){
+let q=edit?g.objects:a,C=ctx;
+function box(x,y,w,h,color){C.fillStyle=color;C.fillRect(x,y,w,h)}
+function poly(color,...pts){C.fillStyle=color;C.beginPath();for(let i=0;i<pts.length;i+=2)C.lineTo(pts[i],pts[i+1]);C.fill()}
+box(0,0,960,540,g.sky);
+for(let i=0;i<86;i++)box(i*379%960,i*i*79%430,2,2,'#ffffff72');
+C.fillStyle='#ffe6bb';C.beginPath();C.arc(712,115,54,0,7);C.fill();
+for(let j=0;j<3;j++)for(let i=-1;i<7;i++){let x=i*195+j*80,y=195+j*93+Math.sin(i*12.9+j)*75;poly(['#8187c655','#544e9477','#171d4399'][j],x-230,540,x,y,x+260,540)}
+if(grid){for(let i=0;i<960;i+=30)box(i,0,1,540,'#ffffff20');for(let i=0;i<540;i+=30)box(0,i,960,1,'#ffffff20')}
+for(let o of [...q.filter(o=>o!==p&&o.type!=='Player'),...q.filter(o=>o.type==='Player')]){
+if(o.gone)continue;
+let {x,y,w,h,color:k,type:r}=o;
+C.save();C.translate(Math.round(x),Math.round(y));
+if(o.img){let im=images[o.img];if(!im){im=images[o.img]=new Image();im.onload=()=>{if(edit)draw(sel,grid)};im.src=o.img}if(im.naturalWidth)C.drawImage(im,0,0,w,h)}
+else if(r==='Block'){box(0,0,w,h,'#151b32');box(0,0,w,7,k);box(0,7,w,5,k+'66');for(let i=5;i<w-7;i+=24)box(i,16,7,4,'#303451')}
+else if(r==='Gem'){poly(k,w/2,1,w-2,h*.4,w/2,h-1,2,h*.4);poly('#ffffffaa',w/2,2,w/2,h*.5,4,h*.4)}
+else if(r==='Gate'){box(0,0,w,h,k);box(5,5,w-10,h-5,'#161936');box(w/2-2,h*.55,4,4,k)}
+else if(r==='Hazard'){for(let i=0;i<w;i+=30)poly(k,i,h,i+15,2,i+30,h)}
+else{box(2,2,w-4,h-4,k);if(r==='Player'){box(6,7,w-8,10,'#162034');box(w-10,9,4,5,'white');box(4,h-4,7,4,k);box(w-11,h-4,7,4,k)}}
+if(o===sel){C.strokeStyle='white';C.lineWidth=2;C.strokeRect(-2,-2,w+4,h+4)}C.restore()
+}
+if(!edit){C.fillStyle='white';C.font='bold 20px Segoe UI';C.fillText('◆  '+a.filter(o=>o.type==='Gem'&&!o.gone).length+' left',22,34);if(end){box(0,0,960,540,'#101228bb');C.fillStyle='white';C.font='bold 40px Segoe UI';C.textAlign='center';C.fillText(end,480,255);C.font='20px Segoe UI';C.fillText('R to play again',480,305);C.textAlign='left'}}
+}
+function frame(now){acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){step();acc-=1000/60}draw();id=requestAnimationFrame(frame)}
+if(!edit){onkeydown=onkeyup=key;onblur=blur;id=requestAnimationFrame(frame)}
+return {draw,stop(){cancelAnimationFrame(id);onkeydown=onkeyup=onblur=null}}
+}
+const $=s=>document.getElementById(s),c=$('view'),colors={Player:'#a9f488',Block:'#7ee8d5',Gem:'#ffcd61',Hazard:'#ff647a',Gate:'#ca9dff',Decor:'#8c92ee'},obj=(type,x,y,w=30,h=30)=>({type,x,y,w,h,color:colors[type]});
+let g={title:'Moon Run',mode:'Platformer',sky:'#34396f',speed:5,jump:13,objects:[obj('Block',0,480,330,60),obj('Block',390,420,180,30),obj('Block',630,360,120,30),obj('Block',810,300,150,30),obj('Hazard',330,510,630),obj('Gem',240,420),obj('Gem',450,360),obj('Gem',690,300),obj('Gate',870,240,60,60),obj('Player',60,450)]};
+let tool='Select',sel=g.objects.at(-1),past=[],future=[],game,drag,grid=true,editor=engine(c,g,true);
+function render(){if(!game)editor.draw(sel,grid);$('status').textContent=g.objects.length+' objects • '+g.mode}
+function history(){past.push(structuredClone(g));if(past.length>60)past.shift();future=[]}
+function load(data){g=data;sel=null;editor=engine(c,g,true);for(let k of ['title','mode','sky','speed','jump'])$(k).value=g[k];inspect();render()}
+function change(a,b){if(game||!a.length)return;b.push(g);load(a.pop())}
+$('undo').onclick=()=>change(past,future);$('redo').onclick=()=>change(future,past);
+for(let k of ['title','mode','sky','speed','jump'])$(k).onchange=e=>{history();let n=e.target;g[k]=n.type==='number'?Math.min(+n.max,Math.max(1,+n.value)):n.value;n.value=g[k];render()}
+function choose(v){tool=v;for(let b of $('tools').querySelectorAll('button'))b.className=b.textContent===v?'on':'';$('hint').textContent=v==='Select'?'Drag objects to move • Delete removes • Right-click erases':v==='Block'?'Drag to draw a platform or wall':'Click to place • Right-click erases'}
+for(let v of ['Select','Erase',...Object.keys(colors)]){let b=document.createElement('button');b.innerHTML='<span style="background:'+(colors[v]||'#778197')+'"></span>'+v;b.onclick=()=>choose(v);$('tools').append(b)}
+function remove(o){if(!o||o.type==='Player'||game)return;history();g.objects.splice(g.objects.indexOf(o),1);sel=null;inspect();render()}
+function inspect(){
+let panel=$('inspect'),o=sel;panel.replaceChildren();if(!o){panel.textContent='Select an object to edit its properties.';return}
+panel.innerHTML='<b>'+o.type+'</b><div class=pair></div>';
+for(let [k,label,max] of [['x','X',960-o.w],['y','Y',540-o.h],['w','Width',960-o.x],['h','Height',540-o.y],['color','Tint'],['range','Patrol',450]]){
+if(k==='range'&&o.type!=='Hazard')continue;
+let l=document.createElement('label'),n=document.createElement('input');l.textContent=label;n.type=max===undefined?'color':'number';n.value=o[k]??0;n.onchange=()=>{history();o[k]=n.type==='color'?n.value:Math.max(['w','h'].includes(k)?15:0,Math.min(max,Math.round(+n.value)));inspect();render()};l.append(n);panel.lastChild.append(l)}
+function button(s,f){let b=document.createElement('button');b.textContent=s;b.onclick=f;panel.append(b)}
+button('Import sprite…',()=>$('art').click());if(o.img)button('Clear sprite',()=>{history();delete o.img;inspect();render()});
+if(o.type!=='Player')button('Delete object',()=>remove(o))
+}
+$('art').onchange=e=>{let f=e.target.files[0],o=sel;if(!f)return;let r=new FileReader();r.onload=()=>{if(!game&&g.objects.includes(o)&&/^data:image\/(png|jpeg|webp);base64,/.test(r.result)){history();o.img=r.result;inspect();render()}};r.readAsDataURL(f);e.target.value=''}
+function point(e){let r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)*32/r.width)*30,Math.floor((e.clientY-r.top)*18/r.height)*30]}
+c.oncontextmenu=e=>e.preventDefault();
+c.onpointerdown=e=>{
+if(game)return;let [x,y]=point(e),q=g.objects,o=[...q].reverse().find(o=>x<o.x+o.w&&x+30>o.x&&y<o.y+o.h&&y+30>o.y);
+if(e.button===2||tool==='Erase')return remove(o);
+if(tool==='Select'){sel=o;if(o){history();drag=[x-o.x,y-o.y]}}
+else{history();if(tool==='Player')q.splice(q.findIndex(z=>z.type==='Player'),1);sel=obj(tool,x,y,30,tool==='Gate'&&y<=480?60:30);q.push(sel);if(tool==='Block')drag=[x,y]}
+c.setPointerCapture(e.pointerId);inspect();render()
+}
+c.onpointermove=e=>{let [x,y]=point(e);$('pos').textContent=x+' , '+y;if(!drag||game)return;let [a,b]=drag;x=Math.max(0,Math.min(930,x));y=Math.max(0,Math.min(510,y));if(tool==='Block')Object.assign(sel,{x:Math.min(a,x),y:Math.min(b,y),w:30+Math.abs(a-x),h:30+Math.abs(b-y)});else{sel.x=Math.max(0,Math.min(960-sel.w,x-a));sel.y=Math.max(0,Math.min(540-sel.h,y-b))}render()}
+c.onlostpointercapture=c.onpointerup=()=>{drag=null;inspect()}
+$('grid').onclick=()=>{grid=!grid;render()}
+$('fresh').onclick=()=>{if(confirm('Start a blank scene? Undo restores this scene.')){history();load({...g,title:'Untitled',objects:[obj('Player',60,450),obj('Block',0,480,960,60),obj('Gate',870,420,30,60)]})}}
+$('play').onclick=()=>{if(game){game.stop();game=null;render();choose(tool)}else{document.activeElement.blur();game=engine(c,g);$('hint').textContent='WASD / Arrows • Space jumps • R restarts • Esc stops'}
+$('play').textContent=game?'■ Stop':'▶ Play';$('state').textContent=game?'Playtest':'Scene editor';for(let n of document.querySelectorAll('aside,section button,header button:not(#play),#title'))n.inert=!!game}
+function download(data,ext){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:ext==='html'?'text/html':'application/json'}));a.download=(g.title||'Game')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('save').onclick=()=>download(JSON.stringify(g),'json')
+$('exportGame').onclick=()=>download('<!doctype html><meta charset=utf-8><style>body{background:#10121b;color:white;text-align:center;font:16px system-ui;margin:0}canvas{width:min(100vw,165vh);display:block;margin:auto}</style><canvas width=960 height=540></canvas>WASD / Arrows • Space to jump • Collect all gems and enter the gate • R to restart<script>('+engine.toString()+')(document.querySelector("canvas"),'+JSON.stringify(g).replaceAll('<','\\u003c')+')<\/script>','html')
+$('openGame').onclick=()=>$('file').click()
+$('file').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!d.objects.every(o=>Object.hasOwn(colors,o.type)&&[o.x,o.y,o.w,o.h].every(Number.isFinite)&&o.w>0&&o.w<=960&&o.h>0&&o.h<=540&&(!o.img||/^data:image\/(png|jpeg|webp);base64,/.test(o.img)))||d.objects.filter(o=>o.type==='Player').length!==1||![d.speed,d.jump].every(Number.isFinite))throw Error();history();load(d)}catch{alert('Choose a valid Relay JSON project.')}e.target.value=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&game)$('play').click();if(game||e.target.matches('input,select'))return;if(e.key==='Delete')remove(sel);if(e.ctrlKey&&['s','z','y'].includes(e.key)){e.preventDefault();$({s:'save',z:'undo',y:'redo'}[e.key]).click()}})
+choose(tool);load(g);sel=g.objects.at(-1);inspect();render()
+</script>

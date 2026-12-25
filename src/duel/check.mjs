@@ -1,0 +1,18 @@
+import * as T from '../package/build/three.module.js'
+import fs from 'fs'
+let s=fs.readFileSync('duel.js','utf8'),slice=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length))
+let V=T.Vector3,B=T.Box3,clamp=T.MathUtils.clamp,rad=Math.PI/180,g,meshes,boxes,player,driver,heading,keys={},pad={turn:0,power:0},lastClimate='Clear',elapsed=0,pausedRig=false,inspectCar=false,idx=0
+let item=(shape,role,x,y,z,scale,color,name)=>({shape,role,p:[x,y,z],s:scale,color,name,r:[0,0,0]}),project=()=>({}),noop=()=>{},build=noop,world=noop,prepareProbe=noop,orbit={target:new V(),update:noop},camera={position:new V()},groundSample=()=>-Infinity,reset=()=>{throw Error('unstable')},canDig=()=>false
+eval(slice('let rig=null','function nodeHud()')+slice('let fleet=[]','function rangePicker()')+slice('function setupFleet()','function fleetKey(')+slice('const deltaHit=', 'function treadMesh(')+`
+function begin(k,b,speed=0,scenario='Head-on',speed2=speed){
+arena(preset(k),preset(b),scenario,speed,speed2);elapsed=0;keys={}
+g.objects=g.objects.slice(0,3);meshes=g.objects.map(o=>{let m=new T.Group();m.position.fromArray(o.p);m.rotation.y=o.r[1]*rad;return m});boxes=g.objects.map((o,i)=>new B().setFromCenterAndSize(meshes[i].position,new V(...o.s)))
+setupFleet()}
+function run(n){for(let i=0;i<n;i++){elapsed+=1/120;solveRig(1/120)}}
+function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
+for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
+for(let test of [[0,2,60],[1,5,70,'Side impact',40],[4,6,70,'Rear-end',10],[7,3,80,'Parked target',0]]){begin(...test);run(250);report()}
+for(let weather of ['Clear','Rain','Snow']){
+begin(2,1,80,'Parked target',0);fleet.pop();lastClimate=weather;keys.Space=true;let i=0;run(2);while(rig.speed>.4&&i++<1200)run(1);console.log('braking',weather,i,(22-rig.mesh.position.z).toFixed(1),'m',rig.hubs[0].heat)}
+`)
+

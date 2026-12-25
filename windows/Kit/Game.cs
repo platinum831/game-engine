@@ -1,0 +1,54 @@
+using System;
+using System.IO;
+using System.Windows.Forms;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.Script.Serialization;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Web.WebView2.Core;
+namespace Relay {
+ public class State {public double dt,time,x,y,z,score,damage;public int level;}
+ public class Output {public string message,item;public double points;public bool next,win;}
+ public abstract class Plugin {public abstract void Tick(State s,Output output);}
+ class Game:Form {
+  WebView2 view=new WebView2();
+  JavaScriptSerializer json=new JavaScriptSerializer();
+  List<Plugin> mods=new List<Plugin>();
+  bool test; bool expectScore;
+  string url;
+  public Game(bool check){
+   test=check;expectScore=Environment.GetCommandLineArgs().Contains("--expect-score");Text="Relay Game";Width=1200;Height=760;
+   view.Dock=DockStyle.Fill;Controls.Add(view);Shown+=Launch;
+  }
+  async void Launch(object sender, EventArgs args){
+   try{
+    string folder=AppDomain.CurrentDomain.BaseDirectory;
+    url=new Uri(Path.Combine(folder,"Game.html")).AbsoluteUri;
+    foreach(var t in typeof(Game).Assembly.GetTypes().Where(t=>!t.IsAbstract&&typeof(Plugin).IsAssignableFrom(t)))mods.Add((Plugin)Activator.CreateInstance(t));
+    view.CreationProperties=new CoreWebView2CreationProperties{UserDataFolder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Relay Workshop","Browser")};
+    await view.EnsureCoreWebView2Async(null);
+    view.CoreWebView2.NavigationStarting+=(s,e)=>{if(!String.Equals(e.Uri,url,StringComparison.OrdinalIgnoreCase))e.Cancel=true;};
+    view.CoreWebView2.NewWindowRequested+=(s,e)=>e.Handled=true;
+    view.CoreWebView2.DocumentTitleChanged+=(s,e)=>Text=view.CoreWebView2.DocumentTitle;
+    view.CoreWebView2.WebMessageReceived+=(s,e)=>{
+     if(!String.Equals(e.Source,url,StringComparison.OrdinalIgnoreCase))return;
+     try{
+      var state=json.Deserialize<State>(e.WebMessageAsJson);var output=new Output();
+      foreach(var mod in mods)mod.Tick(state,output);
+      if(output.message!=null||output.item!=null||output.next||output.points!=0||output.win)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(output));
+      if(test&&state.time>.12&&(!expectScore||state.score==25)){Environment.ExitCode=0;BeginInvoke(new Action(Close));}
+     }catch(Exception ex){mods.Clear();Text="Plugin error - "+ex.Message;}
+    };
+    view.CoreWebView2.Navigate(url);
+    if(test){
+     var timer=new Timer{Interval=12000};timer.Tick+=(s,e)=>{timer.Stop();Close();};timer.Start();
+    }
+   }catch(Exception ex){if(!test)MessageBox.Show(ex.Message);Close();}
+  }
+  [STAThread] static void Main(string[] args){
+   bool check=args.Contains("--test");Environment.ExitCode=check?5:0;
+   Application.EnableVisualStyles();Application.Run(new Game(check));
+  }
+ }
+}
+

@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8><style>body{background:#10121b;color:white;text-align:center;font:16px system-ui;margin:0}canvas{width:min(100vw,165vh);display:block;margin:auto}</style><canvas width=960 height=540></canvas>WASD / Arrows • Space to jump • Collect all gems and enter the gate • R to restart<script>(function engine(c,g,edit=false){
+let ctx=c.getContext('2d'),keys={},images={},a,p,vx,vy,ground,end,t=0,last=0,acc=0,id;
+function reset(){a=g.objects.map(o=>({...o}));p=a.find(o=>o.type==='Player');vx=vy=t=0;ground=false;end=''}
+reset()
+function key(e){if(e.target.matches('input,select'))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=e.type==='keydown';if(keys.KeyR)reset()}
+function blur(){keys={}}
+function hit(o){return p.x<o.x+o.w&&p.x+p.w>o.x&&p.y<o.y+o.h&&p.y+p.h>o.y}
+function step(){
+if(end)return;t++;
+let top=g.mode==='Top-down',up=keys.ArrowUp||keys.KeyW,down=keys.ArrowDown||keys.KeyS;
+vx=((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0))*g.speed;
+if(top)vy=((down?1:0)-(up?1:0))*g.speed;
+else{if(ground&&(keys.Space||up))vy=-g.jump;vy=Math.min(18,vy+.65)}
+ground=false;
+for(let axis of ['x','y']){
+let d=axis==='x'?vx:vy,s=axis==='x'?'w':'h';if(!d)continue;
+p[axis]+=d;
+for(let o of a)if(o.type==='Block'&&hit(o)){p[axis]=d>0?o[axis]-p[s]:o[axis]+o[s];if(axis==='y'){vy=0;if(d>0)ground=true}}
+}
+p.x=Math.max(0,Math.min(960-p.w,p.x));if(p.y<0){p.y=0;vy=0}if(top)p.y=Math.min(540-p.h,p.y);
+if(p.y>540){reset();return}
+for(let o of a){
+if(o.range)o.x=g.objects[a.indexOf(o)].x+Math.sin(t*.035)*o.range;
+if(!hit(o))continue;
+if(o.type==='Hazard'){reset();return}
+if(o.type==='Gem')o.gone=true
+}
+if(!a.some(o=>o.type==='Gem'&&!o.gone)&&a.some(o=>o.type==='Gate'&&hit(o)))end='Level complete!'
+}
+function draw(sel,grid){
+let q=edit?g.objects:a,C=ctx;
+function box(x,y,w,h,color){C.fillStyle=color;C.fillRect(x,y,w,h)}
+function poly(color,...pts){C.fillStyle=color;C.beginPath();for(let i=0;i<pts.length;i+=2)C.lineTo(pts[i],pts[i+1]);C.fill()}
+box(0,0,960,540,g.sky);
+for(let i=0;i<86;i++)box(i*379%960,i*i*79%430,2,2,'#ffffff72');
+C.fillStyle='#ffe6bb';C.beginPath();C.arc(712,115,54,0,7);C.fill();
+for(let j=0;j<3;j++)for(let i=-1;i<7;i++){let x=i*195+j*80,y=195+j*93+Math.sin(i*12.9+j)*75;poly(['#8187c655','#544e9477','#171d4399'][j],x-230,540,x,y,x+260,540)}
+if(grid){for(let i=0;i<960;i+=30)box(i,0,1,540,'#ffffff20');for(let i=0;i<540;i+=30)box(0,i,960,1,'#ffffff20')}
+for(let o of [...q.filter(o=>o!==p&&o.type!=='Player'),...q.filter(o=>o.type==='Player')]){
+if(o.gone)continue;
+let {x,y,w,h,color:k,type:r}=o;
+C.save();C.translate(Math.round(x),Math.round(y));
+if(o.img){let im=images[o.img];if(!im){im=images[o.img]=new Image();im.onload=()=>{if(edit)draw(sel,grid)};im.src=o.img}if(im.naturalWidth)C.drawImage(im,0,0,w,h)}
+else if(r==='Block'){box(0,0,w,h,'#151b32');box(0,0,w,7,k);box(0,7,w,5,k+'66');for(let i=5;i<w-7;i+=24)box(i,16,7,4,'#303451')}
+else if(r==='Gem'){poly(k,w/2,1,w-2,h*.4,w/2,h-1,2,h*.4);poly('#ffffffaa',w/2,2,w/2,h*.5,4,h*.4)}
+else if(r==='Gate'){box(0,0,w,h,k);box(5,5,w-10,h-5,'#161936');box(w/2-2,h*.55,4,4,k)}
+else if(r==='Hazard'){for(let i=0;i<w;i+=30)poly(k,i,h,i+15,2,i+30,h)}
+else{box(2,2,w-4,h-4,k);if(r==='Player'){box(6,7,w-8,10,'#162034');box(w-10,9,4,5,'white');box(4,h-4,7,4,k);box(w-11,h-4,7,4,k)}}
+if(o===sel){C.strokeStyle='white';C.lineWidth=2;C.strokeRect(-2,-2,w+4,h+4)}C.restore()
+}
+if(!edit){C.fillStyle='white';C.font='bold 20px Segoe UI';C.fillText('◆  '+a.filter(o=>o.type==='Gem'&&!o.gone).length+' left',22,34);if(end){box(0,0,960,540,'#101228bb');C.fillStyle='white';C.font='bold 40px Segoe UI';C.textAlign='center';C.fillText(end,480,255);C.font='20px Segoe UI';C.fillText('R to play again',480,305);C.textAlign='left'}}
+}
+function frame(now){acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){step();acc-=1000/60}draw();id=requestAnimationFrame(frame)}
+if(!edit){onkeydown=onkeyup=key;onblur=blur;id=requestAnimationFrame(frame)}
+return {draw,stop(){cancelAnimationFrame(id);onkeydown=onkeyup=onblur=null}}
+})(document.querySelector("canvas"),{"title":"Moon Run","mode":"Platformer","sky":"#34396f","speed":5,"jump":13,"objects":[{"type":"Block","x":0,"y":480,"w":330,"h":60,"color":"#7ee8d5"},{"type":"Block","x":390,"y":420,"w":180,"h":30,"color":"#7ee8d5"},{"type":"Block","x":630,"y":360,"w":120,"h":30,"color":"#7ee8d5"},{"type":"Block","x":810,"y":300,"w":150,"h":30,"color":"#7ee8d5"},{"type":"Hazard","x":330,"y":510,"w":630,"h":30,"color":"#ff647a"},{"type":"Gem","x":240,"y":420,"w":30,"h":30,"color":"#ffcd61"},{"type":"Gem","x":450,"y":360,"w":30,"h":30,"color":"#ffcd61"},{"type":"Gem","x":690,"y":300,"w":30,"h":30,"color":"#ffcd61"},{"type":"Gate","x":870,"y":240,"w":60,"h":60,"color":"#ca9dff"},{"type":"Player","x":60,"y":450,"w":30,"h":30,"color":"#a9f488"}]})</script>
