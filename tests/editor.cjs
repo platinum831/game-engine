@@ -46,6 +46,16 @@ await p.waitForFunction(()=>document.querySelectorAll('#view span[title]:not([hi
 await p.selectOption('#layoutView','1')
 await p.waitForFunction(()=>document.querySelectorAll('#view span[title]:not([hidden])').length===1)
 await p.selectOption('#layoutView','0')
+const checks=p.locator('#list input')
+await checks.nth(0).check();await checks.nth(1).check()
+await p.fill('#mx','7')
+await click('batchMove')
+for(const i of [0,1]){
+ await p.locator('#list button').nth(i).click()
+ assert.equal(await p.inputValue('#p0'),'7')
+}
+await click('batchCopy');assert.equal(await checks.count(),4)
+await click('batchDelete');assert.equal(await checks.count(),2)
 
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')

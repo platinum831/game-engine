@@ -36,7 +36,53 @@ function checkpoint(){queueSave();past.push(structuredClone(g));future=[];histor
 function restore(from,to){if(!from.length||running)return;to.push(g);g=from.pop();queueSave();historyLabels();idx=Math.min(idx,g.objects.length-1);build();world()}
 function click(id,f){$(id).onclick=f}
 function button(parent,text,f){let b=document.createElement('button');b.textContent=text;b.onclick=f;parent.append(b);return b}
-function list(){let l=$('list');l.replaceChildren();g.objects.forEach((o,i)=>{if(o.name.toLowerCase().includes($('filter').value.toLowerCase()))button(l,'◇  '+o.name,()=>select(i)).classList.toggle('active',idx===i)})}
+const marked=new Set()
+function list(){
+ const l=$('list')
+ l.replaceChildren()
+ for(const obj of marked)if(!g.objects.includes(obj))marked.delete(obj)
+ g.objects.forEach((o,i)=>{
+  if(!o.name.toLowerCase().includes($('filter').value.toLowerCase()))return
+  const line=row(l),box=document.createElement('input')
+  box.type='checkbox';box.checked=marked.has(o);box.setAttribute('aria-label','Batch edit '+o.name)
+  box.onchange=()=>{if(box.checked)marked.add(o);else marked.delete(o);batchLabel()}
+  line.append(box)
+  button(line,'◇  '+o.name,()=>select(i)).classList.toggle('active',idx===i)
+ })
+ batchLabel()
+}
+function batchLabel(){
+ $('batch').hidden=!marked.size
+ $('batchCount').textContent=marked.size+' selected'
+}
+click('unmark',()=>{marked.clear();list()})
+click('batchMove',()=>{
+ const delta=['mx','my','mz'].map(id=>Number($(id).value))
+ if(!delta.every(Number.isFinite))return
+ checkpoint()
+ for(const o of marked)o.p=o.p.map((x,i)=>x+delta[i])
+ build()
+})
+click('batchTint',()=>{
+ checkpoint()
+ for(const o of marked)o.color=$('batchColor').value
+ build()
+})
+click('batchCopy',()=>{
+ checkpoint()
+ const copies=Array.from(marked,o=>{
+  const c=structuredClone(o);c.name+=' copy';c.p[0]+=3
+  if(c.role==='Player')c.role='Decor'
+  return c
+ })
+ marked.clear()
+ copies.forEach(o=>{marked.add(o);g.objects.push(o)})
+ idx=g.objects.length-1;build()
+})
+click('batchDelete',()=>{
+ if(!confirm('Delete '+marked.size+' selected objects?'))return
+ checkpoint();g.objects=g.objects.filter(o=>!marked.has(o));idx=-1;build()
+})
 $('filter').oninput=list
 function field(parent,title,obj,key,type='number',min=-500,max=500){
 let label=document.createElement('label'),n=document.createElement(Array.isArray(type)?'select':'input');label.textContent=title
