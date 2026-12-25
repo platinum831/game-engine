@@ -2,7 +2,7 @@
 
 Build 3D games offline, sculpt terrain, script gameplay and test custom node-and-beam vehicles.
 
-**[Download the project](https://github.com/platinum831/game-engine/archive/refs/heads/main.zip)** · [Interactive roadmap file](roadmap.html) · [Collision Range guide](guides/Collision-Guide.md)
+**[Download the project](https://github.com/platinum831/game-engine/archive/refs/heads/main.zip)** · [Development roadmap](ROADMAP.md) · [Collision Range guide](guides/Collision-Guide.md)
 
 ## Start here
 
@@ -11,9 +11,9 @@ Build 3D games offline, sculpt terrain, script gameplay and test custom node-and
 3. Open a JSON project from [examples](examples) or import one of the [11 rigs](rigs) in Frame Lab. Save project downloads editable JSON. Export HTML creates a playable game.
 4. For 2D projects open [classic/Relay.html](classic/Relay.html) and load Moon Run from the same directory.
 
-## Interactive roadmap
+## Development roadmap
 
-Open **roadmap.html** from the extracted folder. GitHub's file view shows source. Filter by phase, status or collection, search notes, and change individual statuses. Export a JSON plan before moving browsers or files. Import replaces the local plan after confirmation. To change the shared baseline, edit the data block in roadmap.html and commit it.
+[Browse the read-only roadmap on GitHub](ROADMAP.md). Expand any phase to see individual statuses. For live search and filters, open **roadmap.html** from the extracted project.
 
 The 225 entries include 150 feature goals, 15 editors, 18 test tools, 39 current capabilities and three deferred items. Some goals overlap with tools. Counts describe entries, not a percentage of engineering work completed. Partial means a related capability exists with limits, such as tire compression without a full tire carcass simulation.
 

@@ -1,0 +1,330 @@
+# Relay 3D · Development roadmap
+
+[← Project home](README.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
+
+Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
+
+🟢 Available **42** ・ 🟡 Partial **26** ・ 🔵 Planned **154** ・ ⚪ Later **3**
+
+Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+
+<details open>
+<summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Standalone Windows editor | Core engine | 🔵 Planned |
+| Project manager and templates | Core engine | 🔵 Planned |
+| Automatic project saving | Core engine | 🔵 Planned |
+| Crash recovery | Core engine | 🔵 Planned |
+| Unlimited undo and redo | Core engine | 🟡 Partial |
+| Multiple viewport layouts | Core engine | 🔵 Planned |
+| Parent-child object hierarchies | Core engine | 🔵 Planned |
+| Reusable object prefabs | Core engine | 🔵 Planned |
+| Multi-object editing | Core engine | 🔵 Planned |
+| Real-time performance profiler | Core engine | 🔵 Planned |
+| Offline 3D scene editing | Available tools | 🟢 Available |
+| Orbit, transform and snap | Available tools | 🟢 Available |
+| Scene search and inspectors | Available tools | 🟢 Available |
+| Duplicate objects and undo edits | Available tools | 🟢 Available |
+| Playtest and reset | Available tools | 🟢 Available |
+| JSON projects | Available tools | 🟢 Available |
+| GLB import | Available tools | 🟢 Available |
+| Classic 2D editor | Available tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>02 · Soft bodies &amp; collision</strong> — 31 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Rotational and torsional beam deformation | Soft bodies | 🔵 Planned |
+| Material fatigue from repeated impacts | Soft bodies | 🔵 Planned |
+| Metal tearing and splitting | Soft bodies | 🔵 Planned |
+| Progressive structural collapse | Soft bodies | 🟡 Partial |
+| Weld strength simulation | Soft bodies | 🔵 Planned |
+| Bolt and fastener failure | Soft bodies | 🔵 Planned |
+| Hydraulic beams | Soft bodies | 🔵 Planned |
+| Reinforced structural sections | Soft bodies | 🟡 Partial |
+| Component friction | Soft bodies | 🟡 Partial |
+| Continuous high-speed collision detection | Soft bodies | 🔵 Planned |
+| Physics Lab | Dedicated editors | 🔵 Planned |
+| Crash Lab | Dedicated editors | 🟡 Partial |
+| Wind tunnel | Test equipment | 🔵 Planned |
+| Chassis torsional rigidity tester | Test equipment | 🔵 Planned |
+| Adjustable crash barriers | Test equipment | 🟡 Partial |
+| Crash sled | Test equipment | 🔵 Planned |
+| Rollover platform | Test equipment | 🔵 Planned |
+| Drop-test platform | Test equipment | 🔵 Planned |
+| High-speed crash replay recorder | Test equipment | 🔵 Planned |
+| Live force and stress graphs | Test equipment | 🔵 Planned |
+| Damage heatmaps | Test equipment | 🟡 Partial |
+| Before-and-after deformation comparison | Test equipment | 🔵 Planned |
+| Custom node and beam structures | Collision Range | 🟢 Available |
+| Permanent deformation and broken beams | Collision Range | 🟢 Available |
+| Detachable parts | Collision Range | 🟢 Available |
+| Self-collision toggle | Collision Range | 🟢 Available |
+| Multi-vehicle impacts | Collision Range | 🟢 Available |
+| Head-on, side, rear and parked tests | Collision Range | 🟢 Available |
+| Switch active driver | Collision Range | 🟢 Available |
+| Pause after impact | Collision Range | 🟢 Available |
+| Live damage readout | Collision Range | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>03 · Vehicle construction</strong> — 18 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Dedicated vehicle workshop | Vehicle construction | 🟡 Partial |
+| Modular chassis construction | Vehicle construction | 🟡 Partial |
+| Custom engine mounts | Vehicle construction | 🔵 Planned |
+| Custom transmission mounts | Vehicle construction | 🔵 Planned |
+| Driveline editor | Vehicle construction | 🔵 Planned |
+| Interchangeable parts | Vehicle construction | 🔵 Planned |
+| Save vehicle configurations | Vehicle construction | 🟢 Available |
+| Automatic chassis symmetry | Vehicle construction | 🟡 Partial |
+| Mesh-to-node binding editor | Vehicle construction | 🔵 Planned |
+| Automatic weight distribution analysis | Vehicle construction | 🔵 Planned |
+| Frame Lab | Dedicated editors | 🟢 Available |
+| Vehicle Workshop | Dedicated editors | 🟡 Partial |
+| Vehicle scales | Test equipment | 🔵 Planned |
+| Center-of-gravity measurement | Test equipment | 🔵 Planned |
+| Eight editable preset vehicles | Rig tools | 🟢 Available |
+| Rig JSON exchange | Rig tools | 🟢 Available |
+| Custom wheel and beam placement | Rig tools | 🟢 Available |
+| Launch speed and inactive driver controls | Rig tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>04 · Suspension &amp; tires</strong> — 27 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Solid axles | Suspension & steering | 🔵 Planned |
+| Independent suspension | Suspension & steering | 🟡 Partial |
+| Double wishbones | Suspension & steering | 🔵 Planned |
+| MacPherson struts | Suspension & steering | 🔵 Planned |
+| Four-link suspension | Suspension & steering | 🔵 Planned |
+| Leaf springs | Suspension & steering | 🔵 Planned |
+| Air suspension | Suspension & steering | 🔵 Planned |
+| Adjustable anti-roll bars | Suspension & steering | 🔵 Planned |
+| Caster, kingpin inclination and scrub radius | Suspension & steering | 🔵 Planned |
+| Articulation and alignment tests | Suspension & steering | 🔵 Planned |
+| Deformable tire carcasses | Tires | 🟡 Partial |
+| Individual tread blocks | Tires | 🔵 Planned |
+| Sidewall stiffness | Tires | 🔵 Planned |
+| Tire debeading | Tires | 🔵 Planned |
+| Progressive air leaks | Tires | 🔵 Planned |
+| Blowouts | Tires | 🔵 Planned |
+| Flat spotting | Tires | 🔵 Planned |
+| Hydroplaning | Tires | 🔵 Planned |
+| Mud buildup inside tread | Tires | 🔵 Planned |
+| Custom tread designer | Tires | 🔵 Planned |
+| Suspension Lab | Dedicated editors | 🔵 Planned |
+| Tire Lab | Dedicated editors | 🔵 Planned |
+| Four-post suspension shaker | Test equipment | 🔵 Planned |
+| Articulation ramp | Test equipment | 🔵 Planned |
+| Tire friction tester | Test equipment | 🔵 Planned |
+| Combined tire slip, load and wear | Rig tools | 🟢 Available |
+| ABS and traction control | Rig tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>05 · Powertrain</strong> — 14 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Custom engine builder | Engine & drivetrain | 🟡 Partial |
+| Piston and cylinder configuration | Engine & drivetrain | 🔵 Planned |
+| Turbocharger and supercharger simulation | Engine & drivetrain | 🔵 Planned |
+| Turbo lag and boost control | Engine & drivetrain | 🔵 Planned |
+| Engine overheating | Engine & drivetrain | 🔵 Planned |
+| Oil pressure and starvation | Engine & drivetrain | 🔵 Planned |
+| Clutch engagement and wear | Engine & drivetrain | 🔵 Planned |
+| Driveshaft twisting and snapping | Engine & drivetrain | 🔵 Planned |
+| Differential locking | Engine & drivetrain | 🟡 Partial |
+| Dynamometer and tuning graphs | Engine & drivetrain | 🔵 Planned |
+| Engine Lab | Dedicated editors | 🔵 Planned |
+| Engine dynamometer | Test equipment | 🔵 Planned |
+| Chassis dynamometer | Test equipment | 🔵 Planned |
+| Powertrain tuning | Rig tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>06 · Terrain &amp; water</strong> — 24 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Dynamic mud depth | Terrain | 🟡 Partial |
+| Soil displacement and piles | Terrain | 🟡 Partial |
+| Sand deformation | Terrain | 🔵 Planned |
+| Snow accumulation | Terrain | 🔵 Planned |
+| Breakable ice | Terrain | 🔵 Planned |
+| Rockslides | Terrain | 🔵 Planned |
+| Landslides | Terrain | 🔵 Planned |
+| Dynamic erosion | Terrain | 🔵 Planned |
+| Weight-based compaction | Terrain | 🔵 Planned |
+| Ground material layers | Terrain | 🔵 Planned |
+| Flowing rivers | Water | 🔵 Planned |
+| Dynamic displacement | Water | 🔵 Planned |
+| Vehicle wakes | Water | 🔵 Planned |
+| Splashes | Water | 🔵 Planned |
+| Flooding and drainage | Water | 🔵 Planned |
+| Vehicle water ingestion | Water | 🔵 Planned |
+| Engine hydrolocking | Water | 🔵 Planned |
+| Water in damaged vehicles | Water | 🔵 Planned |
+| Sealed compartment buoyancy | Water | 🔵 Planned |
+| Pumps and fluid transfer | Water | 🔵 Planned |
+| Terrain sculpting | World tools | 🟢 Available |
+| Wheel ruts and ground deformation | World tools | 🟢 Available |
+| Keep terrain changes | World tools | 🟢 Available |
+| Water buoyancy | World tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>07 · Graphics &amp; audio</strong> — 24 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Physically based material editor | Rendering | 🟡 Partial |
+| Real-time reflections | Rendering | 🔵 Planned |
+| Screen-space ambient occlusion | Rendering | 🔵 Planned |
+| Volumetric lighting | Rendering | 🔵 Planned |
+| Volumetric clouds | Rendering | 🔵 Planned |
+| Bloom and motion blur | Rendering | 🔵 Planned |
+| Dynamic headlights | Rendering | 🔵 Planned |
+| Functional mirrors | Rendering | 🔵 Planned |
+| Paint scratches, dents and dirt | Rendering | 🟡 Partial |
+| Quality presets and automatic optimization | Rendering | 🔵 Planned |
+| 3D positional sound | Audio | 🔵 Planned |
+| RPM-based engine sounds | Audio | 🔵 Planned |
+| Exhaust customization | Audio | 🔵 Planned |
+| Transmission whine | Audio | 🔵 Planned |
+| Slip-based tire squeal | Audio | 🔵 Planned |
+| Suspension and chassis creaks | Audio | 🔵 Planned |
+| Material-based impacts | Audio | 🔵 Planned |
+| Environmental audio zones | Audio | 🔵 Planned |
+| Interior and exterior filtering | Audio | 🔵 Planned |
+| Mixer and sound effect editor | Audio | 🔵 Planned |
+| Material Lab | Dedicated editors | 🟡 Partial |
+| Audio Studio | Dedicated editors | 🔵 Planned |
+| Weather and daylight | World tools | 🟢 Available |
+| Lighting and particles | World tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>08 · Heavy equipment</strong> — 12 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Hydraulic cylinders | Heavy equipment | 🔵 Planned |
+| Hydraulic pressure simulation | Heavy equipment | 🔵 Planned |
+| Excavator and loader controls | Heavy equipment | 🔵 Planned |
+| Buckets that move soil | Heavy equipment | 🔵 Planned |
+| Winches and cables | Heavy equipment | 🔵 Planned |
+| Chains and ropes | Heavy equipment | 🔵 Planned |
+| Crane lifts | Heavy equipment | 🔵 Planned |
+| Fifth-wheel couplings | Heavy equipment | 🔵 Planned |
+| Dump beds | Heavy equipment | 🔵 Planned |
+| Mechanical power take-off | Heavy equipment | 🔵 Planned |
+| Hydraulic Lab | Dedicated editors | 🔵 Planned |
+| Hydraulic pressure station | Test equipment | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>09 · Worlds &amp; destruction</strong> — 22 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Road splines | World building | 🔵 Planned |
+| Automatic intersections | World building | 🔵 Planned |
+| Procedural cities | World building | 🔵 Planned |
+| Forest and vegetation painting | World building | 🔵 Planned |
+| Procedural buildings | World building | 🔵 Planned |
+| Bridges and tunnels | World building | 🔵 Planned |
+| Terrain texture painting | World building | 🔵 Planned |
+| Heightmap import | World building | 🔵 Planned |
+| Object scattering | World building | 🔵 Planned |
+| World streaming and editable sectors | World building | 🟡 Partial |
+| Brick-by-brick destruction | Destruction | 🔵 Planned |
+| Concrete cracking | Destruction | 🔵 Planned |
+| Wood splintering | Destruction | 🔵 Planned |
+| Bendable guardrails | Destruction | 🔵 Planned |
+| Breakable fences | Destruction | 🔵 Planned |
+| Destructible trees | Destruction | 🔵 Planned |
+| Glass fracture patterns | Destruction | 🔵 Planned |
+| Explosive pressure waves | Destruction | 🔵 Planned |
+| Fire spreading between materials | Destruction | 🔵 Planned |
+| Persistent destruction after saving | Destruction | 🔵 Planned |
+| World Editor | Dedicated editors | 🟢 Available |
+| Breakable props | World tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>10 · Gameplay &amp; AI</strong> — 26 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Drag-and-drop UI designer | Gameplay | 🔵 Planned |
+| Main menu creator | Gameplay | 🔵 Planned |
+| Mission and objective editor | Gameplay | 🟡 Partial |
+| Dialogue system | Gameplay | 🔵 Planned |
+| Shops and economy | Gameplay | 🔵 Planned |
+| Vehicle purchases and sales | Gameplay | 🔵 Planned |
+| Repairs | Gameplay | 🔵 Planned |
+| Character customization | Gameplay | 🔵 Planned |
+| Save-game framework | Gameplay | 🔵 Planned |
+| Achievements and progression | Gameplay | 🔵 Planned |
+| Visual scripting graphs | AI & scripting | 🟡 Partial |
+| Built-in C# editor | AI & scripting | 🔵 Planned |
+| Script autocomplete | AI & scripting | 🔵 Planned |
+| Live debugging and breakpoints | AI & scripting | 🔵 Planned |
+| Navigation meshes | AI & scripting | 🔵 Planned |
+| AI racing drivers | AI & scripting | 🔵 Planned |
+| Intelligent traffic intersections | AI & scripting | 🔵 Planned |
+| AI vehicle recovery | AI & scripting | 🔵 Planned |
+| Animation Studio | Dedicated editors | 🟡 Partial |
+| Logic Editor | Dedicated editors | 🟡 Partial |
+| UI Designer | Dedicated editors | 🔵 Planned |
+| Lua scripts | Game tools | 🟢 Available |
+| Visual rules | Game tools | 🟢 Available |
+| Keyframe animation | Game tools | 🟢 Available |
+| Gamepad controls | Game tools | 🟢 Available |
+| Inventory and waypoints | Game tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>11 · Modding &amp; publishing</strong> — 6 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Mod creation and loading | AI & scripting | 🔵 Planned |
+| Plugin marketplace | AI & scripting | 🔵 Planned |
+| Game Publisher | Dedicated editors | 🟡 Partial |
+| Standalone HTML export | Game tools | 🟢 Available |
+| Windows x64 builder source | Game tools | 🟢 Available |
+| Compiled C# extensions | Game tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>12 · Future platforms &amp; networking</strong> — 3 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Multiplayer | Deferred | ⚪ Later |
+| iOS export | Deferred | ⚪ Later |
+| Android export | Deferred | ⚪ Later |
+
+</details>
