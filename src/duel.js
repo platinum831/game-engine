@@ -145,7 +145,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1))}
-const t1=performance.now();renderer.render(scene,camera);sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
+const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -2065,5 +2065,44 @@ function sampleFrame(delta,update,draw){
  meshes.length+' objects · '+fleet.length+' rigs'
  ].join('\n')
  profileFrames=profileElapsed=profileStep=profileDraw=profilePeak=0
+}
+const orthoViews=['Top','Front','Side'].map((name,i)=>{
+ const label=document.createElement('span')
+ label.textContent=name
+ label.style.cssText='position:absolute;right:0;width:31%;padding:6px;color:white;text-shadow:0 1px 4px black;border-left:2px solid #14212b;border-bottom:2px solid #14212b;box-sizing:border-box;cursor:zoom-in'
+ label.hidden=true
+ label.title='Scroll to zoom · Click for perspective from this direction'
+ const dir=[new V(0,1,.00001),new V(0,0,1),new V(1,0,0)][i]
+ let zoom=1
+ label.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.05,50)}
+ label.onclick=()=>{camera.position.copy(orbit.target).addScaledVector(dir,Math.max(1,camera.position.distanceTo(orbit.target)));orbit.update()}
+ view.append(label)
+ return {label,dir,cam:new T.OrthographicCamera(-1,1,1,-1,.01,4000),zoom:()=>zoom}
+})
+function renderViews(){
+ const count=running?0:Number($('layoutView').value)
+ renderer.info.autoReset=false
+ renderer.info.reset()
+ renderer.render(scene,camera)
+ const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*.31)
+ const visible=gizmo.visible
+ gizmo.visible=false
+ for(let [i,v] of orthoViews.entries()){
+  v.label.hidden=i>=count
+  if(i>=count)continue
+  const y=Math.round(h*i/count),ph=Math.round(h*(i+1)/count)-y
+  if(ph<=0||pw<=0)continue
+  v.label.style.top=y+'px';v.label.style.height=ph+'px'
+  const a=v.cam,d=camera.position.distanceTo(orbit.target)*.52/v.zoom()
+  a.top=d;a.bottom=-d;a.right=d*pw/ph;a.left=-a.right
+  a.position.copy(orbit.target).addScaledVector(v.dir,1800)
+  a.lookAt(orbit.target);a.updateProjectionMatrix()
+  renderer.setScissorTest(true)
+  renderer.setViewport(w-pw,h-y-ph,pw,ph)
+  renderer.setScissor(w-pw,h-y-ph,pw,ph)
+  renderer.render(scene,a)
+ }
+ gizmo.visible=visible
+ if(count){renderer.setScissorTest(false);renderer.setViewport(0,0,w,h)}
 }
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
