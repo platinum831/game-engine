@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **49** ・ 🟡 Partial **25** ・ 🔵 Planned **148** ・ ⚪ Later **3**
+🟢 Available **50** ・ 🟡 Partial **25** ・ 🔵 Planned **147** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -19,7 +19,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Crash recovery | Core engine | 🟢 Available |
 | Unlimited undo and redo | Core engine | 🟢 Available |
 | Multiple viewport layouts | Core engine | 🟢 Available |
-| Parent-child object hierarchies | Core engine | 🔵 Planned |
+| Parent-child object hierarchies | Core engine | 🟢 Available |
 | Reusable object prefabs | Core engine | 🔵 Planned |
 | Multi-object editing | Core engine | 🟢 Available |
 | Real-time performance profiler | Core engine | 🟢 Available |

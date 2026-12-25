@@ -56,6 +56,14 @@ for(const i of [0,1]){
 }
 await click('batchCopy');assert.equal(await checks.count(),4)
 await click('batchDelete');assert.equal(await checks.count(),2)
+await p.locator('#list button').first().click()
+await p.selectOption('#parentObject','1')
+await p.locator('#list button').nth(1).click()
+assert.equal(await p.locator('#parentObject option').count(),1)
+await p.fill('#p0','9');await p.locator('#p0').blur()
+await p.locator('#list button').first().click()
+assert.equal(await p.inputValue('#p0'),'9')
+await click('play');await p.waitForTimeout(300);await click('play')
 
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')

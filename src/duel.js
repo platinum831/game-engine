@@ -25,7 +25,7 @@ function build(){
 fill(g,options);if(g.extent==="Endless"&&!g.land)g.land=Array(4225).fill(0)
 settings()
 if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=true;$('terrain').classList.remove('active')}landMesh()
-gizmo.detach();root.clear();for(let m of meshes)if(m.isMesh){if(m.material.userData.relay)m.material.map?.dispose();m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
+for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();root.clear();for(let m of meshes)if(m.isMesh){if(m.material.userData.relay)m.material.map?.dispose();m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
 meshes=g.objects.map((o,i)=>{
 let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
 surfaceMaterial(m,o);m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
@@ -47,7 +47,7 @@ function list(){
   box.type='checkbox';box.checked=marked.has(o);box.setAttribute('aria-label','Batch edit '+o.name)
   box.onchange=()=>{if(box.checked)marked.add(o);else marked.delete(o);batchLabel()}
   line.append(box)
-  button(line,'◇  '+o.name,()=>select(i)).classList.toggle('active',idx===i)
+  const depth=ancestors(o).length,b=button(line,(depth?'↳ ':'◇  ')+o.name,()=>select(i));b.style.paddingLeft=(8+depth*10)+'px';b.classList.toggle('active',idx===i)
  })
  batchLabel()
 }
@@ -60,7 +60,7 @@ click('batchMove',()=>{
  const delta=['mx','my','mz'].map(id=>Number($(id).value))
  if(!delta.every(Number.isFinite))return
  checkpoint()
- for(const o of marked)o.p=o.p.map((x,i)=>x+delta[i])
+ for(const o of marked){if(ancestors(o).some(a=>marked.has(a)))continue;const before=objectMatrix(o);o.p=o.p.map((x,i)=>x+delta[i]);moveFamily(o,before)}
  build()
 })
 click('batchTint',()=>{
@@ -70,8 +70,8 @@ click('batchTint',()=>{
 })
 click('batchCopy',()=>{
  checkpoint()
- const copies=Array.from(marked,o=>{
-  const c=structuredClone(o);c.name+=' copy';c.p[0]+=3
+ const copies=duplicateGroup(marked).map(c=>{
+  c.name+=' copy';c.p[0]+=3
   if(c.role==='Player')c.role='Decor'
   return c
  })
@@ -88,14 +88,14 @@ function field(parent,title,obj,key,type='number',min=-500,max=500){
 let label=document.createElement('label'),n=document.createElement(Array.isArray(type)?'select':'input');label.textContent=title
 if(Array.isArray(type))for(let v of type)n.add(new Option(v,v));else n.type=type
 if(type==='number'){n.step='any';n.min=min;n.max=max}
-n.value=obj[key];n.onchange=()=>{checkpoint();if(key==='role'&&n.value==='Player')for(let o of g.objects)if(o.role==='Player')o.role='Decor'
-obj[key]=type==='number'?T.MathUtils.clamp(+n.value,min,max):n.value;n.value=obj[key];build()};label.append(n);parent.append(label);return n
+n.value=obj[key];n.onchange=()=>{checkpoint();const owner=g.objects[idx],prior=owner&&[owner.p,owner.r,owner.s].includes(obj)?objectMatrix(owner):null;if(key==='role'&&n.value==='Player')for(let o of g.objects)if(o.role==='Player')o.role='Decor'
+obj[key]=type==='number'?T.MathUtils.clamp(+n.value,min,max):n.value;n.value=obj[key];moveFamily(owner,prior);build()};label.append(n);parent.append(label);return n
 }
 function row(parent){let d=document.createElement('div');d.className='row';parent.append(d);return d}
 function select(i){
 idx=i;gizmo.detach();list();let panel=$('props'),o=g.objects[i];panel.replaceChildren();$('status').textContent=g.objects.length+' objects'
 if(!o){panel.textContent='Select an object or add one below the viewport.';return}
-if(!brush)gizmo.attach(meshes[i]);field(panel,'Name',o,'name','text')
+if(!brush)gizmo.attach(meshes[i]);field(panel,'Name',o,'name','text');parentField(panel,o)
 for(let [key,label] of [['p','Position'],['r','Rotation °'],['s','Scale']]){
 if((o.rig||o.shape==='Truck')&&key==='s')continue;panel.append(label);let d=row(panel);for(let j=0;j<3;j++)field(d,'XYZ'[j],o[key],j,'number',key==='s'?.05:-1000,1000).id=key+j}
 if(o.rig){button(panel,'Edit frame',beginLab);o.launch??=0;o.behavior??='Coast';field(panel,'Launch · km/h',o,'launch','number',0,140);field(panel,'When not driving',o,'behavior',['Coast','Accelerate','Brake'])}else if(!o.model)field(panel,'Material',o,'color','color')
@@ -110,7 +110,7 @@ let d=row(panel);button(d,'Duplicate',duplicate);button(d,'Delete',del)
 }
 function world(){$('name').value=g.title;let w=$('world');w.replaceChildren();field(w,'Camera',g,'cam',['Third person','First person','Overhead']);field(w,'Sky',g,'sky','color');field(w,'Speed',g,'speed','number',1,30);field(w,'Jump',g,'jump','number',0,30);field(w,'Gravity',g,'gravity','number',1,60);soilPanel(w)}
 function add(o){checkpoint();idx=g.objects.push(o)-1;build();$('list').lastChild?.scrollIntoView({block:'nearest'})}
-function duplicate(){if(idx<0)return;let o=structuredClone(g.objects[idx]);o.p[0]+=o.rig?3:1;o.name+=' copy';if(o.role==='Player')o.role='Decor';add(o)}
+function duplicate(){if(idx<0)return;let [o]=duplicateGroup([g.objects[idx]]);o.p[0]+=o.rig?3:1;o.name+=' copy';if(o.role==='Player')o.role='Decor';add(o)}
 function del(){if(idx<0)return;checkpoint();g.objects.splice(idx,1);idx=-1;build()}
 for(let shape of Object.keys(geo))button($('assets'),'+ '+shape,()=>add(item(shape,'Solid',Math.round(orbit.target.x),Math.max(.5,orbit.target.y),Math.round(orbit.target.z))))
 button($('assets'),'Import GLB',()=>$('model').click())
@@ -120,7 +120,7 @@ click('snap',()=>{snap=!snap;$('snap').classList.toggle('active',snap);gizmo.set
 click('grid',()=>grid.visible=!grid.visible)
 click('focus',()=>{if(idx<0)return home();let target=meshes[idx].position,dir=camera.position.clone().sub(orbit.target).normalize();orbit.target.copy(target);camera.position.copy(target).addScaledVector(dir,Math.max(4,...g.objects[idx].s)*2);orbit.update()})
 gizmo.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(e.value){dragging=true;checkpoint()}})
-gizmo.addEventListener('objectChange',()=>{let o=g.objects[idx],m=meshes[idx];if(o.rig||o.shape==='Truck')m.scale.setScalar(1);m.scale.max(new V(.05,.05,.05));o.p=m.position.toArray();o.r=m.rotation.toArray().slice(0,3).map(v=>v/rad);o.s=m.scale.toArray();for(let k of ['p','r','s'])o[k].forEach((v,i)=>{if($(k+i))$(k+i).value=+v.toFixed(3)})})
+gizmo.addEventListener('objectChange',()=>{let o=g.objects[idx],m=meshes[idx],prior=objectMatrix(o);if(o.rig||o.shape==='Truck')m.scale.setScalar(1);m.scale.max(new V(.05,.05,.05));o.p=m.position.toArray();o.r=m.rotation.toArray().slice(0,3).map(v=>v/rad);o.s=m.scale.toArray();moveFamily(o,prior);for(let k of ['p','r','s'])o[k].forEach((v,i)=>{if($(k+i))$(k+i).value=+v.toFixed(3)})})
 canvas.addEventListener('pointerdown',e=>{pressed=[e.clientX,e.clientY];dragging=false},true)
 canvas.addEventListener('pointerup',e=>{if(brush||running||dragging||e.button||!pressed||Math.hypot(e.clientX-pressed[0],e.clientY-pressed[1])>4)return
 let r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);select(ray.intersectObjects(meshes,true)[0]?.object.userData.index??-1)})
@@ -132,7 +132,7 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-physics();initRuntime();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 function start(){
 if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
@@ -142,7 +142,8 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){
+function step(dt){simulateTick(dt);if(attachments.length)followFamily()}
+function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0;earthTools(dt);elapsed+=dt
 let p=player.position,b=rig?rigBounds():new B().setFromObject(player)
@@ -2150,5 +2151,77 @@ function renderViews(){
  }
  gizmo.visible=visible
  if(count){renderer.setScissorTest(false);renderer.setViewport(0,0,w,h)}
+}
+function ancestors(o){
+ const chain=[]
+ while(o?.parentId){
+  o=g.objects.find(p=>p.nodeId===o.parentId)
+  if(!o||chain.includes(o))break
+  chain.push(o)
+ }
+ return chain
+}
+function parentField(panel,o){
+ const label=document.createElement('label'),n=document.createElement('select')
+ n.id='parentObject';label.textContent='Parent'
+ n.add(new Option('World','-1'))
+ g.objects.forEach((p,i)=>{
+  if(p!==o&&!ancestors(p).includes(o))n.add(new Option(p.name+' · '+(i+1),String(i)))
+ })
+ n.value=String(o.parentId?g.objects.findIndex(p=>p.nodeId===o.parentId):-1)
+ n.onchange=()=>{
+  const p=g.objects[+n.value]
+  if(p===o||ancestors(p).includes(o))return
+  checkpoint()
+  if(p)o.parentId=p.nodeId??=crypto.randomUUID()
+  else delete o.parentId
+  build()
+ }
+ label.append(n);panel.append(label)
+}
+function objectMatrix(o){
+ return new T.Matrix4().compose(new V(...o.p),new T.Quaternion().setFromEuler(new T.Euler(...o.r.map(x=>x*rad))),new V(...o.s))
+}
+function moveFamily(o,before,skip){
+ if(!before||!o?.nodeId)return
+ const delta=objectMatrix(o).multiply(before.invert())
+ g.objects.forEach((c,i)=>{
+  if(skip?.has(c)||!ancestors(c).includes(o))return
+  const p=new V(),q=new T.Quaternion(),size=new V()
+  delta.clone().multiply(objectMatrix(c)).decompose(p,q,size)
+  c.p=p.toArray()
+  c.r=new T.Euler().setFromQuaternion(q).toArray().slice(0,3).map(v=>v/rad)
+  if(!c.rig&&c.shape!=='Truck')c.s=size.toArray()
+  apply(meshes[i],c)
+ })
+}
+function duplicateGroup(objects){
+ const ids=new Map()
+ for(const o of objects)if(o.nodeId)ids.set(o.nodeId,crypto.randomUUID())
+ return Array.from(objects,o=>{
+  const c=structuredClone(o)
+  if(c.nodeId)c.nodeId=ids.get(c.nodeId)
+  if(c.parentId)c.parentId=ids.get(c.parentId)
+  if(c.role==='Player')c.role='Decor'
+  return c
+ })
+}
+let attachments=[]
+function bindFamily(){
+ attachments=[]
+ g.objects.forEach((o,i)=>{
+  const chain=ancestors(o),parent=chain[0]
+  if(!parent||o.role==='Player'||o.rig||o.shape==='Truck')return
+  attachments.push({i,depth:chain.length,parent:meshes[g.objects.indexOf(parent)],local:objectMatrix(parent).invert().multiply(objectMatrix(o))})
+ })
+ attachments.sort((a,b)=>a.depth-b.depth)
+}
+function followFamily(){
+ for(const {i,parent,local} of attachments){
+  const m=meshes[i]
+  parent.updateMatrix()
+  new T.Matrix4().multiplyMatrices(parent.matrix,local).decompose(m.position,m.quaternion,m.scale)
+  boxes[i].setFromObject(m)
+ }
 }
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
