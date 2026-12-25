@@ -2007,7 +2007,7 @@ if(!standalone){
  }
 }
 let autoTimer, pendingSave=false, saveSequence=0
-const sessionId=crypto.randomUUID()
+const sessionId=standalone?'':crypto.randomUUID()
 function queueSave(){
  if(standalone)return
  pendingSave=true
@@ -2020,7 +2020,7 @@ async function flushSave(){
  const seq=++saveSequence
  pendingSave=false
  try{
- const entry={kind:'auto',id:'auto-'+sessionId,title:g.title,time:Date.now(),data:structuredClone(g)}
+ const entry={kind:'auto',id:'auto-'+sessionId+'-'+seq%3,title:g.title,time:Date.now(),data:structuredClone(g)}
  await library('put',entry)
  $('saveState').textContent='Autosaved · '+new Date(entry.time).toLocaleTimeString()
  if($('library').open)showLibrary()
@@ -2030,4 +2030,19 @@ if(!standalone){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSave()})
  window.addEventListener('pagehide',flushSave)
 }
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[]}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
+async function offerRecovery(){
+ try{
+ const records=(await library('getAll')).filter(x=>x.kind==='auto'&&x.id!=='auto-'+sessionId).sort((a,b)=>b.time-a.time)
+ const latest=records[0]
+ if(!latest)return
+ const box=$('recover')
+ box.hidden=false
+ $('recoverName').textContent=latest.title+' · '+new Date(latest.time).toLocaleString()
+ click('recoverLast',async()=>{
+  try{await openEntry(latest);box.hidden=true}
+  catch(e){$('recoverName').textContent='Could not restore. Try another snapshot in Projects. '+e.message}
+ })
+ click('dismissLast',()=>box.hidden=true)
+ }catch(e){localError(e)}
+}
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()

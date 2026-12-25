@@ -31,6 +31,9 @@ await p.waitForFunction(()=>document.getElementById('saveState').textContent.sta
 await click('projects')
 await p.locator('#records .row').filter({hasText:'Saved automatically'}).getByText('Open').click()
 assert.equal(await p.inputValue('#name'),'Saved automatically')
+await p.reload()
+await click('recoverLast')
+await p.waitForFunction(()=>document.querySelector('#name').value==='Saved automatically')
 
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')

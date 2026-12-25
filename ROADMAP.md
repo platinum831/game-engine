@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **45** ・ 🟡 Partial **25** ・ 🔵 Planned **152** ・ ⚪ Later **3**
+🟢 Available **46** ・ 🟡 Partial **25** ・ 🔵 Planned **151** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -16,7 +16,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Standalone Windows editor | Core engine | 🔵 Planned |
 | Project manager and templates | Core engine | 🟢 Available |
 | Automatic project saving | Core engine | 🟢 Available |
-| Crash recovery | Core engine | 🔵 Planned |
+| Crash recovery | Core engine | 🟢 Available |
 | Unlimited undo and redo | Core engine | 🟢 Available |
 | Multiple viewport layouts | Core engine | 🔵 Planned |
 | Parent-child object hierarchies | Core engine | 🔵 Planned |
