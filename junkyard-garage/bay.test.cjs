@@ -47,9 +47,18 @@ const {pathToFileURL}=require('node:url')
  const toggle=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyV',bubbles:true}))
  player.position.set(0,.91,8)
  toggle();tick(.01)
- if(!player.visible||camera.position.z<=8||camera.position.z>=9.78)throw Error('camera wall')
+ if(!bayTest.avatar.root.visible||camera.position.z<=8||camera.position.z>=9.78)throw Error('camera wall')
  toggle();tick(.01)
- if(player.visible||camera.position.z!==8)throw Error('eye camera')
+ if(bayTest.avatar.root.visible||camera.position.z!==8)throw Error('eye camera')
+ })
+ await page.evaluate(()=>{
+ const {avatar,player}=bayTest
+ if(avatar.skeleton.bones.length!==11)throw Error('missing bones')
+ avatar.pose(player.position,0,.1,true)
+ player.position.x+=.27
+ avatar.pose(player.position,0,.1,true)
+ const bones=avatar.skeleton.bones
+ if(!(bones[3].rotation.x*bones[7].rotation.x<0))throw Error('stride')
  })
  console.log('Bay gate, proximity, switches, crossing and wall collision passed')
  }finally{await browser.close()}

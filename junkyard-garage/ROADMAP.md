@@ -2,7 +2,7 @@
 
 [Relay engine roadmap](../ROADMAP.md) · [Download the searchable game roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/junkyard-garage/roadmap.html?download=1)
 
-🟢 Available **11** ・ 🟡 Partial **0** ・ 🔵 Planned **56** ・ ⚪ Later **0**
+🟢 Available **12** ・ 🟡 Partial **0** ・ 🔵 Planned **55** ・ ⚪ Later **0**
 
 Follow these 67 steps in order. Reuse existing Relay tools wherever possible. Status here measures integration in Junkyard Garage. Keep Unity as the reference until the first paid repair passes stage 4. Keep game rules and content in the game project.
 
@@ -34,7 +34,7 @@ Follow these 67 steps in order. Reuse existing Relay tools wherever possible. St
 | 09. Validate building interiors, collisions, doors and interactive switches | Junkyard Garage | 🟢 Available |
 | 10. Add keyboard, mouse and controller remapping | Junkyard Garage | 🟢 Available |
 | 11. Connect first-person and third-person movement and cameras | Junkyard Garage | 🟢 Available |
-| 12. Integrate skeletal rigs and character animation | Junkyard Garage | 🔵 Planned |
+| 12. Integrate skeletal rigs and character animation | Junkyard Garage | 🟢 Available |
 | 13. Target objects with raycasts and grab, move and release them | Junkyard Garage | 🔵 Planned |
 | 14. Build interaction prompts and driving HUD in the UI editor | Junkyard Garage | 🔵 Planned |
 | 15. Mix spatial audio for tools, vehicles and interiors | Junkyard Garage | 🔵 Planned |

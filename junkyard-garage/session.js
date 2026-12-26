@@ -1,3 +1,4 @@
+import {mechanic} from '../junkyard-garage/mechanic.mjs'
 import {controls} from '../junkyard-garage/controls.mjs'
 function garageSession(){
  const info=window.garageStart,host=window.chrome.webview
@@ -31,6 +32,7 @@ function garageSession(){
   pending=true;last=JSON.stringify(state)
   host.postMessage({...state,action,target:target()})
  }
+ const avatar=mechanic(T,scene)
  const light=new T.PointLight(0xffefd0,100,18)
  light.position.set(0,4.8,2);scene.add(light)
  const gate=g.objects.findIndex(o=>o.source?.endsWith('Shop%20collision.12'))
@@ -67,7 +69,8 @@ function garageSession(){
   input.poll(dt)
   followCamera()
   $('hud').textContent=input.label('Forward')+' move   ·   Drag to look   ·   '+input.label('Camera')+' camera'
-  player.visible=g.cam==='Third person'
+  player.visible=false
+  avatar.pose(player.position,yaw,dt,g.cam==='Third person'&&camera.position.distanceTo(player.position)>.8)
   if(!opened&&lift>0&&blocked())opened=true
   lift=T.MathUtils.clamp(lift+(opened?3:-3)*dt,0,4.5)
   for(const i of [gate,...slats]){
@@ -77,7 +80,7 @@ function garageSession(){
    if(i===gate)boxes[i].setFromObject(m)
   }
  }
- if(info.mode==='test')window.bayTest={camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
+ if(info.mode==='test')window.bayTest={avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
  display()
  host.addEventListener('message',event=>{
   if(!event.data.saved)return
