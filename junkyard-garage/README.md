@@ -30,3 +30,7 @@ The player pose and unique part location are stored in %LOCALAPPDATA%\JunkyardGa
 Use Windows x64, .NET Framework 4.8, Node.js 20+, esbuild 0.25.5 and WebView2 Runtime. Run the parent project's windows/build.ps1 once to populate windows/Kit, then run ./build.ps1 -Verify from this folder. The script compiles portable checks, builds the Relay game in out and verifies two launches on an isolated temporary profile. The second launch must restore the position, inventory ownership and hidden pickup, with the original bench and truck present.
 
 The test uses simple generated placeholder shapes. Later JG phases cover importing the garage, driving, repairs and progression.
+
+### Bay 01 asset conversion
+
+Use Node 24. Run `node map.mjs` here for the unsupported component report and `node convert.test.mjs` for regression tests. Optional ignored `assets.local.json` maps exported IDs to overrides, for example `{"jg.bay01/FoundryBay.0":{"model":"D:/Local/bay.glb"}}`. An entry can also specify a PNG or JPEG file in `texture`, plus smoothness, metallic, opacity and repeat. Use absolute paths. Relay centers models and normalizes their longest dimension to one unit before applying object scale. Only package assets you can redistribute.

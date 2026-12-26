@@ -18,3 +18,22 @@ assert.ok(mapped.objects.length>100)
 assert.ok(mapped.unsupported.some(x=>x.component==='SphereCollider'))
 const script=convert([{...source[0],components:['UnknownScript','WheelCollider']}])
 assert.deepEqual(script.unsupported.map(x=>x.component),['UnknownScript','WheelCollider'])
+import {material,checkModel} from './assets.mjs'
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')
+assert.ok(material(source[4],png).tex.endsWith(png.toString('base64')))
+assert.equal(material({smoothness:.75}).rough,.25)
+assert.throws(()=>material({},Buffer.from('bad')))
+function triangle(uri){
+ const json=JSON.stringify({asset:{version:'2.0'},scenes:[{nodes:[0]}],nodes:[{mesh:0}],
+  meshes:[{primitives:[{attributes:{POSITION:0}}]}],accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3',min:[0,0,0],max:[1,1,0]}],
+  bufferViews:[{buffer:0,byteLength:36}],buffers:[{byteLength:36,uri}]})
+ const size=Math.ceil(json.length/4)*4,b=Buffer.alloc(size+64)
+ b.write('glTF');b.writeUInt32LE(2,4);b.writeUInt32LE(b.length,8);b.writeUInt32LE(size,12)
+ b.write('JSON'+json.padEnd(size),16);b.writeUInt32LE(36,size+20);b.write('BIN',size+24)
+ b.writeFloatLE(1,size+40);b.writeFloatLE(1,size+56)
+ return b
+}
+assert.match(await checkModel(triangle()),/^data:model/)
+await assert.rejects(checkModel(triangle('remote.bin')),/External/)
+await assert.rejects(checkModel(triangle().subarray(0,40)),/Invalid/)
+console.log('Material and GLB checks passed')

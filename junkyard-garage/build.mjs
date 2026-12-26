@@ -1,3 +1,4 @@
+import {decorate} from './assets.mjs'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
@@ -31,6 +32,8 @@ for(const x of [-1,1]){
 }
 for(const x of [-4.5,-1,1.25,4.4])box('Service line',[x,.012,0],[.055,.02,7],'#dfad5f','Decor')
 box('jg.part.alternator.001',[-2.8,1.2,0],[.51,.4,.51],'#ffcf48','Decor','Cylinder')
+const manifest='../junkyard-garage/assets.local.json'
+if(fs.existsSync(manifest))await decorate(JSON.parse(read('../junkyard-garage/bay.json')),objects,JSON.parse(read(manifest)))
 const data={title:'Junkyard Garage',sky:'#9ab6c4',speed:4,jump:7,gravity:23,cam:'Third person',objects}
 let source=read('duel.js')
 const hook='start();if(running){step(1/120);'
@@ -40,4 +43,5 @@ const js=execFileSync(process.env.ESBUILD_BINARY_PATH||'esbuild',['--bundle','--
 const licenses=['package','lua/package','cannon/package'].map(p=>read(p+'/LICENSE')).join('\n').replaceAll('*/','* /')
 const html=read('duel.html').replace('type=application/json>null','type=application/json>'+JSON.stringify(data)).replace('/*CODE*/',()=> '/* '+licenses+' */'+js.replaceAll('</script','<\\/script'))
 fs.writeFileSync('../junkyard-garage/out/Game.html',html)
+
 
