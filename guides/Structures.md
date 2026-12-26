@@ -20,3 +20,6 @@ Give a beam positive travel. Hold I to extend or U to retract the active vehicle
 
 ## Component friction
 Set friction per node. A face or tube interpolates its node coefficients at contact. Self and vehicle contacts use the geometric mean of both sides with a higher grip limit at low slip. Ground tires retain the separate tire model.
+
+## Tear paths
+Mark adjacent panel-edge beams with positive seam strain. At the tensile threshold a seam breaks, the adjacent panel triangles open and connected seam thresholds drop by 40%. Pieces separate when their last load path breaks. This splits authored seams only. Arbitrary imported meshes are not remeshed.

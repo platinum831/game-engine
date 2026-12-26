@@ -44,6 +44,12 @@ assert.equal(sectionRate({e:{k:500}}),500)
  assert.ok(mixGrip(a,b,b,b,1,0,0,0)>.5)
  b.n.friction=0;assert.equal(mixGrip(a,b,b,b,1,0,0,1),0)
 }
+{
+ const a={},b={},c={},x={a,b,e:{tear:.1}},y={a:b,b:c,e:{tear:.1}}
+ assert.ok(!tearFailure(x,-.2));assert.ok(!tearFailure(y,.08))
+ assert.equal(tearFailure(x,.11),'Torn seam');spreadTear({beams:[x,y]},x)
+ assert.equal(tearFailure(y,.08),'Torn seam')
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

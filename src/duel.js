@@ -1197,6 +1197,7 @@ if(e.gradeMPa!=null&&(!Number.isFinite(e.gradeMPa)||e.gradeMPa<0||e.gradeMPa>200
 if(e.stroke!=null&&(!Number.isFinite(e.stroke)||e.stroke<0||e.stroke>3))throw Error('Invalid stroke')
 if(e.ramSpeed!=null&&(!Number.isFinite(e.ramSpeed)||e.ramSpeed<0||e.ramSpeed>5))throw Error('Invalid ramSpeed')
 if(e.ramForce!=null&&(!Number.isFinite(e.ramForce)||e.ramForce<0||e.ramForce>2000))throw Error('Invalid ramForce')
+if(e.tear!=null&&(!Number.isFinite(e.tear)||e.tear<0||e.tear>2))throw Error('Invalid tear')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1410,12 +1411,18 @@ function mixGrip(a,b,c,d,x,y,z,speed){
  const face=Math.max(0,x*(b.n.friction??.4)+y*(c.n.friction??.4)+z*(d.n.friction??.4))
  return Math.sqrt((a.n.friction??.4)*face)*(speed<.15?1.18:1)
 }
+function tearFailure(b,strain){
+ if(b.e.tear>0&&strain>b.e.tear*(b.notched?.6:1))return 'Torn seam'
+}
+function spreadTear(s,b){
+ for(const q of s.beams)if(q!==b&&q.e.tear&&(q.a===b.a||q.a===b.b||q.b===b.a||q.b===b.b))q.notched=true
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
-let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)
-b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
+let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)||tearFailure(b,strain)
+b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'&&!b.e.stroke){
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
 b.rest=clamp(b.rest+(yieldLength-b.rest)*.135,b.initial*.25,b.initial*1.85)
@@ -1546,6 +1553,7 @@ list(['shear','Bolt in shear','checkbox'])
 obj.stroke??=0;list(num('stroke','Hydraulic travel ± m · U / I',0,3))
 obj.ramSpeed??=0.25;list(num('ramSpeed','Ram speed · m/s',0,5))
 obj.ramForce??=80;list(num('ramForce','Ram limit · kN',0,2000))
+obj.tear??=0;list(num('tear','Seam tensile strain · 0 off',0,2))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }
