@@ -1,5 +1,5 @@
 import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
-import {barsFor,rollStep,wheelTilt} from './suspension.mjs'
+import {barsFor,rollStep,wheelTilt,tireRate} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
 import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
@@ -1193,6 +1193,7 @@ if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
 if(!String(r.ratios).split(',').every(n=>+n>0&&+n<=12))throw Error('Use positive gear ratios separated by commas.')
 for(let k of ['steer','torque','brake','psi','mu','drag','final'])if(!Number.isFinite(r[k])||r[k]<0||r[k]>50000)throw Error('Check '+k)
 for(let [i,p] of r.nodes.entries()){
+if(p.sidewall!=null&&(!Number.isFinite(p.sidewall)||p.sidewall<10000||p.sidewall>200000))throw Error('Invalid tire sidewall stiffness')
 if(p.bar!=null&&(!Number.isFinite(p.bar)||p.bar<0||p.bar>100000))throw Error('Invalid anti-roll rate')
 if(p.split!=null&&(!Number.isFinite(p.split)||p.split<=0||p.split>10000))throw Error('Invalid hub torque weight')
 if(p.friction!=null&&(!Number.isFinite(p.friction)||p.friction<0||p.friction>2))throw Error('Invalid contact friction')
@@ -1889,7 +1890,7 @@ if(obj.bar!=null)list(num('bar','Axle anti-roll · N/m',0,100000))
 obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
 toggle.onchange=()=>{saveLab();obj.hub=toggle.checked;obj.r=obj.hub?.37:.065;renderFields();paintLab()}
-if(obj.hub){obj.psi??=0;obj.toe??=0;list(num('psi','PSI · 0 inherits',0,80),num('toe','Toe-in · °',-6,6))}if(obj.hub)list(num('width','Tire width · m',.03,1.5),['drive','Driven','checkbox'],['turn','Steered','checkbox'],num('brake','Brake multiplier',0,2))
+if(obj.hub){obj.sidewall??=54250;list(num('sidewall','Sidewall · N/m',10000,200000));obj.psi??=0;obj.toe??=0;list(num('psi','PSI · 0 inherits',0,80),num('toe','Toe-in · °',-6,6))}if(obj.hub)list(num('width','Tire width · m',.03,1.5),['drive','Driven','checkbox'],['turn','Steered','checkbox'],num('brake','Brake multiplier',0,2))
 button(p,'Mirror across X',()=>{if(Math.abs(obj.x)<.001)return labNotice('This node is on the centerline.');saveLab();let copy={...obj,x:-obj.x};pickEntity('nodes',plan.nodes.push(copy)-1)})
 }else if(chosen.kind==='beams'){
 let dist=new V().copy(plan.nodes[obj.a]).distanceTo(plan.nodes[obj.b]);elem('p',p,'Span '+dist.toFixed(3)+' m • Rest '+(dist*obj.pre).toFixed(3)+' m')
@@ -2491,7 +2492,7 @@ let r=u.own,d=r.def,n=u.n
 let radius=n.r*(u.flat?.61:1),psi=clamp(Number(n.psi)||Number(d.psi)||32,5,80)
 u.pressure=u.flat?0:clamp((psi+14.7)*(u.heat+273.15)/297.15-14.7,4,110)
 let pressure=u.flat?.15:clamp(u.pressure/32,.28,2.5),width=clamp(n.width/.25,.45,2.5)
-let k=175000*(.31+.69*pressure)*Math.sqrt(width)
+let k=tireRate(n,pressure,width)
 let load=clamp(k*depth*(1+2.4*depth/radius)-.74*Math.sqrt(k*n.m)*normalSpeed,0,Math.max(30000,n.m*1800))
 u.load+=load;u.squash=clamp(depth,0,radius*.28)
 u.v.addScaledVector(normal,load*h*u.w)
@@ -2502,7 +2503,7 @@ let inertia=.56*n.m*radius*radius
 let reference=Math.max(1.3,Math.abs(vx),Math.abs(roll)*.7)
 u.slip=clamp(long/reference,-3,3);u.alpha=Math.atan2(vy,Math.max(.9,Math.abs(vx)))
 let relax=clamp((reference+2)*h/(.23*width),.016,.85)
-u.sx+=(u.slip-u.sx)*relax;u.sy+=(u.alpha-u.sy)*relax
+u.sx+=(u.slip-u.sx)*relax;u.sy+=(u.alpha-u.sy)*Math.min(.85,relax*Math.sqrt((n.sidewall??54250)/54250))
 let rain=lastClimate==='Rain',snow=lastClimate==='Snow',sport=d.compound==='Sport',dirt=d.compound==='All terrain',cargo=d.compound==='Commercial'
 let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[g.soil]||.94):1
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1

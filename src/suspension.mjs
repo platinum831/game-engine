@@ -42,3 +42,8 @@ export function rollStep(bars,h){
 export function wheelTilt(axis,body){
  return Math.atan2(-axis.dot(body.side),axis.dot(body.up))
 }
+
+// Radial carcass stiffness in parallel with inflation stiffness, normalized at 250 mm width.
+export function tireRate(node,pressure,width){
+ return ((node.sidewall??54250)+120750*pressure)*Math.sqrt(width)
+}
