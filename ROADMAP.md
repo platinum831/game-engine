@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **77** ・ 🟡 Partial **19** ・ 🔵 Planned **126** ・ ⚪ Later **3**
+🟢 Available **79** ・ 🟡 Partial **17** ・ 🔵 Planned **126** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -78,7 +78,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Dedicated vehicle workshop | Vehicle construction | 🟡 Partial |
+| Dedicated vehicle workshop | Vehicle construction | 🟢 Available |
 | Modular chassis construction | Vehicle construction | 🟡 Partial |
 | Custom engine mounts | Vehicle construction | 🔵 Planned |
 | Custom transmission mounts | Vehicle construction | 🔵 Planned |
@@ -89,7 +89,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Mesh-to-node binding editor | Vehicle construction | 🔵 Planned |
 | Automatic weight distribution analysis | Vehicle construction | 🟢 Available |
 | Frame Lab | Dedicated editors | 🟢 Available |
-| Vehicle Workshop | Dedicated editors | 🟡 Partial |
+| Vehicle Workshop | Dedicated editors | 🟢 Available |
 | Vehicle scales | Test equipment | 🟢 Available |
 | Center-of-gravity measurement | Test equipment | 🟢 Available |
 | Eight editable preset vehicles | Rig tools | 🟢 Available |

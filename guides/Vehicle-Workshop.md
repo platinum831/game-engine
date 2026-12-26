@@ -9,3 +9,6 @@ Scales gives the mass-weighted center in rig coordinates and height above the lo
 
 ## Static distribution
 Scales recomputes per-hub, axle and left/right loads. Axles group hubs within 10 cm along Z. A level-ground force and moment balance estimates load sharing, unloading negative reactions. This is an estimate independent of spring rates, terrain and motion.
+
+## Vehicle Workshop
+Open Frame Lab → Vehicle Workshop. Orbit the preview by dragging. The numbers identify nodes, and the pink cross marks the center of gravity. Start from a preset or an empty draft. Changes share the Frame Lab undo stack. Return to Frame Lab to save a rig or apply it to the scene.

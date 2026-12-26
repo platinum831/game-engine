@@ -55,3 +55,90 @@ export function wheelBalance(r){
  }
  return {error:'No stable load estimate. Check hub placement and tipping risk.'}
 }
+
+function preview(canvas,r,az,el){
+ const ctx=canvas.getContext('2d')
+ ctx.clearRect(0,0,900,610)
+ const project=n=>{
+  const h=n.x*Math.cos(az)-n.z*Math.sin(az)
+  return [n.x*Math.sin(az)+n.z*Math.cos(az),-n.y*Math.cos(el)+h*Math.sin(el)]
+ }
+ const points=r.nodes.map(project),xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+ if(!points.length){ctx.fillStyle='#9daabc';ctx.font='22px system-ui';ctx.fillText('Blank chassis · choose a starting point',230,310);return}
+ const bounds=a=>[Math.min(...a),Math.max(...a)]
+ const [l,h]=bounds(xs),[t,b]=bounds(ys),scale=Math.min(710/Math.max(h-l,1),430/Math.max(b-t,1))
+ const screen=([x,y])=>[450+scale*(x-(l+h)/2),305+scale*(y-(t+b)/2)]
+ ctx.strokeStyle='#1b2937';ctx.lineWidth=1
+ for(let i=0;i<900;i+=40){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,610);ctx.moveTo(0,i);ctx.lineTo(900,i);ctx.stroke()}
+ const p=points.map(screen)
+ for(const f of r.faces){ctx.fillStyle=f.color+'44';ctx.beginPath();for(const i of [f.a,f.b,f.c])ctx.lineTo(...p[i]);ctx.fill()}
+ for(const e of r.beams){
+  ctx.strokeStyle=e.type==='Spring'?'#ffcb66':e.type==='Crush'?'#ff8e5d':'#97b8d08c'
+  ctx.lineWidth=e.type==='Brace'?1:2;ctx.beginPath();ctx.moveTo(...p[e.a]);ctx.lineTo(...p[e.b]);ctx.stroke()
+ }
+ for(const [i,n] of r.nodes.entries()){
+  const [x,y]=p[i]
+  ctx.fillStyle=n.hub?'#61e8ee':'#d4e4f4';ctx.fillRect(x-4,y-4,8,8)
+  if(n.hub){ctx.strokeStyle=ctx.fillStyle;ctx.beginPath();ctx.arc(x,y,n.r*scale,0,2*Math.PI);ctx.stroke()}
+  ctx.font='15px monospace';ctx.fillText(i,x+6,y-5)
+ }
+ const [x,y]=screen(project(centerOfGravity(r)))
+ ctx.fillStyle='#ff6396';ctx.fillRect(x-12,y-2,24,4);ctx.fillRect(x-2,y-12,4,24)
+}
+export function connect(api){
+ const $=id=>document.getElementById(id),canvas=$('shopView'),panel=$('shopEdit')
+ let tab='Overview',az=.55,el=.35
+ const node=(tag,text,parent=panel)=>{
+  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e
+ }
+ const note=text=>$('shopNote').textContent=text
+ const draw=()=>preview(canvas,api.draft(),az,el)
+ const run=fn=>{try{fn();refresh();note('Draft updated · Apply in Frame Lab to change the scene.')}catch(err){note(err.message)}}
+ function refresh(){
+  const r=api.draft()
+  draw()
+  $('shopStats').textContent=r.name+'   /   '+massOf(r.nodes).toFixed(1)+' kg   /   '+r.nodes.length+' nodes   /   '+r.beams.length+' beams'
+  panel.replaceChildren()
+  function field(id,label,value,choices){
+   const wrap=node('label',label),el=node(Array.isArray(choices)?'select':'input','',wrap)
+   el.id=id
+   if(Array.isArray(choices))for(const [v,n] of choices)el.add(new Option(n,v))
+   else {el.type=choices||'number';if(el.type==='number')el.step='any'}
+   if(el.type==='checkbox')el.checked=value;else el.value=value
+   return el
+  }
+  const action=(id,title,fn)=>{const b=node('button',title);b.id=id;b.onclick=()=>run(()=>api.change(fn));return b}
+  const number=(el,lo,hi)=>{
+   const v=el.valueAsNumber
+   if(!Number.isFinite(v)||v<lo||v>hi)throw Error('Enter a value between '+lo+' and '+hi+' for '+el.parentElement.firstChild.textContent)
+   return v
+  }
+  node('h3',tab)
+  if(tab==='Overview'){
+   const name=field('shopName','Name',r.name,'text')
+   action('renameVehicle','Rename',q=>q.name=name.value.trim()||r.name)
+   const preset=field('shopPreset','New draft',0,api.presets.map((v,i)=>[i,v.name]).concat([[-1,'Bare workspace']]))
+   action('replaceDraft','Load as draft',q=>{
+    const next=+preset.value<0?api.blank():structuredClone(api.presets[+preset.value])
+    for(const k of Object.keys(q))delete q[k]
+    Object.assign(q,next)
+   })
+   node('pre',scaleReadout(r,'kg',null))
+  }
+  // workshop tabs
+ }
+ function navigate(next){
+  tab=next;note('')
+  for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
+  refresh()
+ }
+ for(const name of ['Overview'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
+ $('backFrame').onclick=()=>$('garage').close()
+ $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
+ for(const [id,a,e] of [['shopSide',0,0],['shopTop',Math.PI/2,-Math.PI/2],['shopOrbit',.55,.35]])
+  $(id).onclick=()=>{az=a;el=e;draw()}
+ canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+ canvas.onpointermove=e=>{if(e.buttons){az+=e.movementX*.009;el+=e.movementY*.009;draw()}}
+ $('garage').onkeydown=e=>e.stopPropagation()
+}

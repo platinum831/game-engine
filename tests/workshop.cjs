@@ -30,6 +30,12 @@ assert.deepEqual(W.wheelBalance(square).wheels.map(n=>n.share),[.25,.25,.25,.25]
 square.nodes.push({x:0,z:-1,y:1,r:.1,m:40})
 assert.equal(W.wheelBalance(square).axles[0].share,.75)
 await click('scaleRig');assert.match(await p.innerText('#massReport'),/Axle 2/);await p.keyboard.press('Escape')
+await click('shopRig')
+await p.fill('#shopName','Phase 3 rig');await click('renameVehicle')
+assert.match(await p.innerText('#shopStats'),/Phase 3 rig/)
+await click('workUndo');assert.doesNotMatch(await p.innerText('#shopStats'),/Phase 3 rig/)
+await click('workRedo');await click('shopTop');await click('shopOrbit')
+const tab=name=>p.locator('#shopTabs').getByText(name,{exact:true}).click()
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')
 }finally{await browser.close()}

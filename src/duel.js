@@ -1987,6 +1987,12 @@ click('scaleRig',()=>{showMass();$('weigh').showModal()})
 click('tareRig',()=>{referenceMass=workshop.massOf(plan.nodes);showMass()})
 $('unitMass').onchange=showMass
 click('openLab',beginLab)
+workshop.connect({
+ draft:()=>plan,
+ change:fn=>{const next=structuredClone(plan);fn(next);rigCheck(next,false);saveLab();plan=next;resetLab()},
+ undo:()=>rewindLab(backups,ahead),redo:()=>rewindLab(ahead,backups),
+ get presets(){return products.map((_,i)=>preset(i))},blank:blankRig,point,link
+})
 function previewSample(refresh){
  const index=+$('specimen').value,e=plan.beams[index]
  if(refresh)$('sampleK').value=e.k
