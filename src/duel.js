@@ -2066,6 +2066,10 @@ let p=$('labProps');p.replaceChildren();chosen=null;pick=[]
 let existing=plan.nodes.filter(n=>n.station===0)
 let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,radius:.365,travel:.48,spring:33000,damping:2950,steer:!existing.length,drive:true,tie:true}
 elem('h3',p,'Add axle')
+const layout=elem('select',elem('label',p,'Suspension layout'))
+layout.id='axleLayout'
+for(const name of ['Independent','Solid axle'])elem('option',layout,name).value=name
+layout.onchange=()=>a.solid=layout.value==='Solid axle'
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
 for(let [k,label,min,max] of [['z','Z · station',-18,18],['track','Track · m',1,4],['radius','Radius · m',.15,1.1],['travel','Spring tower · m',.25,1.5],['spring','Spring · N/m',5000,300000],['damping','Damper · N·s/m',100,20000]]){
 let l=elem('label',p,label),v=elem('input',l);v.type='number';v.min=min;v.max=max;v.step='any';v.value=a[k];v.dataset.axle=k;v.oninput=()=>a[k]=clamp(+v.value,min,max)}
@@ -2087,10 +2091,27 @@ frames.push(f)}
 function bridge(f,b){for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i^j)!==3)addLink(f[i],b[j],i===j?'Frame':'Brace')}
 bridge(...frames)
 if(prior.filter(Number.isInteger).length===8){let ahead=anchor.z<z;bridge(frames[ahead?0:1],ahead?prior.slice(4):prior.slice(0,4))}
+const hubs=[]
 for(let side=0;side<2;side++){
 let n=point((side?1:-1)*a.track/2,y,z,29);Object.assign(n,{hub:true,r:a.radius,turn:a.steer,drive:a.drive})
 let h=plan.nodes.push(n)-1
-for(let f of frames){addLink(h,f[side],'Arm');addLink(h,f[side+2],'Spring');Object.assign(plan.beams.at(-1),{k:a.spring*.5,c:a.damping*.5})}}
+hubs.push(h)
+Object.assign(n,{axle:tag,layout:layout.value})
+for(let f of frames){if(!a.solid)addLink(h,f[side],'Arm');addLink(h,f[side+2],'Spring');Object.assign(plan.beams.at(-1),{k:a.spring*.5,c:a.damping*.5})}}
+if(a.solid){
+ // A tetrahedral housing resists track changes but can roll as one unsprung assembly.
+ const carrier=[[-.14,.14],[.14,.14],[0,-.09]].map(([dz,dy])=>{
+  const n=point(0,y+dy,z+dz,12)
+  n.axle=tag
+  return plan.nodes.push(n)-1
+ })
+ const housing=[...hubs,...carrier]
+ for(const [i,u] of housing.entries())for(const v of housing.slice(i+1))addLink(u,v,'Frame')
+ // Two trailing arms and a lateral locator leave heave and roll free.
+ for(let side=0;side<2;side++)addLink(hubs[side],frames[0][side],'Arm')
+ addLink(hubs[0],frames[1][1],'Arm')
+ addLink(carrier[0],frames[0][2],'Arm')
+}
 $('viewLab').value=projection='Orbit';resetLab();labNotice('Axle inserted. All new nodes and links are editable.')
 })
 }
