@@ -1187,6 +1187,7 @@ if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.0
 }
 for(let [i,e] of r.beams.entries()){
 if(e.layers!=null&&(!Number.isFinite(e.layers)||e.layers<0||e.layers>6))throw Error('Invalid layers')
+if(e.collapse!=null&&(!Number.isFinite(e.collapse)||e.collapse<0||e.collapse>0.95))throw Error('Invalid collapse')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1377,7 +1378,12 @@ function cycleDamage(b,strain){
  }
  if(Math.abs(ratio)>.5&&Math.abs(ratio)>Math.abs(b.cycle||0))b.cycle=ratio
 }
-function sectionRate(b){return b.e.k*(1+(b.e.layers||0))}
+function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))}
+function soften(b){
+ if(b.e.type!=='Crush')return
+ const compression=clamp((1-b.rest/b.initial)/.45,0,1)
+ b.buckle=Math.max(b.buckle||0,(b.e.collapse??.65)*compression)
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1387,7 +1393,7 @@ b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(b.fatigue>=1||absolute>b
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'){
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
 b.rest=clamp(b.rest+(yieldLength-b.rest)*.135,b.initial*.25,b.initial*1.85)
-s.damage=Math.max(s.damage,Math.abs(b.rest/b.initial-1))}
+soften(b);s.damage=Math.max(s.damage,Math.abs(b.rest/b.initial-1))}
 }
 }
 function nodeHud(){
@@ -1503,6 +1509,7 @@ let dist=new V().copy(plan.nodes[obj.a]).distanceTo(plan.nodes[obj.b]);elem('p',
 list(['type','Preset • resets rates',Object.keys(types)],num('k','Stiffness · N/m',10,20000000),num('c','Damping · N·s/m',0,60000),num('yieldAt','Yield strain · 0.05 = 5%',.001,1.9),num('limit','Break strain',.002,2),num('pre','Rest length multiplier',.2,1.8))
 obj.life??=80;list(num('life','Fatigue cycles at yield · 0 off',0,100000))
 obj.layers??=0;list(num('layers','Extra section layers',0,6))
+obj.collapse??=.65;list(num('collapse','Crush softening fraction',0,0.95))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }

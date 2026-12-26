@@ -5,3 +5,6 @@ Select a beam in Frame Lab. Fatigue cycles sets an approximate life at yield str
 
 ## Reinforced sections
 Extra section layers adds parallel load paths on the selected beam. Two extra layers triple the axial stiffness and load at a given strain. Damping scales with the square root of area. Adjust node masses yourself to account for reinforcement.
+
+## Progressive collapse
+Crush beams lose stiffness as they permanently shorten. Peak softening is reached at 45% permanent shortening. The default maximum loss is 65%. Zero disables this effect. Unloading does not restore lost stiffness during a run.
