@@ -138,6 +138,11 @@ export function connect(api){
    node('p','Order: lower left, lower right, upper left, upper right. Stations share nodes, including during a crash.')
    action('addBay','Attach bay',q=>attachBay(q,api,+end.value,type.value,number(width,.2,5),number(rise,.1,4),number(length,.15,6),anchors.value))
   }
+  if(tab==='Symmetry'){
+   node('p','Complete the opposite side in one operation. Existing mirrored nodes keep their tuning. Powertrain masses are excluded.')
+   const side=field('mirrorFrom','Source',-1,[[-1,'Left (−X)'],[1,'Right (+X)']])
+   action('mirrorAll','Complete symmetry',q=>symmetrize(q,+side.value))
+  }
   // workshop tabs
  }
  function navigate(next){
@@ -145,7 +150,7 @@ export function connect(api){
   for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
   refresh()
  }
- for(const name of ['Overview','Chassis'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ for(const name of ['Overview','Chassis','Symmetry'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
  $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
  $('backFrame').onclick=()=>$('garage').close()
  $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
@@ -183,4 +188,27 @@ export function attachBay(r,api,dir,type,width,rise,length,value){
  const outer=station()
  for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i^j)!==3)
   r.beams.push(api.link(anchor[i],outer[j],i===j?type:'Brace'))
+}
+
+export function symmetrize(r,sign){
+ const map=new Map()
+ for(const [i,n] of [...r.nodes].entries()){
+  if(n.mount||sign*n.x<-.00001)continue
+  if(Math.abs(n.x)<=.00001){map.set(i,i);continue}
+  let j=r.nodes.findIndex(p=>Math.hypot(n.x+p.x,n.y-p.y,n.z-p.z)<.001)
+  if(j<0)j=r.nodes.push({...n,x:-n.x})-1
+  else if(r.nodes[j].mount||!!r.nodes[j].hub!==!!n.hub)throw Error('Conflict at node '+j)
+  map.set(i,j)
+ }
+ const tag=ids=>ids.sort((a,b)=>a-b).join(',')
+ for(const [group,keys] of [['beams',['a','b']],['faces',['a','c','b']]]){
+  const seen=new Set(r[group].map(e=>tag(keys.map(k=>e[k]))))
+  for(const e of [...r[group]]){
+   const ids=keys.map(k=>map.get(e[k]))
+   if(ids.includes(undefined)||seen.has(tag(ids.slice())))continue
+   const [a,b,c]=ids
+   r[group].push(c===undefined?{...e,a,b}:{...e,a,b,c})
+   seen.add(tag(ids))
+  }
+ }
 }

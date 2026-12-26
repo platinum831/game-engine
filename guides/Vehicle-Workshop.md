@@ -15,3 +15,6 @@ Open Frame Lab → Vehicle Workshop. Orbit the preview by dragging. The numbers 
 
 ## Modular chassis
 Choose the bare workspace in Overview, then Chassis. Each bay adds four longitudinal rails, cross braces and an end station. Choose a space frame, crumple zone or light truss. Width and height apply at the new station. On an existing vehicle verify the proposed four anchors before attaching. They must be distinct chassis nodes in the displayed order.
+
+## Automatic symmetry
+Choose the source half and Complete symmetry. The operation fills missing mirrored nodes, hubs, beams and triangles. It reuses nodes within 1 mm, retains existing tuning and skips powertrain masses. Repeat after adding more structures. Add transverse braces manually if needed.

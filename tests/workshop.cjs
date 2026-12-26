@@ -42,6 +42,11 @@ assert.match(await p.innerText('#shopStats'),/8 nodes.*24 beams/)
 await click('addBay');assert.match(await p.innerText('#shopStats'),/12 nodes.*42 beams/)
 await click('workUndo');await click('workUndo');await click('workUndo')
 assert.match(await p.innerText('#shopStats'),/Phase 3 rig/)
+const half={nodes:[{x:0,y:0,z:0},{x:-1,y:1,z:1},{x:-1,y:0,z:0}],beams:[{a:0,b:1}],faces:[{a:0,b:1,c:2}]}
+W.symmetrize(half,-1);W.symmetrize(half,-1)
+assert.equal(half.nodes.length,5);assert.equal(half.beams.length,2)
+assert.deepEqual(half.faces[1],{a:0,b:4,c:3})
+await tab('Symmetry');await click('mirrorAll');await click('workUndo')
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')
 }finally{await browser.close()}
