@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **88** ・ 🟡 Partial **15** ・ 🔵 Planned **119** ・ ⚪ Later **3**
+🟢 Available **89** ・ 🟡 Partial **15** ・ 🔵 Planned **118** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -140,7 +140,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Feature | Area | Status |
 | --- | --- | --- |
 | Custom engine builder | Engine & drivetrain | 🟡 Partial |
-| Piston and cylinder configuration | Engine & drivetrain | 🔵 Planned |
+| Piston and cylinder configuration | Engine & drivetrain | 🟢 Available |
 | Turbocharger and supercharger simulation | Engine & drivetrain | 🔵 Planned |
 | Turbo lag and boost control | Engine & drivetrain | 🔵 Planned |
 | Engine overheating | Engine & drivetrain | 🔵 Planned |

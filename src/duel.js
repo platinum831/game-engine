@@ -1,3 +1,4 @@
+import {dimensions,validateEngine,litres,engineTorque} from './powertrain.mjs'
 import {barsFor,rollStep} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
@@ -1184,6 +1185,7 @@ beam(h,rows[j===1?2:3][side],'Arm')
 return r
 }
 function rigCheck(r,full=true){
+if(r)validateEngine(r)
 if(!r||!Array.isArray(r.nodes)||!Array.isArray(r.beams)||!Array.isArray(r.faces)||r.nodes.length>350||r.beams.length>3200||r.faces.length>2400)throw Error('Use up to 350 nodes, 3,200 beams and 2,400 panels.')
 if(r.binding)workshop.bindingNodes(r)
 if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
@@ -1327,7 +1329,7 @@ if(s.rpm>5600)s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<2400)s.g
 if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
 s.rpm+= (Math.max(900+Math.abs(s.gas)*700,rpm*ratio)-s.rpm)*dt*17
-let torque=r.torque*clamp(1-.35*((s.rpm-3800)/3400)**2,.2,1)
+let torque=engineTorque(r,s.rpm)
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/sum*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
@@ -1864,7 +1866,13 @@ menu.value=chosen?chosen.kind+':'+chosen.i:'drive'
 let list=(...xs)=>xs.forEach(a=>spec(p,obj,...a))
 let num=(k,l,min,max)=>[k,l,'number',min,max]
 if(!chosen){
-plan.compound??='Street';plan.self??=true;list(['self','Self-collision','checkbox'],['compound','Tire compound',['Street','Sport','All terrain','Commercial']],num('torque','Peak torque · Nm',0,5000),['ratios','Gear ratios','text'],num('final','Final drive',.1,10),num('steer','Steering lock · °',0,55),num('brake','Brake torque · Nm',0,8000),num('mu','Dry friction',.05,3),num('psi','Pressure · psi',5,80),num('drag','Drag area · m²',.01,8),['auto','Automatic','checkbox'],['abs','ABS','checkbox'],['tc','Traction control','checkbox'])
+elem('h3',p,'Engine · '+litres(plan).toFixed(3)+' L')
+for(const [key,label,min,max,value,step] of dimensions){
+ plan[key]??=value
+ spec(p,plan,key,label,'number',min,max,step)
+}
+elem('p',p,'Reference torque uses a 2.0 L engine at 10:1 compression.')
+plan.compound??='Street';plan.self??=true;list(['self','Self-collision','checkbox'],['compound','Tire compound',['Street','Sport','All terrain','Commercial']],num('torque','Reference torque · Nm',0,5000),['ratios','Gear ratios','text'],num('final','Final drive',.1,10),num('steer','Steering lock · °',0,55),num('brake','Brake torque · Nm',0,8000),num('mu','Dry friction',.05,3),num('psi','Pressure · psi',5,80),num('drag','Drag area · m²',.01,8),['auto','Automatic','checkbox'],['abs','ABS','checkbox'],['tc','Traction control','checkbox'])
 }else{
 elem('h3',p,menu.selectedOptions[0].textContent)
 if(chosen.kind==='nodes'){
