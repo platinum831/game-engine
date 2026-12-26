@@ -12,7 +12,7 @@ const click=id=>p.locator('#'+id).click()
 
 await click('openLab')
 await click('newRig')
-for(const layout of ['Independent','Solid axle','Double wishbone','MacPherson strut']){
+for(const layout of ['Independent','Solid axle','Double wishbone','MacPherson strut','Four-link']){
  await click('axleRig')
  await p.selectOption('#axleLayout',layout)
  await p.fill('[data-axle=bar]','12000')
@@ -21,14 +21,14 @@ for(const layout of ['Independent','Solid axle','Double wishbone','MacPherson st
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 const hubs=data.nodes.map((n,i)=>({...n,i})).filter(n=>n.hub)
-assert.equal(hubs.length,8)
-assert.equal(hubs.filter(n=>n.bar===12000).length,4)
+assert.equal(hubs.length,10)
+assert.equal(hubs.filter(n=>n.bar===12000).length,5)
 const {barsFor,rollStep}=await import('../src/suspension.mjs')
 const {Vector3}=await import('../src/package/build/three.module.js')
 const nodes=data.nodes.map(n=>({n,w:1/n.m,p:new Vector3(n.x,n.y,n.z),v:new Vector3()}))
 const beams=data.beams.map(e=>({e,a:nodes[e.a],b:nodes[e.b],initial:nodes[e.a].p.distanceTo(nodes[e.b].p)}))
 const bars=barsFor(beams)
-assert.equal(bars.length,4)
+assert.equal(bars.length,5)
 for(const [left,right] of bars){
  const a=left[0].a,b=right[0].a
  a.p.y+=.05;b.p.y+=.05
@@ -45,8 +45,8 @@ for(const [left,right] of bars){
 }
 for(const [i,h] of hubs.entries()){
  const links=data.beams.filter(b=>b.a===h.i||b.b===h.i)
- assert.equal(links.filter(b=>b.type==='Spring').length,i>=6?1:2)
- assert.equal(links.filter(b=>b.type==='Frame').length,i<2?0:i<4?4:i<6?1:0)
+ assert.equal(links.filter(b=>b.type==='Spring').length,i>=6&&i<8?1:2)
+ assert.equal(links.filter(b=>b.type==='Frame').length,i<2?0:i<4?4:i<6?1:i<8?0:6)
 }
 const {wheelTilt}=await import('../src/suspension.mjs')
 const body={up:new Vector3(0,1,0),side:new Vector3(1,0,0)}
@@ -69,6 +69,12 @@ for(const h of hubs.slice(6,8)){
  axis.y-=.1
  assert.ok(Math.abs(wheelTilt(axis,body)-strut.e.staticTilt)>.01)
 }
+const four=beams.filter(b=>b.e.type==='Arm'&&b.a.n.axle===hubs[8].axle)
+assert.equal(four.length,4)
+assert.equal(new Set(four.map(b=>b.a)).size,4)
+assert.equal(new Set(four.map(b=>b.b)).size,4)
+assert.equal(four.filter(b=>b.a.n.hub).length,2)
+for(const link of four)assert.ok(link.b.n.z<link.a.n.z)
 await click('newRig')
 await p.setInputFiles('#rigFile',path)
 await p.waitForTimeout(250)

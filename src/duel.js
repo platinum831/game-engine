@@ -2088,8 +2088,8 @@ let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,r
 elem('h3',p,'Add axle')
 const layout=elem('select',elem('label',p,'Suspension layout'))
 layout.id='axleLayout'
-for(const name of ['Independent','Solid axle','Double wishbone','MacPherson strut'])elem('option',layout,name).value=name
-layout.onchange=()=>a.solid=layout.value==='Solid axle'
+for(const name of ['Independent','Solid axle','Double wishbone','MacPherson strut','Four-link'])elem('option',layout,name).value=name
+layout.onchange=()=>a.solid=['Solid axle','Four-link'].includes(layout.value)
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
 for(let [k,label,min,max] of [['z','Z · station',-18,18],['track','Track · m',1,4],['radius','Radius · m',.15,1.1],['bar','Anti-roll · N/m (0 off)',0,100000],['travel','Spring tower · m',.25,1.5],['spring','Spring · N/m',5000,300000],['damping','Damper · N·s/m',100,20000]]){
 let l=elem('label',p,label),v=elem('input',l);v.type='number';v.min=min;v.max=max;v.step='any';v.value=a[k];v.dataset.axle=k;v.oninput=()=>a[k]=clamp(+v.value,min,max)}
@@ -2147,12 +2147,23 @@ if(a.solid){
   n.axle=tag
   return plan.nodes.push(n)-1
  })
+ const four=layout.value==='Four-link'
+ if(four)for(const sign of [-1,1]){
+  const mount=point(sign*half*.35,y+Math.min(.24,a.travel*.55),z,4)
+  mount.axle=tag
+  carrier.push(plan.nodes.push(mount)-1)
+ }
  const housing=[...hubs,...carrier]
  for(const [i,u] of housing.entries())for(const v of housing.slice(i+1))addLink(u,v,'Frame')
  // Two trailing arms and a lateral locator leave heave and roll free.
  for(let side=0;side<2;side++)addLink(hubs[side],frames[0][side],'Arm')
- addLink(hubs[0],frames[1][1],'Arm')
- addLink(carrier[0],frames[0][2],'Arm')
+ if(four){
+  // Triangulated upper links locate the housing laterally without a track bar.
+  for(let side=0;side<2;side++)addLink(carrier[3+side],frames[0][side+2],'Arm')
+ }else{
+  addLink(hubs[0],frames[1][1],'Arm')
+  addLink(carrier[0],frames[0][2],'Arm')
+ }
 }
 $('viewLab').value=projection='Orbit';resetLab();labNotice('Axle inserted. All new nodes and links are editable.')
 })
