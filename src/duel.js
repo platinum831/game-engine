@@ -1193,6 +1193,9 @@ if(e.weldMPa!=null&&(!Number.isFinite(e.weldMPa)||e.weldMPa<0||e.weldMPa>2000))t
 if(e.bolt!=null&&(!Number.isFinite(e.bolt)||e.bolt<0||e.bolt>100))throw Error('Invalid bolt')
 if(e.fasteners!=null&&(!Number.isFinite(e.fasteners)||e.fasteners<0||e.fasteners>100))throw Error('Invalid fasteners')
 if(e.gradeMPa!=null&&(!Number.isFinite(e.gradeMPa)||e.gradeMPa<0||e.gradeMPa>2000))throw Error('Invalid gradeMPa')
+if(e.stroke!=null&&(!Number.isFinite(e.stroke)||e.stroke<0||e.stroke>3))throw Error('Invalid stroke')
+if(e.ramSpeed!=null&&(!Number.isFinite(e.ramSpeed)||e.ramSpeed<0||e.ramSpeed>5))throw Error('Invalid ramSpeed')
+if(e.ramForce!=null&&(!Number.isFinite(e.ramForce)||e.ramForce<0||e.ramForce>2000))throw Error('Invalid ramForce')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1358,7 +1361,7 @@ u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)
 }
 u.p.addScaledVector(u.v,h)}
-for(let b of s.beams){b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
+for(let b of s.beams){if(b.e.stroke)ramStep(b,s===rig?(Number(!!keys.KeyI)-Number(!!keys.KeyU)):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
 for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
@@ -1368,7 +1371,7 @@ let target=bump?(b.initial*(length<b.initial?.62:1.29)*.75+b.rest*.25):b.rest
 let alpha=1/(k*h*h),gamma=e.c*Math.sqrt(1+(e.layers||0))*(spring&&length>b.previous?1.32:1)/(k*h)
 let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y)+diff.z*(v.p.z-v.old.z-a.p.z+a.old.z)
 let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
-b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
+if(e.stroke){let max=(e.ramForce??80)*1000*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
 }
 for(let u of s.nodes){u.v.subVectors(u.p,u.old).divideScalar(h).clampLength(0,110);collideNode(u,h)}
 }
@@ -1398,13 +1401,17 @@ function jointFailure(b){
  if(e.weld>0&&b.force>e.weld*(e.weldMPa??240))return 'Weld rupture'
 }
 
+function ramStep(b,input,h){
+ const travel=Math.min(b.e.stroke,b.initial*.8)
+ b.rest=clamp(b.rest+input*(b.e.ramSpeed??.25)*h,b.initial-travel,b.initial+travel)
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
-let absolute=Math.abs(l/b.initial-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)
+let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)
 b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
-if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'){
+if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'&&!b.e.stroke){
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
 b.rest=clamp(b.rest+(yieldLength-b.rest)*.135,b.initial*.25,b.initial*1.85)
 soften(b);s.damage=Math.max(s.damage,Math.abs(b.rest/b.initial-1))}
@@ -1530,6 +1537,9 @@ obj.bolt??=0;list(num('bolt','Bolt diameter · mm (0 off)',0,100))
 obj.fasteners??=1;list(num('fasteners','Bolt count',0,100))
 obj.gradeMPa??=640;list(num('gradeMPa','Bolt strength · MPa',0,2000))
 list(['shear','Bolt in shear','checkbox'])
+obj.stroke??=0;list(num('stroke','Hydraulic travel ± m · U / I',0,3))
+obj.ramSpeed??=0.25;list(num('ramSpeed','Ram speed · m/s',0,5))
+obj.ramForce??=80;list(num('ramForce','Ram limit · kN',0,2000))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }

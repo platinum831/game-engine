@@ -14,3 +14,6 @@ Set weld area above zero to attach a failure threshold to a beam. The solver est
 
 ## Bolts
 Use a positive bolt diameter to activate a fastener group. The rounded count multiplies the nominal circular area and material strength. For a link oriented along a shear path, check Bolt in shear to compare the absolute link load with 58% of the tensile capacity. Otherwise only positive tension can pull bolts apart.
+
+## Hydraulics
+Give a beam positive travel. Hold I to extend or U to retract the active vehicle’s rams. Travel is capped at 80% of initial length. The actuator target moves at the specified rate and its constraint impulse is capped by the kN limit. A jam can overload it. Set the beam break strain accordingly.
