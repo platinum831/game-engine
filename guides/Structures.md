@@ -38,3 +38,6 @@ Set release height from the lowest point of the rotated vehicle and roll angle i
 
 ## Rollover
 A one-sided six-meter ramp lifts the right side of the vehicle. Tune launch speed, lateral offset and rise. Whether it rolls depends on the track, center of mass and impact speed.
+
+## Crash sled
+Use speed A and pulse duration. Wheel hubs act as sled mounts. After a 0.25 s run-up, a half-sine pulse removes the commanded launch velocity from the mounts. Other nodes decelerate through their beams. Hubless rigs use the lowest layer instead.

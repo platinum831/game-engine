@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **64** ・ 🟡 Partial **22** ・ 🔵 Planned **136** ・ ⚪ Later **3**
+🟢 Available **65** ・ 🟡 Partial **22** ・ 🔵 Planned **135** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -54,7 +54,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Wind tunnel | Test equipment | 🔵 Planned |
 | Chassis torsional rigidity tester | Test equipment | 🔵 Planned |
 | Adjustable crash barriers | Test equipment | 🟢 Available |
-| Crash sled | Test equipment | 🔵 Planned |
+| Crash sled | Test equipment | 🟢 Available |
 | Rollover platform | Test equipment | 🟢 Available |
 | Drop-test platform | Test equipment | 🟢 Available |
 | High-speed crash replay recorder | Test equipment | 🔵 Planned |

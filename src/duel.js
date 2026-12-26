@@ -1359,6 +1359,7 @@ contact(u,norm,r-dist,h,false)}
 function integrate(s,h){let r=s.def
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
+if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
 if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}u.v.y-=9.81*h;u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
 if(g.water==='Lake'&&u.p.y<wave(u.p.x,u.p.z)){u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
@@ -1499,6 +1500,13 @@ function sweepPair(a,b,r){
 
 
 
+function sledPulse(s,u,time,h){
+ const duration=s.obj.sledMs*.001,t=time-.25
+ if(t+h<=0||t>=duration)return
+ if(!u.n.hub&&(s.hubs.length||u.n.y>Math.min(...s.def.nodes.map(n=>n.y))+.05))return
+ const integral=x=>.5*(1-Math.cos(Math.PI*clamp(x/duration,0,1)))
+ u.v.addScaledVector(s.forward,-s.obj.launch/3.6*(integral(t+h)-integral(t)))
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1896,6 +1904,12 @@ if(layout==='Rollover'){
  box('Rollover ramp',[track+offset,rise/2-.1,4],[track*1.3,.2,Math.hypot(6,rise)],'#e58932','Solid')
  g.objects.at(-1).r[0]=Math.atan2(rise,6)/rad
 }
+if(layout==='Crash sled'){
+ g.objects.splice(1,1)
+ const car=g.objects[0]
+ car.sledMs=clamp(+settings.pulse||120,20,900)
+ box('Sled rail',[0,.008,8],[2,.01,18],'#7b94ab')
+}
 if(layout==='Barrier'){
  g.objects.splice(1,1)
  const width=clamp(+settings.width||4,.2,20),height=clamp(+settings.height||1.4,.1,5)
@@ -1926,7 +1940,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{
@@ -2115,7 +2129,7 @@ function solveRig(dt){
 let own=rig,h=dt/6
 for(let s of fleet){power(dt,s);s.fresh=false}
 for(let sub=0;sub<6;sub++){
-for(let s of fleet)integrate(s,h)
+for(let s of fleet){integrate(s,h);s.testTime=(s.testTime||0)+h}
 meet()
 for(let s of fleet)yieldFrame(s,dt,sub,h)
 }
