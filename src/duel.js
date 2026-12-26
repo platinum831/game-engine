@@ -1361,7 +1361,7 @@ if(s.obj.wind){s.dragN=windBalance(s);return}
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
-if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}u.v.y-=9.81*h;u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
+if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h;else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
 if(g.water==='Lake'&&u.p.y<wave(u.p.x,u.p.z)){u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
@@ -1386,6 +1386,7 @@ let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
 if(e.stroke){let max=(e.ramForce??80)*1000*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
 }
 for(const joint of s.twists)twistStep(joint,h)
+if(s.fixture)readBench(s)
 for(let u of s.nodes){u.v.subVectors(u.p,u.old).divideScalar(h).clampLength(0,110);collideNode(u,h)}
 }
 // Count excursion peaks once, when unloaded or reversed. Static loads do not age.
@@ -1519,6 +1520,26 @@ function windBalance(s){
   force+=s.windPa*area*Math.abs(normal.normalize().dot(dir))**3
  }
  return force
+}
+function clampBench(s){
+ const ends=s.nodes.filter(u=>!u.n.hub)
+ const min=Math.min(...ends.map(u=>u.n.z)),max=Math.max(...ends.map(u=>u.n.z))
+ const front=ends.filter(u=>u.n.z<min+(max-min)*.2).sort((a,b)=>a.n.x-b.n.x)
+ const fixed=ends.filter(u=>u.n.z>max-(max-min)*.2).map(u=>({u,origin:u.p.clone()}))
+ const left=front[0],right=front.at(-1)
+ if(fixed.length<2||!left||right.p.x-left.p.x<.1)return null
+ const angle=()=>Math.atan2(right.p.y-left.p.y,right.p.x-left.p.x)
+ return {fixed,left,right,angle,base:angle(),force:s.obj.benchNm/(right.p.x-left.p.x)}
+}
+function loadBench(s,u,h){
+ const f=s.fixture
+ u.v.multiplyScalar(1-4*h)
+ if(u===f.left||u===f.right)u.v.y+=(u===f.left?-1:1)*f.force*h*u.w
+}
+function readBench(s){
+ const f=s.fixture
+ for(const p of f.fixed)p.u.p.copy(p.origin)
+ s.twistDeg=(f.angle()-f.base)/rad
 }
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
@@ -1929,6 +1950,11 @@ if(layout==='Wind tunnel'){
  car.launch=0;car.wind={speed:clamp(Number(settings.wind??120),0,350),yaw:clamp(+settings.windYaw||0,-180,180)}
  for(const x of [-3,3])box('Tunnel wall',[x,1,12],[.1,2,9],'#33727d')
 }
+if(layout==='Rigidity bench'){
+ g.objects.splice(1,1)
+ const car=g.objects[0]
+ car.p[1]+=3;car.launch=0;car.benchNm=clamp(+settings.torque||1000,10,20000)
+}
 if(layout==='Barrier'){
  g.objects.splice(1,1)
  const width=clamp(+settings.width||4,.2,20),height=clamp(+settings.height||1.4,.1,5)
@@ -1959,7 +1985,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,torque:$('benchNm').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{
@@ -1974,7 +2000,7 @@ function setupFleet(){
 fleet=[];driverIndex=0;firstTouch=-1;matchCam=!!g.match;autoFreeze=g.pauseAfter===true;freezeAt=0
 for(let [i,o] of g.objects.entries())if(o.rig){
 makeSim(o,meshes[i]);let s=rig
-s.mesh=meshes[i];s.obj=o;s.index=i;s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
+s.mesh=meshes[i];s.obj=o;if(o.benchNm)s.fixture=clampBench(s);s.index=i;s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
 let speed=clamp(+o.launch||0,0,140)/3.6
 for(let [j,u] of s.nodes.entries()){
 u.id=j;u.own=s;u.v.copy(s.forward).multiplyScalar(speed);u.omega=u.n.hub?speed/u.n.r:0;u.heat=24;u.wear=0;u.alpha=0;u.pressure=u.n.psi||s.def.psi;u.traction=0;u.sx=0;u.sy=0;u.grip=0
@@ -2022,6 +2048,7 @@ if(!rig)return
 for(let s of fleet)s.mesh.userData.draw(s,showBeams)
 $('carsNow').textContent=fleet.map((s,j)=>(s===rig?'▶ ':'')+(j+1)+'  '+s.obj.name+'   '+Math.round(s.speed*3.6)+' km/h   •   '+s.broken.size+' broken   •   '+Math.round(s.damage*100)+'% strain').join('\n')
 if(rig.obj.wind)$('carsNow').textContent+='\nDrag '+(rig.dragN||0).toFixed(1)+' N · '+(rig.windPa||0).toFixed(1)+' Pa'
+if(rig.obj.benchNm)$('carsNow').textContent+=rig.fixture?'\nTwist '+(rig.twistDeg||0).toFixed(3)+'° · '+(Math.abs(rig.twistDeg)>.0001?Math.round(rig.obj.benchNm/Math.abs(rig.twistDeg))+' Nm/°':'settling'):' · Insufficient fixture span'
 $('fleetNext').hidden=fleet.length<2
 $('fleetView').textContent=matchCam?'G · Chase':'G · Track'
 $('tireStats').hidden=!showTires

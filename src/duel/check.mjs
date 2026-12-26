@@ -90,6 +90,12 @@ const s={obj:{wind:{speed:36,yaw:0}},nodes:[{p:new V()},{p:new V(1,0,0)},{p:new 
  const force=windBalance(s);s.obj.wind.speed=72;assert.ok(Math.abs(windBalance(s)-force*4)<.001&&force>0)
  s.obj.wind.yaw=90;assert.ok(windBalance(s)<.01)
 }
+{
+begin(0,1);const s=fleet[0];s.obj.benchNm=500;const fixture=clampBench(s)
+ assert.ok(fixture&&fixture.fixed.length>=2);s.fixture=fixture;run(5)
+ assert.ok(Number.isFinite(s.twistDeg)&&Math.abs(s.twistDeg)>1e-8)
+ assert.ok(fixture.fixed.every(x=>x.u.p.distanceTo(x.origin)<1e-7))
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

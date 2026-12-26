@@ -44,3 +44,6 @@ Use speed A and pulse duration. Wheel hubs act as sled mounts. After a 0.25 s ru
 
 ## Wind tunnel
 The tunnel restrains the rig and estimates axial drag by summing pressure over projected triangles at a chosen speed and yaw. Read force and dynamic pressure on the fleet HUD. It uses independent panels with a fixed drag coefficient and does not model occlusion or turbulent flow.
+
+## Rigidity bench
+Raise the vehicle clear of the floor, pin its rear section and apply opposing vertical forces to the front corners. The HUD reports instantaneous roll change and torque divided by absolute twist. Let the rig settle before comparing variants. Use a chassis with width and longitudinal separation.
