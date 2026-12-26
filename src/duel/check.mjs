@@ -123,6 +123,17 @@ assert.equal(damageFraction({e:{stroke:1},initial:1,rest:.75}),0)
  begin(0,2);run(4)
  const report=crashReport();assert.equal(report.vehicles.length,2);assert.equal(report.scenario,'Head-on')
 }
+{
+ const fixed=(x,y,z)=>({p:new V(x,y,z),old:new V(x,y,z)})
+ const a=fixed(-1,0,0),b=fixed(1,0,0),c=fixed(0,1,0),u=fixed(0,.3,-1)
+ u.old.z=1
+ assert.ok(Math.abs(surfaceTOI(u,a,b,c,.1).t-.45)<1e-6)
+ u.old.y=u.p.y=0
+ assert.ok(Math.abs(surfaceTOI(u,a,b,null,.1).t-.45)<1e-6)
+ u.old.x=u.p.x=3;assert.equal(surfaceTOI(u,a,b,c,.1),undefined)
+ const t=terrainCrossing(new V(-1,.6,0),new V(1,.6,0),.1,1,x=>1-Math.abs(x))
+ assert.ok(t>.249&&t<.252)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

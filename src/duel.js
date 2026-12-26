@@ -1333,6 +1333,10 @@ u.p.addScaledVector(normal,Math.min(.11,depth*.79))
 }
 function collideNode(u,h){
 let p=u.p,n=u.n,r=n.r*(u.flat?.61:1)
+if(g.land&&u.old.distanceToSquared(p)>r*r*.25){
+ const t=terrainCrossing(u.old,p,r,sizeFactor/4,groundSample)
+ if(t!=null)p.lerpVectors(u.old,p,t)
+}
 norm.set(0,1,0);let surfaceY=n.hub&&g.land?samplePatch(u,p.x,p.z,r):groundSample(p.x,p.z)
 if(p.y-r<surfaceY){
 if(!n.hub){let left=groundSample(p.x-.08,p.z),right=groundSample(p.x+.08,p.z),front=groundSample(p.x,p.z-.08),back=groundSample(p.x,p.z+.08)
@@ -1602,6 +1606,65 @@ function crashReport(){
   looseNodes:s.detached,dragN:s.dragN,twistDegrees:s.twistDeg,
   failures:s.beams.flatMap((b,i)=>b.broken?[{beam:i,ends:[b.e.a,b.e.b],seconds:b.failedAt,cause:b.reason,peakStrain:b.peak}]:[])
  }))}
+}
+// Terrain is linear between grid and diagonal crossings. Stop just inside contact.
+function terrainCrossing(a,b,r,cell,heightAt){
+ const gaps=t=>a.y+(b.y-a.y)*t-r-heightAt(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)
+ let before=gaps(0),last=0
+ if(before<=0)return
+ const times=[1]
+ function cuts(start,end){
+  if(!Number.isFinite(start+end)||cell<=0)return
+  for(let k=Math.floor(Math.min(start,end)/cell)+1,i=0;i<512&&k*cell<Math.max(start,end);k++,i++)times.push((k*cell-start)/(end-start))
+ }
+ cuts(a.x,b.x);cuts(a.z,b.z);cuts(a.x-a.z,b.x-b.z)
+ for(const t of times.sort((a,b)=>a-b)){
+  const after=gaps(t)
+  if(after<0)return Number.isFinite(before)?last+(t-last)*Math.min(1,before/(before-after)+.001):t
+  before=after;last=t
+ }
+}
+// Relative endpoint motion bounds the fastest possible approach to a convex feature.
+function surfaceTOI(u,a,b,c,r){
+ const vel=u.p.clone().sub(u.old)
+ const speed=Math.sqrt(Math.max(...(c?[a,b,c]:[a,b]).map(n=>n.p.clone().sub(n.old).sub(vel).lengthSq())))
+ if(speed<.5*r)return
+ const point=new V(),closest=new V(),tri=new T.Triangle(),line=new T.Line3(tri.a,tri.b),w=new V()
+ let t=0
+ for(let j=0;j<16&&t<=1;j++){
+  point.lerpVectors(u.old,u.p,t)
+  tri.a.lerpVectors(a.old,a.p,t);tri.b.lerpVectors(b.old,b.p,t)
+  if(c){
+   tri.c.lerpVectors(c.old,c.p,t)
+   tri.closestPointToPoint(point,closest)
+   if(!tri.getBarycoord(closest,w))return
+  }else{
+   const f=line.closestPointToPointParameter(point,true)
+   if(!Number.isFinite(f))return
+   line.at(f,closest);w.set(1-f,f,0)
+  }
+  const distance=point.sub(closest).length()
+  if(distance<=r+1e-6){
+   if(t>0&&distance>1e-9)return {t,w,n:point.divideScalar(distance)}
+   return
+  }
+  t+=(distance-r)/speed
+ }
+}
+function sweepSurface(u,a,b,c,r){
+ const hit=surfaceTOI(u,a,b,c,r)
+ if(!hit)return false
+ const {n,w}=hit
+ const terms=[[u,1],[a,-w.x],[b,-w.y]]
+ if(c)terms.push([c,-w.z])
+ // Project only normal overshoot. Preserve tangential travel and center of mass.
+ let gap=0,inv=0
+ for(const [body,f] of terms){gap+=f*body.p.dot(n);inv+=f*f*body.w}
+ if(gap>=r||inv<=0)return false
+ for(const [body,f] of terms)body.p.addScaledVector(n,(r-gap)*f*body.w/inv)
+ deltaHit.copy(n).multiplyScalar(r-1e-7)
+ repel(u,a,b,c||b,w.x,w.y,w.z,r)
+ return true
 }
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
@@ -2241,7 +2304,7 @@ one.impact=Math.max(one.impact,closing);two.impact=Math.max(two.impact,closing)
 function collisionRadius(n){return n.n.hub?(n.flat?.6:1)*n.n.r:n.n.r}
 function pairImpact(a,b){
 let r=collisionRadius(a)+collisionRadius(b)
-if(Math.abs(a.p.z-b.p.z)>r+.4||Math.abs(a.p.x-b.p.x)>r+.4)return
+if(Math.abs(a.p.z-b.p.z)>r+a.own.travel+b.own.travel||Math.abs(a.p.x-b.p.x)>r+a.own.travel+b.own.travel)return
 if((a.old.distanceToSquared(a.p)+b.old.distanceToSquared(b.p))>r*r*.125){
  const t=sweepPair(a,b,r)
  if(t!==null){
@@ -2255,11 +2318,12 @@ function contacts(s,t){
 let same=s===t
 if(same){for(let pair of s.selfPairs)pairImpact(pair[0],pair[1])}
 for(let u of s.nodes){
-let p=u.p,r=collisionRadius(u)+.024
-if(!same&&!t.area.containsPoint(p)&&t.area.distanceToPoint(p)>r)continue
+let p=u.p,r=collisionRadius(u)+.024,travel=p.distanceTo(u.old),sweep=travel+t.travel>r*.65
+if(!same&&!t.area.containsPoint(p)&&t.area.distanceToPoint(p)>r+travel)continue
 for(let f of t.skin){
 if(!f.live||same&&f.omit.has(u))continue
 let box=f.bounds
+if(sweep&&box.distanceToPoint(p)<=r+travel+t.travel&&sweepSurface(u,f.a,f.b,f.c,r))continue
 if(p.z<box.min.z-r||p.z>box.max.z+r||p.x<box.min.x-r||p.x>box.max.x+r||p.y<box.min.y-r||p.y>box.max.y+r)continue
 f.triangle.closestPointToPoint(p,surfaceHit)
 deltaHit.subVectors(p,surfaceHit)
@@ -2270,6 +2334,10 @@ repel(u,f.a,f.b,f.c,x,y,z,r)
 for(let beam of t.rods){
 if(beam.broken||same&&beam.ignore.has(u))continue
 let {a,b}=beam,A=a.p,B=b.p
+if(sweep){
+ const pad=r+travel+t.travel
+ if(p.x>=Math.min(A.x,B.x)-pad&&p.x<=Math.max(A.x,B.x)+pad&&p.z>=Math.min(A.z,B.z)-pad&&p.z<=Math.max(A.z,B.z)+pad&&p.y>=Math.min(A.y,B.y)-pad&&p.y<=Math.max(A.y,B.y)+pad&&sweepSurface(u,a,b,null,r))continue
+}
 if(p.x<Math.min(A.x,B.x)-r||p.x>Math.max(A.x,B.x)+r||p.z<Math.min(A.z,B.z)-r||p.z>Math.max(A.z,B.z)+r||p.y<Math.min(A.y,B.y)-r||p.y>Math.max(A.y,B.y)+r)continue
 closestHit.subVectors(B,A)
 let k=clamp(deltaHit.subVectors(p,A).dot(closestHit)/Math.max(1e-8,closestHit.lengthSq()),0,1)
@@ -2280,8 +2348,8 @@ repel(u,a,b,b,1-k,k,0,r)
 }}
 function meet(){
 for(let s of fleet){
-s.area.makeEmpty()
-for(let u of s.nodes)s.area.expandByPoint(u.p).expandByPoint(u.old)
+s.area.makeEmpty();s.travel=0
+for(let u of s.nodes){s.area.expandByPoint(u.p).expandByPoint(u.old);s.travel=Math.max(s.travel,u.old.distanceTo(u.p))}
 s.area.expandByScalar(s.maxRadius)
 for(let f of s.skin){f.live=!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
 if(s.def.self!==false)contacts(s,s)}

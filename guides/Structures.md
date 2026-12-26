@@ -27,8 +27,8 @@ Mark adjacent panel-edge beams with positive seam strain. At the tensile thresho
 ## Torsion
 Set Twist rigidity on a shaft with a connected non-collinear arm at each end. Relay selects the widest perpendicular lever at each end, using distinct reference nodes. The signed angle between these arms resists twisting and takes a permanent set above Twist yield. Breaking either arm releases the twist constraint. An isolated two-node link cannot define a rotational frame.
 
-## Swept collisions · partial
-Fast Frame Lab nodes sweep against radius-expanded box slabs in box space and against moving nodes using relative time of impact. The box sweep is conservative near corners. Panel, tube and terrain contacts still use discrete substeps. Use box barriers for thin high-speed targets.
+## Swept collisions
+Fast Frame Lab nodes sweep against radius-expanded box slabs in box space and against moving nodes using relative time of impact. The box sweep is conservative near corners. Moving panel and tube contacts use conservative advancement. Terrain sweeps check cell and triangle boundaries. Use box barriers for thin high-speed targets.
 
 ## Barrier
 Choose Barrier in Collision range. Expand Test equipment settings to set wall width, height and angle. Target offset moves the wall across the lane. Use launch speed A. Pause after impact detects a non-terrain collider hit above 3 m/s.
@@ -65,3 +65,6 @@ Open Frame Lab → Physics Lab. Choose a beam and vary stiffness and signed axia
 
 ## Crash Lab
 Open Crash Lab (formerly Collision range), choose the scenario and configure the equipment shown. Build range replaces the current scene with an undoable setup. Save project stores that setup. During Play choose Report to download JSON with launch speeds, impact readings, permanent strain, loose nodes and per-beam failure times and causes. Test reports are snapshots of the live run. Replay scrubbing does not rewind the live solver.
+
+### Continuous contacts
+The solver advances a fast node against the interpolated motion of a triangle or tube. It resolves normal overshoot using inverse masses. Terrain sweeps test the node underside along the grid rather than sweeping a tire volume. The moving-feature search has a 16-iteration budget. Grazing hits, degenerate triangles, animated scenery and extreme speeds may still clip. This is not a general mesh-to-mesh collision guarantee.
