@@ -1,3 +1,4 @@
+import {barsFor,rollStep} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
 import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
@@ -1189,6 +1190,7 @@ if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
 if(!String(r.ratios).split(',').every(n=>+n>0&&+n<=12))throw Error('Use positive gear ratios separated by commas.')
 for(let k of ['steer','torque','brake','psi','mu','drag','final'])if(!Number.isFinite(r[k])||r[k]<0||r[k]>50000)throw Error('Check '+k)
 for(let [i,p] of r.nodes.entries()){
+if(p.bar!=null&&(!Number.isFinite(p.bar)||p.bar<0||p.bar>100000))throw Error('Invalid anti-roll rate')
 if(p.split!=null&&(!Number.isFinite(p.split)||p.split<=0||p.split>10000))throw Error('Invalid hub torque weight')
 if(p.friction!=null&&(!Number.isFinite(p.friction)||p.friction<0||p.friction>2))throw Error('Invalid contact friction')
 if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.01||p.r>2)throw Error('Check node '+i)
@@ -1380,6 +1382,7 @@ contact(u,norm,r-dist,h,false)}
 }
 function integrate(s,h){let r=s.def
 if(s.obj.wind){s.dragN=windBalance(s);return}
+rollStep(s.rollBars??=barsFor(s.beams),h)
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
@@ -1866,6 +1869,7 @@ plan.compound??='Street';plan.self??=true;list(['self','Self-collision','checkbo
 elem('h3',p,menu.selectedOptions[0].textContent)
 if(chosen.kind==='nodes'){
 list(['x','X · right'],['y','Y · up'],['z','Z · rear'],num('m','Mass · kg',.5,5000),num('r',obj.hub?'Tire radius · m':'Contact radius · m',.01,2))
+if(obj.bar!=null)list(num('bar','Axle anti-roll · N/m',0,100000))
 obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
 toggle.onchange=()=>{saveLab();obj.hub=toggle.checked;obj.r=obj.hub?.37:.065;renderFields();paintLab()}
@@ -2064,14 +2068,14 @@ lab.onkeydown=e=>{e.stopPropagation();if(e.target.matches('input,select'))return
 function axleTool(){
 let p=$('labProps');p.replaceChildren();chosen=null;pick=[]
 let existing=plan.nodes.filter(n=>n.station===0)
-let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,radius:.365,travel:.48,spring:33000,damping:2950,steer:!existing.length,drive:true,tie:true}
+let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,radius:.365,travel:.48,bar:0,spring:33000,damping:2950,steer:!existing.length,drive:true,tie:true}
 elem('h3',p,'Add axle')
 const layout=elem('select',elem('label',p,'Suspension layout'))
 layout.id='axleLayout'
 for(const name of ['Independent','Solid axle'])elem('option',layout,name).value=name
 layout.onchange=()=>a.solid=layout.value==='Solid axle'
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
-for(let [k,label,min,max] of [['z','Z · station',-18,18],['track','Track · m',1,4],['radius','Radius · m',.15,1.1],['travel','Spring tower · m',.25,1.5],['spring','Spring · N/m',5000,300000],['damping','Damper · N·s/m',100,20000]]){
+for(let [k,label,min,max] of [['z','Z · station',-18,18],['track','Track · m',1,4],['radius','Radius · m',.15,1.1],['bar','Anti-roll · N/m (0 off)',0,100000],['travel','Spring tower · m',.25,1.5],['spring','Spring · N/m',5000,300000],['damping','Damper · N·s/m',100,20000]]){
 let l=elem('label',p,label),v=elem('input',l);v.type='number';v.min=min;v.max=max;v.step='any';v.value=a[k];v.dataset.axle=k;v.oninput=()=>a[k]=clamp(+v.value,min,max)}
 for(let [k,label] of [['steer','Steered'],['drive','Driven'],['tie','Join nearest axle']]){
 let l=elem('label',p,label),v=elem('input',l);v.type='checkbox';v.checked=a[k];v.onchange=()=>a[k]=v.checked}
@@ -2096,7 +2100,7 @@ for(let side=0;side<2;side++){
 let n=point((side?1:-1)*a.track/2,y,z,29);Object.assign(n,{hub:true,r:a.radius,turn:a.steer,drive:a.drive})
 let h=plan.nodes.push(n)-1
 hubs.push(h)
-Object.assign(n,{axle:tag,layout:layout.value})
+Object.assign(n,{axle:tag,layout:layout.value});if(!side)n.bar=a.bar
 for(let f of frames){if(!a.solid)addLink(h,f[side],'Arm');addLink(h,f[side+2],'Spring');Object.assign(plan.beams.at(-1),{k:a.spring*.5,c:a.damping*.5})}}
 if(a.solid){
  // A tetrahedral housing resists track changes but can roll as one unsprung assembly.

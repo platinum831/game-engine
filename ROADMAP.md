@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **87** ・ 🟡 Partial **15** ・ 🔵 Planned **120** ・ ⚪ Later **3**
+🟢 Available **88** ・ 🟡 Partial **15** ・ 🔵 Planned **119** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -111,7 +111,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Four-link suspension | Suspension & steering | 🔵 Planned |
 | Leaf springs | Suspension & steering | 🔵 Planned |
 | Air suspension | Suspension & steering | 🔵 Planned |
-| Adjustable anti-roll bars | Suspension & steering | 🔵 Planned |
+| Adjustable anti-roll bars | Suspension & steering | 🟢 Available |
 | Caster, kingpin inclination and scrub radius | Suspension & steering | 🔵 Planned |
 | Articulation and alignment tests | Suspension & steering | 🔵 Planned |
 | Deformable tire carcasses | Tires | 🟡 Partial |
