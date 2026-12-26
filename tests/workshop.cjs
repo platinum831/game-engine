@@ -25,6 +25,11 @@ assert.deepEqual(W.centerOfGravity(simple),{x:.5,y:2.5,z:3,height:2.5})
 await click('scaleRig')
 assert.match(await p.innerText('#massReport'),/Height above lowest contact/)
 await p.keyboard.press('Escape')
+const square={nodes:[-1,1].flatMap(x=>[-1,1].map(z=>({x,z,m:10,y:1,r:1,hub:true})))}
+assert.deepEqual(W.wheelBalance(square).wheels.map(n=>n.share),[.25,.25,.25,.25])
+square.nodes.push({x:0,z:-1,y:1,r:.1,m:40})
+assert.equal(W.wheelBalance(square).axles[0].share,.75)
+await click('scaleRig');assert.match(await p.innerText('#massReport'),/Axle 2/);await p.keyboard.press('Escape')
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')
 }finally{await browser.close()}
