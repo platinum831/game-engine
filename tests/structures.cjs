@@ -26,7 +26,7 @@ assert.match(await p.innerText('#sampleResult'),/kN/)
 await click('acceptK')
 await p.keyboard.press('Escape')
 await p.reload()
-for(const mode of ['Barrier','Drop test','Rollover','Crash sled','Wind tunnel','Rigidity bench']){
+for(const mode of ['Barrier','Drop test','Rollover','Articulation ramp','Crash sled','Wind tunnel','Rigidity bench']){
  await click('range')
  await p.selectOption('#layoutD',mode)
  assert.ok(await p.isVisible('#fixture'))
@@ -34,6 +34,10 @@ for(const mode of ['Barrier','Drop test','Rollover','Crash sled','Wind tunnel','
  await click('play')
  await p.waitForTimeout(300)
  assert.deepEqual(errors,[])
+ if(mode==='Articulation ramp'){
+  await p.waitForFunction(()=>/peak [1-9]\d+ mm/.test(document.getElementById('carsNow').textContent))
+  assert.match(await p.innerText('#carsNow'),/steer .*camber/)
+ }
  if(mode==='Wind tunnel')await p.waitForFunction(()=>document.getElementById('carsNow').textContent.includes('Drag'))
  if(mode==='Rigidity bench')await p.waitForFunction(()=>document.getElementById('carsNow').textContent.includes('Twist'))
  if(mode==='Barrier'){

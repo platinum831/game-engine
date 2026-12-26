@@ -2259,6 +2259,17 @@ if(layout==='Drop test'){
  car.p[1]=clamp(+settings.heightM||5,.2,50)-Math.min(...car.rig.nodes.map(n=>n.x*Math.sin(angle)+n.y*Math.cos(angle)-n.r))
  box('Landing pad',[0,-.1,12],[12,.2,12],'#b66c35','Solid')
 }
+if(layout==='Articulation ramp'){
+ g.objects.splice(1,1)
+ const car=g.objects[0],wheels=car.rig.nodes.filter(n=>n.hub)
+ const front=Math.min(0,...wheels.map(n=>n.z))
+ const right=Math.max(.35,...wheels.filter(n=>n.z<=front+.25).map(n=>n.x))
+ const rise=clamp(+settings.rise||1.4,.2,3),run=6,start=car.p[2]+front-1
+ const angle=Math.atan2(rise,run)
+ box('Right wheel ramp',[right,rise/2-.1*Math.cos(angle),start-run/2-.1*Math.sin(angle)],[Math.min(right*1.4,1),.2,Math.hypot(run,rise)],'#f7a044','Solid')
+ g.objects.at(-1).r[0]=angle/rad
+ car.articulation=true
+}
 if(layout==='Rollover'){
  g.objects.splice(1,1)
  const car=g.objects[0]
@@ -2378,6 +2389,14 @@ if(!rig)return
 for(let s of fleet)s.mesh.userData.draw(s,showBeams)
 $('carsNow').textContent=fleet.map((s,j)=>(s===rig?'▶ ':'')+(j+1)+'  '+s.obj.name+'   '+Math.round(s.speed*3.6)+' km/h   •   '+s.broken.size+' broken   •   '+Math.round(s.damage*100)+'% strain').join('\n')
 if(rig.obj.wind)$('carsNow').textContent+='\nDrag '+(rig.dragN||0).toFixed(1)+' N · '+(rig.windPa||0).toFixed(1)+' Pa'
+if(rig.obj.articulation){
+ const wheels=rig.hubs.filter(u=>u.active)
+ const heights=wheels.map(u=>u.p.y-u.n.r)
+ const split=heights.length?Math.max(...heights)-Math.min(...heights):0
+ rig.maxSplit=Math.max(rig.maxSplit||0,split)
+ $('carsNow').textContent+='\nWheel height spread '+Math.round(split*1000)+' mm · peak '+Math.round(rig.maxSplit*1000)+' mm'
+ for(const u of wheels)$('carsNow').textContent+='\nHub '+u.id+' · '+Math.round(u.load||0)+' N · steer '+(u.steer/rad).toFixed(1)+'° · camber '+(u.upright?((u.camber||0)/rad).toFixed(1)+'°':'n/a')
+}
 if(rig.obj.benchNm)$('carsNow').textContent+=rig.fixture?'\nTwist '+(rig.twistDeg||0).toFixed(3)+'° · '+(Math.abs(rig.twistDeg)>.0001?Math.round(rig.obj.benchNm/Math.abs(rig.twistDeg))+' Nm/°':'settling'):' · Insufficient fixture span'
 if(rig.lostMount)$('carsNow').textContent+='\nDrive disconnected · '+rig.lostMount
 $('fleetNext').hidden=fleet.length<2
@@ -2581,7 +2600,7 @@ return (middle*4+a+b+l+rr)/8
 click('reportTest',()=>download(JSON.stringify(crashReport(),null,2),'report.json'))
 function fixtureUI(){
  const mode=$('layoutD').value
- const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
+ const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],'Articulation ramp':['rollRise'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
  for(const input of $('fixture').querySelectorAll('input'))input.parentElement.hidden=!fields?.includes(input.id)
  $('fixture').hidden=!fields;$('fixture').open=!!fields
  $('betaCar').closest('section').hidden=!!fields
@@ -2593,7 +2612,7 @@ $('layoutD').onchange=()=>{
 fixtureUI()
 let mode=$('layoutD').value
 $('vTwo').disabled=mode==='Parked target';$('shiftD').disabled=mode==='Side impact'
-$('vOne').value=mode==='Rear-end'?85:60
+$('vOne').value=mode==='Articulation ramp'?5:mode==='Rear-end'?85:60
 $('vTwo').value=mode==='Parked target'?0:mode==='Rear-end'?15:60
 }
 

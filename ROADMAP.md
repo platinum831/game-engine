@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **96** ・ 🟡 Partial **15** ・ 🔵 Planned **111** ・ ⚪ Later **3**
+🟢 Available **97** ・ 🟡 Partial **16** ・ 🔵 Planned **109** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -113,7 +113,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Air suspension | Suspension & steering | 🔵 Planned |
 | Adjustable anti-roll bars | Suspension & steering | 🟢 Available |
 | Caster, kingpin inclination and scrub radius | Suspension & steering | 🔵 Planned |
-| Articulation and alignment tests | Suspension & steering | 🔵 Planned |
+| Articulation and alignment tests | Suspension & steering | 🟡 Partial |
 | Deformable tire carcasses | Tires | 🟡 Partial |
 | Individual tread blocks | Tires | 🔵 Planned |
 | Sidewall stiffness | Tires | 🔵 Planned |
@@ -127,7 +127,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Suspension Lab | Dedicated editors | 🔵 Planned |
 | Tire Lab | Dedicated editors | 🔵 Planned |
 | Four-post suspension shaker | Test equipment | 🔵 Planned |
-| Articulation ramp | Test equipment | 🔵 Planned |
+| Articulation ramp | Test equipment | 🟢 Available |
 | Tire friction tester | Test equipment | 🔵 Planned |
 | Combined tire slip, load and wear | Rig tools | 🟢 Available |
 | ABS and traction control | Rig tools | 🟢 Available |
