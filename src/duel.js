@@ -1221,6 +1221,11 @@ function cylinder(radius,len,color){let m=new T.Mesh(new T.CylinderGeometry(radi
 treadMesh(w,n);cylinder(n.r*.62,n.width+.016,'#687786');cylinder(n.r*.27,n.width+.03,'#cdd7d9')
 for(let j=0;j<6;j++){let q=j*Math.PI/3,spoke=new T.Mesh(new T.BoxGeometry(n.width+.026,n.r*.33,n.r*.115),new T.MeshStandardMaterial({color:'#202934'}));spoke.position.set(0,.441*n.r*Math.cos(q),.441*n.r*Math.sin(q));spoke.rotation.x=q;w.add(spoke)}
 }
+const mountBlocks=[]
+for(const [i,n] of r.nodes.entries())if(n.mount){
+ const block=new T.Mesh(new T.BoxGeometry(n.mount==='Engine'?.48:.32,.32,.5),new T.MeshStandardMaterial({color:n.mount==='Engine'?0xf28642:0x64c7de,metalness:.32}))
+ group.add(block);mountBlocks.push({i,block})
+}
 let trim=trimVehicle(r,group);let pos=r.nodes.map(n=>new V().copy(n)),tint=new T.Color(),delta=new V()
 group.userData.draw=(state,wire=false)=>{
 if(state)for(let i=0;i<pos.length;i++)pos[i].copy(state.nodes[i].p).sub(group.position)
@@ -1229,6 +1234,7 @@ tmp.position.copy(pos[i]);tmp.quaternion.identity();tmp.scale.setScalar(wire?.05
 let w=wheelModels[i];if(w){w.position.copy(pos[i]);w.quaternion.identity()
 if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
 }
+for(const {i,block} of mountBlocks){block.visible=!wire;block.position.copy(pos[i]);if(state)block.quaternion.copy(state.rotation)}
 trim(pos,state,wire);markers.visible=wire||!r.faces.length
 let count=0
 for(let [i,e] of r.beams.entries()){
@@ -1311,7 +1317,8 @@ if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
 s.rpm+= (Math.max(900+Math.abs(s.gas)*700,rpm*ratio)-s.rpm)*dt*17
 let torque=r.torque*clamp(1-.35*((s.rpm-3800)/3400)**2,.2,1)
-s.perWheel=s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/Math.max(1,driven.length)*(elapsed<s.shift?.28:1)
+s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
+s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/Math.max(1,driven.length)*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
 u.steer=n.turn&&u.active?Math.atan(Math.tan(s.steer)/(1+n.x*Math.tan(s.steer)/s.base)):0
 u.steer+=Math.sign(n.x)*(+n.toe||0)*rad;u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
@@ -2285,6 +2292,7 @@ for(let s of fleet)s.mesh.userData.draw(s,showBeams)
 $('carsNow').textContent=fleet.map((s,j)=>(s===rig?'▶ ':'')+(j+1)+'  '+s.obj.name+'   '+Math.round(s.speed*3.6)+' km/h   •   '+s.broken.size+' broken   •   '+Math.round(s.damage*100)+'% strain').join('\n')
 if(rig.obj.wind)$('carsNow').textContent+='\nDrag '+(rig.dragN||0).toFixed(1)+' N · '+(rig.windPa||0).toFixed(1)+' Pa'
 if(rig.obj.benchNm)$('carsNow').textContent+=rig.fixture?'\nTwist '+(rig.twistDeg||0).toFixed(3)+'° · '+(Math.abs(rig.twistDeg)>.0001?Math.round(rig.obj.benchNm/Math.abs(rig.twistDeg))+' Nm/°':'settling'):' · Insufficient fixture span'
+if(rig.lostMount)$('carsNow').textContent+='\nDrive disconnected · '+rig.lostMount
 $('fleetNext').hidden=fleet.length<2
 $('fleetView').textContent=matchCam?'G · Chase':'G · Track'
 $('tireStats').hidden=!showTires

@@ -18,3 +18,6 @@ Choose the bare workspace in Overview, then Chassis. Each bay adds four longitud
 
 ## Automatic symmetry
 Choose the source half and Complete symmetry. The operation fills missing mirrored nodes, hubs, beams and triangles. It reuses nodes within 1 mm, retains existing tuning and skips powertrain masses. Repeat after adding more structures. Add transverse braces manually if needed.
+
+## Engine mounts
+In Mounts enter four chassis node IDs, local XYZ, mass, axial stiffness and failure strain. Installation adds a physical mass and four breakable beams. The display block follows the node with chassis orientation. The contact volume is a sphere. Drive torque cuts out when the component loses its links or separates from the main structure. Delete its node in Frame Lab to uninstall.

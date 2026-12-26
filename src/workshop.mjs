@@ -143,6 +143,19 @@ export function connect(api){
    const side=field('mirrorFrom','Source',-1,[[-1,'Left (−X)'],[1,'Right (+X)']])
    action('mirrorAll','Complete symmetry',q=>symmetrize(q,+side.value))
   }
+  if(tab==='Mounts'){
+   const kind='Engine'
+   const slot=r.nodes.findIndex(n=>n.mount===kind),part=r.nodes[slot]
+   const current=r.beams.filter(e=>e.mount===kind)
+   const ids=current.length?current.map(e=>e.a===slot?e.b:e.a):mountCandidates(r,kind)
+   const target=field('mountNodes','Anchor IDs',ids.join(','),'text')
+   const mass=field('partKg','Mass · kg',part?.m??185)
+   const coords=['x','y','z'].map(k=>field('mount'+k,k.toUpperCase()+' · m',part?.[k]??Number((ids.reduce((a,i)=>a+r.nodes[i][k],0)/Math.max(1,ids.length)+(k==='y'?.05:0)).toFixed(3))))
+   const rate=field('mountRate','Rate · N/m',current[0]?.k??600000)
+   const failure=field('mountLimit','Failure strain',current[0]?.limit??.32)
+   node('p','Choose four structural nodes around the component. The colored block represents a single mass. A disconnected component interrupts drive torque.')
+   action('fitPart',part?'Update mounts':'Install mass',q=>fitMount(q,api,kind,target.value,number(mass,1,1500),coords.map(n=>number(n,-50,50)),number(rate,1000,20000000),number(failure,.07,2)))
+  }
   // workshop tabs
  }
  function navigate(next){
@@ -150,7 +163,7 @@ export function connect(api){
   for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
   refresh()
  }
- for(const name of ['Overview','Chassis','Symmetry'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ for(const name of ['Overview','Chassis','Symmetry','Mounts'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
  $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
  $('backFrame').onclick=()=>$('garage').close()
  $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
@@ -211,4 +224,21 @@ export function symmetrize(r,sign){
    seen.add(tag(ids))
   }
  }
+}
+
+function mountCandidates(r,kind){
+ const target=kind==='Engine'?-.95:.25
+ return r.nodes.map((n,i)=>({n,i})).filter(({n})=>!n.hub&&!n.mount)
+ .sort((a,b)=>Math.abs(a.n.z-target)-Math.abs(b.n.z-target)).slice(0,4).map(o=>o.i)
+}
+export function fitMount(r,api,kind,anchors,mass,coords,k,limit){
+ const ids=parseIds(r,anchors,4)
+ const [x,y,z]=coords
+ if(r.nodes.some(n=>n.mount!==kind&&Math.hypot(n.x-x,n.y-y,n.z-z)<.03))throw Error('Move the component away from existing nodes.')
+ const p={...api.point(x,y,z,mass),mount:kind,r:.15}
+ let index=r.nodes.findIndex(n=>n.mount===kind)
+ if(index<0)index=r.nodes.push(p)-1
+ else r.nodes[index]=p
+ r.beams=r.beams.filter(e=>e.mount!==kind)
+ for(const a of ids)r.beams.push({...api.link(a,index,'Frame'),mount:kind,k,limit,yieldAt:Math.min(.05,limit*.5),c:Math.min(12000,Math.sqrt(k*mass)*.4)})
 }
