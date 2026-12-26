@@ -2,7 +2,7 @@
 
 [Relay engine roadmap](../ROADMAP.md) · [Download the searchable game roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/junkyard-garage/roadmap.html?download=1)
 
-🟢 Available **4** ・ 🟡 Partial **0** ・ 🔵 Planned **63** ・ ⚪ Later **0**
+🟢 Available **5** ・ 🟡 Partial **0** ・ 🔵 Planned **62** ・ ⚪ Later **0**
 
 Follow these 67 steps in order. Reuse existing Relay tools wherever possible. Status here measures integration in Junkyard Garage. Keep Unity as the reference until the first paid repair passes stage 4. Keep game rules and content in the game project.
 
@@ -27,7 +27,7 @@ Follow these 67 steps in order. Reuse existing Relay tools wherever possible. St
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| 05. Export Unity scene transforms, scale and object IDs | Junkyard Garage | 🔵 Planned |
+| 05. Export Unity scene transforms, scale and object IDs | Junkyard Garage | 🟢 Available |
 | 06. Convert Unity prefabs into reusable Relay components | Junkyard Garage | 🔵 Planned |
 | 07. Map Unity components and report unsupported scripts and colliders | Junkyard Garage | 🔵 Planned |
 | 08. Convert materials and textures and check imported GLB assets | Junkyard Garage | 🔵 Planned |
