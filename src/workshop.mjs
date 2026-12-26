@@ -87,7 +87,7 @@ function preview(canvas,r,az,el){
 }
 export function connect(api){
  const $=id=>document.getElementById(id),canvas=$('shopView'),panel=$('shopEdit')
- let tab='Overview',az=.55,el=.35
+ let partKind='Engine',tab='Overview',az=.55,el=.35
  const node=(tag,text,parent=panel)=>{
   const e=document.createElement(tag);e.textContent=text;parent.append(e);return e
  }
@@ -144,12 +144,14 @@ export function connect(api){
    action('mirrorAll','Complete symmetry',q=>symmetrize(q,+side.value))
   }
   if(tab==='Mounts'){
-   const kind='Engine'
+   const choice=field('mountKind','Component',partKind,[['Engine','Engine'],['Transmission','Transmission']])
+   choice.onchange=()=>{partKind=choice.value;refresh()}
+   const kind=partKind
    const slot=r.nodes.findIndex(n=>n.mount===kind),part=r.nodes[slot]
    const current=r.beams.filter(e=>e.mount===kind)
    const ids=current.length?current.map(e=>e.a===slot?e.b:e.a):mountCandidates(r,kind)
    const target=field('mountNodes','Anchor IDs',ids.join(','),'text')
-   const mass=field('partKg','Mass · kg',part?.m??185)
+   const mass=field('partKg','Mass · kg',part?.m??(kind==='Engine'?185:75))
    const coords=['x','y','z'].map(k=>field('mount'+k,k.toUpperCase()+' · m',part?.[k]??Number((ids.reduce((a,i)=>a+r.nodes[i][k],0)/Math.max(1,ids.length)+(k==='y'?.05:0)).toFixed(3))))
    const rate=field('mountRate','Rate · N/m',current[0]?.k??600000)
    const failure=field('mountLimit','Failure strain',current[0]?.limit??.32)

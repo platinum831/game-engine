@@ -21,3 +21,6 @@ Choose the source half and Complete symmetry. The operation fills missing mirror
 
 ## Engine mounts
 In Mounts enter four chassis node IDs, local XYZ, mass, axial stiffness and failure strain. Installation adds a physical mass and four breakable beams. The display block follows the node with chassis orientation. The contact volume is a sphere. Drive torque cuts out when the component loses its links or separates from the main structure. Delete its node in Frame Lab to uninstall.
+
+## Transmission mounts
+Choose Transmission in Mounts. Install the gearbox on a second set of chassis anchors. Its mass, location, stiffness and failure strain are independent of the engine. A cyan block marks the transmission. Both powertrain masses affect the scales.
