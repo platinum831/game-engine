@@ -8,3 +8,6 @@ Extra section layers adds parallel load paths on the selected beam. Two extra la
 
 ## Progressive collapse
 Crush beams lose stiffness as they permanently shorten. Peak softening is reached at 45% permanent shortening. The default maximum loss is 65%. Zero disables this effect. Unloading does not restore lost stiffness during a run.
+
+## Welds
+Set weld area above zero to attach a failure threshold to a beam. The solver estimates signed axial force from the constraint multiplier each substep. A tensile force above area in mm² times strength in MPa ruptures the connection. Compression alone cannot pull a weld apart. This represents a tensile weld link.

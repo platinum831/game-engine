@@ -1188,6 +1188,8 @@ if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.0
 for(let [i,e] of r.beams.entries()){
 if(e.layers!=null&&(!Number.isFinite(e.layers)||e.layers<0||e.layers>6))throw Error('Invalid layers')
 if(e.collapse!=null&&(!Number.isFinite(e.collapse)||e.collapse<0||e.collapse>0.95))throw Error('Invalid collapse')
+if(e.weld!=null&&(!Number.isFinite(e.weld)||e.weld<0||e.weld>10000))throw Error('Invalid weld')
+if(e.weldMPa!=null&&(!Number.isFinite(e.weldMPa)||e.weldMPa<0||e.weldMPa>2000))throw Error('Invalid weldMPa')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1384,12 +1386,16 @@ function soften(b){
  const compression=clamp((1-b.rest/b.initial)/.45,0,1)
  b.buckle=Math.max(b.buckle||0,(b.e.collapse??.65)*compression)
 }
+function jointFailure(b){
+ const e=b.e
+ if(e.weld>0&&b.force>e.weld*(e.weldMPa??240))return 'Weld rupture'
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
-let absolute=Math.abs(l/b.initial-1);cycleDamage(b,strain)
-b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=b.fatigue>=1?"Fatigue":"Overload";b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
+let absolute=Math.abs(l/b.initial-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)
+b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'){
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
 b.rest=clamp(b.rest+(yieldLength-b.rest)*.135,b.initial*.25,b.initial*1.85)
@@ -1432,7 +1438,7 @@ rig.highlight=pick
 let b=rig.beams[pick]
 if(!b){$('probeData').textContent='No beams';return}
 let state=b.broken?(b.reason||'Broken')+' at '+b.failedAt.toFixed(3)+' s':Math.abs(b.rest/b.initial-1)>.001?'Yielded':'Elastic'
-$('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nFatigue '+((b.fatigue||0)*100).toFixed(1)+'%\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
+$('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nFatigue '+((b.fatigue||0)*100).toFixed(1)+'%\nAxial '+(b.force||0).toFixed(0)+' N\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
 }
 
 const lab=$('lab'),board=$('board'),ctxLab=board.getContext('2d')
@@ -1510,6 +1516,8 @@ list(['type','Preset • resets rates',Object.keys(types)],num('k','Stiffness ·
 obj.life??=80;list(num('life','Fatigue cycles at yield · 0 off',0,100000))
 obj.layers??=0;list(num('layers','Extra section layers',0,6))
 obj.collapse??=.65;list(num('collapse','Crush softening fraction',0,0.95))
+obj.weld??=0;list(num('weld','Weld area · mm² (0 off)',0,10000))
+obj.weldMPa??=240;list(num('weldMPa','Weld strength · MPa',0,2000))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }
