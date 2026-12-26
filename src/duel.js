@@ -1186,6 +1186,7 @@ for(let [i,p] of r.nodes.entries()){
 if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.01||p.r>2)throw Error('Check node '+i)
 }
 for(let [i,e] of r.beams.entries()){
+if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
 for(let f of r.faces)if(![f.a,f.b,f.c].every(i=>Number.isInteger(i)&&r.nodes[i]))throw Error('Invalid panel node.')
@@ -1364,12 +1365,23 @@ b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,
 }
 for(let u of s.nodes){u.v.subVectors(u.p,u.old).divideScalar(h).clampLength(0,110);collideNode(u,h)}
 }
+// Count excursion peaks once, when unloaded or reversed. Static loads do not age.
+function cycleDamage(b,strain){
+ const life=b.e.life??80
+ if(!life||b.e.type==='Spring')return
+ const ratio=strain/Math.max(.001,b.e.yieldAt),peak=b.cycle||0
+ if(peak&&(ratio*peak<=0||Math.abs(ratio)<Math.abs(peak)*.35)){
+  b.fatigue=Math.min(1,(b.fatigue||0)+Math.min(8,Math.abs(peak)**3)/life)
+  b.cycle=0
+ }
+ if(Math.abs(ratio)>.5&&Math.abs(ratio)>Math.abs(b.cycle||0))b.cycle=ratio
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
-let absolute=Math.abs(l/b.initial-1)
-b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
+let absolute=Math.abs(l/b.initial-1);cycleDamage(b,strain)
+b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=b.fatigue>=1?"Fatigue":"Overload";b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'){
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
 b.rest=clamp(b.rest+(yieldLength-b.rest)*.135,b.initial*.25,b.initial*1.85)
@@ -1411,8 +1423,8 @@ if(pick<0){let max=-1;for(let [i,b] of rig.beams.entries()){let ratio=(b.peak||0
 rig.highlight=pick
 let b=rig.beams[pick]
 if(!b){$('probeData').textContent='No beams';return}
-let state=b.broken?'Broken at '+b.failedAt.toFixed(3)+' s':Math.abs(b.rest/b.initial-1)>.001?'Yielded':'Elastic'
-$('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
+let state=b.broken?(b.reason||'Broken')+' at '+b.failedAt.toFixed(3)+' s':Math.abs(b.rest/b.initial-1)>.001?'Yielded':'Elastic'
+$('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nFatigue '+((b.fatigue||0)*100).toFixed(1)+'%\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
 }
 
 const lab=$('lab'),board=$('board'),ctxLab=board.getContext('2d')
@@ -1487,6 +1499,7 @@ button(p,'Mirror across X',()=>{if(Math.abs(obj.x)<.001)return labNotice('This n
 }else if(chosen.kind==='beams'){
 let dist=new V().copy(plan.nodes[obj.a]).distanceTo(plan.nodes[obj.b]);elem('p',p,'Span '+dist.toFixed(3)+' m • Rest '+(dist*obj.pre).toFixed(3)+' m')
 list(['type','Preset • resets rates',Object.keys(types)],num('k','Stiffness · N/m',10,20000000),num('c','Damping · N·s/m',0,60000),num('yieldAt','Yield strain · 0.05 = 5%',.001,1.9),num('limit','Break strain',.002,2),num('pre','Rest length multiplier',.2,1.8))
+obj.life??=80;list(num('life','Fatigue cycles at yield · 0 off',0,100000))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }

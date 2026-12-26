@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import * as T from '../package/build/three.module.js'
 import fs from 'fs'
 let s=fs.readFileSync('duel.js','utf8'),slice=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length))
@@ -9,7 +10,15 @@ arena(preset(k),preset(b),scenario,speed,speed2);elapsed=0;keys={}
 g.objects=g.objects.slice(0,3);meshes=g.objects.map(o=>{let m=new T.Group();m.position.fromArray(o.p);m.rotation.y=o.r[1]*rad;return m});boxes=g.objects.map((o,i)=>new B().setFromCenterAndSize(meshes[i].position,new V(...o.s)))
 setupFleet()}
 function run(n){for(let i=0;i<n;i++){elapsed+=1/120;solveRig(1/120)}}
+{
+ const b={e:{life:4,yieldAt:.05}}
+ for(let i=0;i<200;i++)cycleDamage(b,.05)
+ assert.equal(b.fatigue,undefined)
+ for(let i=0;i<4;i++){cycleDamage(b,.05);cycleDamage(b,0)}
+ assert.equal(b.fatigue,1)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
+if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
 for(let test of [[0,2,60],[1,5,70,'Side impact',40],[4,6,70,'Rear-end',10],[7,3,80,'Parked target',0]]){begin(...test);run(250);report()}
 for(let weather of ['Clear','Rain','Snow']){
