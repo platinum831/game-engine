@@ -1334,9 +1334,9 @@ let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/sum*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
- if(n.layout==='Double wishbone'){
+ if(n.layout==='Double wishbone'||n.layout==='MacPherson strut'){
   const joint=u.upright??=s.beams.find(b=>b.a===u&&b.e.upright)
-  u.camber=joint&&!joint.broken?wheelTilt(joint.b.p.clone().sub(u.p),s):0
+  u.camber=joint&&!joint.broken?wheelTilt(joint.b.p.clone().sub(u.p),s)-(joint.e.staticTilt||0):0
  }
 u.steer=n.turn&&u.active?Math.atan(Math.tan(s.steer)/(1+n.x*Math.tan(s.steer)/s.base)):0
 u.steer+=Math.sign(n.x)*(+n.toe||0)*rad;u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
@@ -2088,7 +2088,7 @@ let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,r
 elem('h3',p,'Add axle')
 const layout=elem('select',elem('label',p,'Suspension layout'))
 layout.id='axleLayout'
-for(const name of ['Independent','Solid axle','Double wishbone'])elem('option',layout,name).value=name
+for(const name of ['Independent','Solid axle','Double wishbone','MacPherson strut'])elem('option',layout,name).value=name
 layout.onchange=()=>a.solid=layout.value==='Solid axle'
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
 for(let [k,label,min,max] of [['z','Z · station',-18,18],['track','Track · m',1,4],['radius','Radius · m',.15,1.1],['bar','Anti-roll · N/m (0 off)',0,100000],['travel','Spring tower · m',.25,1.5],['spring','Spring · N/m',5000,300000],['damping','Damper · N·s/m',100,20000]]){
@@ -2117,6 +2117,19 @@ let n=point((side?1:-1)*a.track/2,y,z,29);Object.assign(n,{hub:true,r:a.radius,t
 let h=plan.nodes.push(n)-1
 hubs.push(h)
 Object.assign(n,{axle:tag,layout:layout.value});if(!side)n.bar=a.bar
+if(layout.value==='MacPherson strut'){
+ const tower=point(n.x-(side?1:-1)*.12,y+a.travel,z,8)
+ tower.axle=tag
+ const top=plan.nodes.push(tower)-1
+ for(const f of frames){
+  addLink(h,f[side],'Arm')
+  addLink(top,f[side+2],'Frame')
+  addLink(top,f[side],'Brace')
+ }
+ addLink(h,top,'Spring')
+ Object.assign(plan.beams.at(-1),{k:a.spring,c:a.damping,upright:true,staticTilt:Math.atan2(n.x-tower.x,a.travel)})
+ continue
+}
 if(layout.value==='Double wishbone'){
  // The hub is the lower ball joint. An inclined upper A-arm locates the upright.
  const top=point(n.x,y+a.travel*.84,z,5)
