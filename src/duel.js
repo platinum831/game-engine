@@ -1,3 +1,4 @@
+import * as workshop from './workshop.mjs'
 import * as T from 'three'
 import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
 import {TransformControls} from './package/examples/jsm/controls/TransformControls.js'
@@ -1978,6 +1979,13 @@ click('powerRig',()=>{chosen=null;renderFields();paintLab()})
 click('saveRig',()=>{let a=document.createElement('a');a.download=plan.name+'.rig.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(plan)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
 click('loadRig',()=>$('rigFile').click())
 $('rigFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());rigCheck(data,false);saveLab();plan=data;resetLab()}catch(err){labNotice(err.message)}e.target.value=''}
+let referenceMass=null
+function showMass(){
+ $('massReport').textContent=workshop.scaleReadout(plan,$('unitMass').value,referenceMass)
+}
+click('scaleRig',()=>{showMass();$('weigh').showModal()})
+click('tareRig',()=>{referenceMass=workshop.massOf(plan.nodes);showMass()})
+$('unitMass').onchange=showMass
 click('openLab',beginLab)
 function previewSample(refresh){
  const index=+$('specimen').value,e=plan.beams[index]
