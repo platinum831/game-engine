@@ -12,3 +12,6 @@ Scales recomputes per-hub, axle and left/right loads. Axles group hubs within 10
 
 ## Vehicle Workshop
 Open Frame Lab → Vehicle Workshop. Orbit the preview by dragging. The numbers identify nodes, and the pink cross marks the center of gravity. Start from a preset or an empty draft. Changes share the Frame Lab undo stack. Return to Frame Lab to save a rig or apply it to the scene.
+
+## Modular chassis
+Choose the bare workspace in Overview, then Chassis. Each bay adds four longitudinal rails, cross braces and an end station. Choose a space frame, crumple zone or light truss. Width and height apply at the new station. On an existing vehicle verify the proposed four anchors before attaching. They must be distinct chassis nodes in the displayed order.

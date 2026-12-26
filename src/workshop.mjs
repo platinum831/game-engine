@@ -125,6 +125,19 @@ export function connect(api){
    })
    node('pre',scaleReadout(r,'kg',null))
   }
+  if(tab==='Chassis'){
+   node('p','Build a braced bay from four anchor nodes. On a blank frame the first station is created for you.')
+   const end=field('bayEnd','Extend toward',1,[[1,'Rear (+Z)'],[-1,'Front (−Z)']])
+   const type=field('bayType','Construction','Frame',[['Frame','Space frame'],['Crush','Crumple zone'],['Brace','Light truss']])
+   const width=field('bayWidth','Width · m',1.5),rise=field('bayRise','Height · m',.55),length=field('bayLength','Length · m',1)
+   const anchors=field('bayAnchors','Anchor IDs','','text')
+   function suggest(){
+    anchors.value=endStation(r,+end.value).join(',')
+   }
+   end.onchange=suggest;suggest()
+   node('p','Order: lower left, lower right, upper left, upper right. Stations share nodes, including during a crash.')
+   action('addBay','Attach bay',q=>attachBay(q,api,+end.value,type.value,number(width,.2,5),number(rise,.1,4),number(length,.15,6),anchors.value))
+  }
   // workshop tabs
  }
  function navigate(next){
@@ -132,7 +145,7 @@ export function connect(api){
   for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
   refresh()
  }
- for(const name of ['Overview'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ for(const name of ['Overview','Chassis'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
  $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
  $('backFrame').onclick=()=>$('garage').close()
  $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
@@ -141,4 +154,33 @@ export function connect(api){
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  canvas.onpointermove=e=>{if(e.buttons){az+=e.movementX*.009;el+=e.movementY*.009;draw()}}
  $('garage').onkeydown=e=>e.stopPropagation()
+}
+
+function endStation(r,dir){
+ const ids=r.nodes.map((n,i)=>i).filter(i=>!r.nodes[i].hub&&!r.nodes[i].mount)
+ return ids.sort((a,b)=>dir*(r.nodes[b].z-r.nodes[a].z)).slice(0,4)
+  .sort((a,b)=>r.nodes[a].y-r.nodes[b].y||r.nodes[a].x-r.nodes[b].x)
+}
+function parseIds(r,value,count){
+ const ids=value.split(',').map(x=>x.trim())
+ if(ids.length!==count||new Set(ids.map(Number)).size!==count||ids.some(i=>!/^\d+$/.test(i)||!r.nodes[+i]||r.nodes[+i].hub||r.nodes[+i].mount))throw Error('Choose '+count+' distinct chassis node IDs.')
+ return ids.map(Number)
+}
+export function attachBay(r,api,dir,type,width,rise,length,value){
+ let x=0,y=.4,z=0
+ function station(){
+  const ids=[]
+  for(const dy of [0,rise])for(const dx of [-width/2,width/2]){
+   if(r.nodes.some(n=>Math.hypot(n.x-x-dx,n.y-y-dy,n.z-z)<.015))throw Error('Station overlaps existing nodes.')
+   ids.push(r.nodes.push(api.point(x+dx,y+dy,z,type==='Crush'?6:12))-1)
+  }
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)r.beams.push(api.link(ids[i],ids[j],(i^j)===3?'Brace':type))
+  return ids
+ }
+ const anchor=r.nodes.length?parseIds(r,value,4):station()
+ const avg=k=>anchor.reduce((a,i)=>a+r.nodes[i][k]/4,0)
+ x=avg('x');y=Math.min(...anchor.map(i=>r.nodes[i].y));z=avg('z')+dir*length
+ const outer=station()
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i^j)!==3)
+  r.beams.push(api.link(anchor[i],outer[j],i===j?type:'Brace'))
 }

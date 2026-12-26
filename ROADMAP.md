@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **79** ・ 🟡 Partial **17** ・ 🔵 Planned **126** ・ ⚪ Later **3**
+🟢 Available **80** ・ 🟡 Partial **16** ・ 🔵 Planned **126** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -79,7 +79,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Feature | Area | Status |
 | --- | --- | --- |
 | Dedicated vehicle workshop | Vehicle construction | 🟢 Available |
-| Modular chassis construction | Vehicle construction | 🟡 Partial |
+| Modular chassis construction | Vehicle construction | 🟢 Available |
 | Custom engine mounts | Vehicle construction | 🔵 Planned |
 | Custom transmission mounts | Vehicle construction | 🔵 Planned |
 | Driveline editor | Vehicle construction | 🔵 Planned |
