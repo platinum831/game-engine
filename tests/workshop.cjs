@@ -19,6 +19,12 @@ assert.match(await p.innerText('#massReport'),/Change +0.00 lb/)
 await p.selectOption('#unitMass','kg')
 await p.keyboard.press('Escape')
 
+const W=await import('../src/workshop.mjs')
+const simple={nodes:[{x:-1,y:1,z:0,r:1,m:1},{x:1,y:3,z:4,r:1,m:3}]}
+assert.deepEqual(W.centerOfGravity(simple),{x:.5,y:2.5,z:3,height:2.5})
+await click('scaleRig')
+assert.match(await p.innerText('#massReport'),/Height above lowest contact/)
+await p.keyboard.press('Escape')
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')
 }finally{await browser.close()}

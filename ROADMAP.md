@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **75** ・ 🟡 Partial **19** ・ 🔵 Planned **128** ・ ⚪ Later **3**
+🟢 Available **76** ・ 🟡 Partial **19** ・ 🔵 Planned **127** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -91,7 +91,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Frame Lab | Dedicated editors | 🟢 Available |
 | Vehicle Workshop | Dedicated editors | 🟡 Partial |
 | Vehicle scales | Test equipment | 🟢 Available |
-| Center-of-gravity measurement | Test equipment | 🔵 Planned |
+| Center-of-gravity measurement | Test equipment | 🟢 Available |
 | Eight editable preset vehicles | Rig tools | 🟢 Available |
 | Rig JSON exchange | Rig tools | 🟢 Available |
 | Custom wheel and beam placement | Rig tools | 🟢 Available |
