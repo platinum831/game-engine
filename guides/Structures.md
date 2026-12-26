@@ -47,3 +47,6 @@ The tunnel restrains the rig and estimates axial drag by summing pressure over p
 
 ## Rigidity bench
 Raise the vehicle clear of the floor, pin its rear section and apply opposing vertical forces to the front corners. The HUD reports instantaneous roll change and torque divided by absolute twist. Let the rig settle before comparing variants. Use a chassis with width and longitudinal separation.
+
+## Live graphs
+During Play press B. Select a beam to lock the two-second force and stress traces. Positive indicates tension. Stress is nominal axial force divided by the base area times the layer count. Zero area uses 120 mm². Traces reset when selection changes and auto-scale independently.

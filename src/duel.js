@@ -1200,6 +1200,7 @@ if(e.ramForce!=null&&(!Number.isFinite(e.ramForce)||e.ramForce<0||e.ramForce>200
 if(e.tear!=null&&(!Number.isFinite(e.tear)||e.tear<0||e.tear>2))throw Error('Invalid tear')
 if(e.torsion!=null&&(!Number.isFinite(e.torsion)||e.torsion<0||e.torsion>200000))throw Error('Invalid torsion')
 if(e.angleLimit!=null&&(!Number.isFinite(e.angleLimit)||e.angleLimit<0||e.angleLimit>180))throw Error('Invalid angleLimit')
+if(e.area!=null&&(!Number.isFinite(e.area)||e.area<0||e.area>100000))throw Error('Invalid area')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1541,6 +1542,22 @@ function readBench(s){
  for(const p of f.fixed)p.u.p.copy(p.origin)
  s.twistDeg=(f.angle()-f.base)/rad
 }
+function traceLoad(car){
+ let i=car.probe??-1
+ if(i<0){
+  let max=-1
+  for(const [j,b] of car.beams.entries()){
+   const ratio=(b.peak||0)/b.e.limit
+   if(ratio>max){max=ratio;i=j}
+  }
+ }
+ const b=car.beams[i]
+ if(!b)return
+ if(i!==car.traceId){car.trace=[];car.traceId=i}
+ const force=b.broken?0:(b.force||0)
+ car.trace.push([force/1000,force/((b.e.area||120)*(1+(b.e.layers||0)))])
+ if(car.trace.length>240)car.trace.shift()
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1578,6 +1595,19 @@ let menu=$('probe');menu.replaceChildren(new Option('Most stressed beam','-1'))
 rig.probe=-1
 for(let [i,{e}] of rig.beams.entries())menu.add(new Option('#'+i+'  '+e.type+'  '+e.a+' — '+e.b,i))
 }
+function drawLoads(car){
+ const el=$('loads'),ctx=el.getContext('2d'),data=car.trace||[]
+ ctx.fillStyle='#101722';ctx.fillRect(0,0,300,112)
+ ctx.font='12px Consolas'
+ if(data.length===0)return
+ for(let j=0;j<2;j++){
+  const y=34+j*54,peak=Math.max(.01,...data.map(d=>Math.abs(d[j])))
+  ctx.fillStyle=ctx.strokeStyle=j?'#ffb863':'#77efd2'
+  ctx.fillText((j?'Stress ':'Force ')+data.at(-1)[j].toFixed(2)+(j?' MPa':' kN')+' · ±'+peak.toFixed(1),6,y-20)
+  ctx.fillRect(0,y,300,.5);ctx.beginPath()
+  data.forEach((d,i)=>ctx.lineTo(297-(data.length-1-i)*1.22,y-16*d[j]/peak));ctx.stroke()
+ }
+}
 function inspectStress(){
 $('pauseRig').textContent=pausedRig?'P · Resume':'P · Pause'
 $('tickRig').hidden=!pausedRig
@@ -1587,7 +1617,7 @@ let pick=rig.probe
 if(pick<0){let max=-1;for(let [i,b] of rig.beams.entries()){let ratio=(b.peak||0)/b.e.limit;if(ratio>max){max=ratio;pick=i}}}
 rig.highlight=pick
 let b=rig.beams[pick]
-if(!b){$('probeData').textContent='No beams';return}
+drawLoads(rig);if(!b){$('probeData').textContent='No beams';return}
 let state=b.broken?(b.reason||'Broken')+' at '+b.failedAt.toFixed(3)+' s':Math.abs(b.rest/b.initial-1)>.001?'Yielded':'Elastic'
 $('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nFatigue '+((b.fatigue||0)*100).toFixed(1)+'%\nAxial '+(b.force||0).toFixed(0)+' N\nTwist '+((b.twist||0)/rad).toFixed(1)+'°\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
 }
@@ -1680,6 +1710,7 @@ obj.ramForce??=80;list(num('ramForce','Ram limit · kN',0,2000))
 obj.tear??=0;list(num('tear','Seam tensile strain · 0 off',0,2))
 obj.torsion??=0;list(num('torsion','Twist rigidity · Nm/rad',0,200000))
 obj.angleLimit??=12;list(num('angleLimit','Twist yield · degrees',0,180))
+obj.area??=120;list(num('area','Base area · mm²',0,100000))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }
@@ -2185,6 +2216,7 @@ if(s.fresh)components(s)
 rigBasis(s);s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
 if(!Number.isFinite(s.mesh.position.x)){reset();fault='Unstable frame. Check the beam settings.';return}
 }
+for(const car of fleet)traceLoad(car)
 heading=own.yaw
 if(freezeAt&&elapsed>=freezeAt){freezeAt=0;pausedRig=true}
 }

@@ -96,6 +96,11 @@ begin(0,1);const s=fleet[0];s.obj.benchNm=500;const fixture=clampBench(s)
  assert.ok(Number.isFinite(s.twistDeg)&&Math.abs(s.twistDeg)>1e-8)
  assert.ok(fixture.fixed.every(x=>x.u.p.distanceTo(x.origin)<1e-7))
 }
+{
+ const car={probe:0,beams:[{e:{area:100,layers:1},force:5000}]}
+ for(let i=0;i<250;i++)traceLoad(car)
+ assert.equal(car.trace.length,240);assert.deepEqual(car.trace[0],[5,25])
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
