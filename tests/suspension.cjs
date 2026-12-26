@@ -12,7 +12,7 @@ const click=id=>p.locator('#'+id).click()
 
 await click('openLab')
 await click('newRig')
-for(const layout of ['Independent','Solid axle']){
+for(const layout of ['Independent','Solid axle','Double wishbone']){
  await click('axleRig')
  await p.selectOption('#axleLayout',layout)
  await p.fill('[data-axle=bar]','12000')
@@ -21,14 +21,14 @@ for(const layout of ['Independent','Solid axle']){
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 const hubs=data.nodes.map((n,i)=>({...n,i})).filter(n=>n.hub)
-assert.equal(hubs.length,4)
-assert.equal(hubs.filter(n=>n.bar===12000).length,2)
+assert.equal(hubs.length,6)
+assert.equal(hubs.filter(n=>n.bar===12000).length,3)
 const {barsFor,rollStep}=await import('../src/suspension.mjs')
 const {Vector3}=await import('../src/package/build/three.module.js')
 const nodes=data.nodes.map(n=>({n,w:1/n.m,p:new Vector3(n.x,n.y,n.z),v:new Vector3()}))
 const beams=data.beams.map(e=>({e,a:nodes[e.a],b:nodes[e.b],initial:nodes[e.a].p.distanceTo(nodes[e.b].p)}))
 const bars=barsFor(beams)
-assert.equal(bars.length,2)
+assert.equal(bars.length,3)
 for(const [left,right] of bars){
  const a=left[0].a,b=right[0].a
  a.p.y+=.05;b.p.y+=.05
@@ -46,7 +46,18 @@ for(const [left,right] of bars){
 for(const [i,h] of hubs.entries()){
  const links=data.beams.filter(b=>b.a===h.i||b.b===h.i)
  assert.equal(links.filter(b=>b.type==='Spring').length,2)
- assert.equal(links.filter(b=>b.type==='Frame').length,i<2?0:4)
+ assert.equal(links.filter(b=>b.type==='Frame').length,i<2?0:i<4?4:1)
+}
+const {wheelTilt}=await import('../src/suspension.mjs')
+const body={up:new Vector3(0,1,0),side:new Vector3(1,0,0)}
+for(const h of hubs.slice(4,6)){
+ const upright=beams.find(b=>b.e.upright&&b.a===nodes[h.i])
+ assert.equal(beams.filter(b=>b.a===upright.b&&b.e.type==='Arm').length,2)
+ assert.equal(beams.filter(b=>b.a===upright.a&&b.e.type==='Arm').length,2)
+ const axis=upright.b.p.clone().sub(upright.a.p)
+ assert.ok(Math.abs(wheelTilt(axis,body))<1e-9)
+ axis.x+=.02
+ assert.ok(wheelTilt(axis,body)<0)
 }
 await click('newRig')
 await p.setInputFiles('#rigFile',path)

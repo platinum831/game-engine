@@ -1,5 +1,5 @@
 import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
-import {barsFor,rollStep} from './suspension.mjs'
+import {barsFor,rollStep,wheelTilt} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
 import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
@@ -1244,7 +1244,7 @@ if(state)for(let i=0;i<pos.length;i++)pos[i].copy(state.nodes[i].p).sub(group.po
 for(let [i,n] of r.nodes.entries()){
 tmp.position.copy(pos[i]);tmp.quaternion.identity();tmp.scale.setScalar(wire?.054:n.hub?.05:.03);tmp.updateMatrix();markers.setMatrixAt(i,tmp.matrix);markers.setColorAt(i,tint.set(n.hub?'#00eee0':'#ffdd8d'))
 let w=wheelModels[i];if(w){w.position.copy(pos[i]);w.quaternion.identity()
-if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
+if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateZ(u.camber||0);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
 }
 for(const {i,block} of mountBlocks){block.visible=!wire;block.position.copy(pos[i]);if(state)block.quaternion.copy(state.rotation)}
 trim(pos,state,wire);markers.visible=wire||!r.faces.length
@@ -1334,6 +1334,10 @@ let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/sum*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
+ if(n.layout==='Double wishbone'){
+  const joint=u.upright??=s.beams.find(b=>b.a===u&&b.e.upright)
+  u.camber=joint&&!joint.broken?wheelTilt(joint.b.p.clone().sub(u.p),s):0
+ }
 u.steer=n.turn&&u.active?Math.atan(Math.tan(s.steer)/(1+n.x*Math.tan(s.steer)/s.base)):0
 u.steer+=Math.sign(n.x)*(+n.toe||0)*rad;u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
 }
@@ -2084,7 +2088,7 @@ let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,r
 elem('h3',p,'Add axle')
 const layout=elem('select',elem('label',p,'Suspension layout'))
 layout.id='axleLayout'
-for(const name of ['Independent','Solid axle'])elem('option',layout,name).value=name
+for(const name of ['Independent','Solid axle','Double wishbone'])elem('option',layout,name).value=name
 layout.onchange=()=>a.solid=layout.value==='Solid axle'
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
 for(let [k,label,min,max] of [['z','Z · station',-18,18],['track','Track · m',1,4],['radius','Radius · m',.15,1.1],['bar','Anti-roll · N/m (0 off)',0,100000],['travel','Spring tower · m',.25,1.5],['spring','Spring · N/m',5000,300000],['damping','Damper · N·s/m',100,20000]]){
@@ -2113,6 +2117,15 @@ let n=point((side?1:-1)*a.track/2,y,z,29);Object.assign(n,{hub:true,r:a.radius,t
 let h=plan.nodes.push(n)-1
 hubs.push(h)
 Object.assign(n,{axle:tag,layout:layout.value});if(!side)n.bar=a.bar
+if(layout.value==='Double wishbone'){
+ // The hub is the lower ball joint. An inclined upper A-arm locates the upright.
+ const top=point(n.x,y+a.travel*.84,z,5)
+ top.axle=tag
+ const upper=plan.nodes.push(top)-1
+ addLink(h,upper,'Frame')
+ plan.beams.at(-1).upright=true
+ for(const f of frames)addLink(upper,f[side+2],'Arm')
+}
 for(let f of frames){if(!a.solid)addLink(h,f[side],'Arm');addLink(h,f[side+2],'Spring');Object.assign(plan.beams.at(-1),{k:a.spring*.5,c:a.damping*.5})}}
 if(a.solid){
  // A tetrahedral housing resists track changes but can roll as one unsprung assembly.

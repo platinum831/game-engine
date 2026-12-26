@@ -38,3 +38,7 @@ export function rollStep(bars,h){
   apply(right,-impulse)
  }
 }
+
+export function wheelTilt(axis,body){
+ return Math.atan2(-axis.dot(body.side),axis.dot(body.up))
+}
