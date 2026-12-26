@@ -41,3 +41,6 @@ A one-sided six-meter ramp lifts the right side of the vehicle. Tune launch spee
 
 ## Crash sled
 Use speed A and pulse duration. Wheel hubs act as sled mounts. After a 0.25 s run-up, a half-sine pulse removes the commanded launch velocity from the mounts. Other nodes decelerate through their beams. Hubless rigs use the lowest layer instead.
+
+## Wind tunnel
+The tunnel restrains the rig and estimates axial drag by summing pressure over projected triangles at a chosen speed and yaw. Read force and dynamic pressure on the fleet HUD. It uses independent panels with a fixed drag coefficient and does not model occlusion or turbulent flow.

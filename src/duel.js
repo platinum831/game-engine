@@ -1357,6 +1357,7 @@ if(a.m.role==='Building'&&-norm.dot(u.v)*u.own.mass/450>(a.m.hp||20)){destroy(ac
 contact(u,norm,r-dist,h,false)}
 }
 function integrate(s,h){let r=s.def
+if(s.obj.wind){s.dragN=windBalance(s);return}
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
@@ -1506,6 +1507,18 @@ function sledPulse(s,u,time,h){
  if(!u.n.hub&&(s.hubs.length||u.n.y>Math.min(...s.def.nodes.map(n=>n.y))+.05))return
  const integral=x=>.5*(1-Math.cos(Math.PI*clamp(x/duration,0,1)))
  u.v.addScaledVector(s.forward,-s.obj.launch/3.6*(integral(t+h)-integral(t)))
+}
+function windBalance(s){
+ const {yaw,speed}=s.obj.wind,dir=new V(Math.sin(yaw*rad),0,Math.cos(yaw*rad))
+ s.windPa=.5*1.225*(speed/3.6)**2
+ let force=0
+ for(const f of s.def.faces){
+  const a=s.nodes[f.a].p
+  const normal=s.nodes[f.b].p.clone().sub(a).cross(s.nodes[f.c].p.clone().sub(a))
+  const area=normal.length()*.5
+  force+=s.windPa*area*Math.abs(normal.normalize().dot(dir))**3
+ }
+ return force
 }
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
@@ -1910,6 +1923,12 @@ if(layout==='Crash sled'){
  car.sledMs=clamp(+settings.pulse||120,20,900)
  box('Sled rail',[0,.008,8],[2,.01,18],'#7b94ab')
 }
+if(layout==='Wind tunnel'){
+ g.objects.splice(1,1)
+ const car=g.objects[0]
+ car.launch=0;car.wind={speed:clamp(Number(settings.wind??120),0,350),yaw:clamp(+settings.windYaw||0,-180,180)}
+ for(const x of [-3,3])box('Tunnel wall',[x,1,12],[.1,2,9],'#33727d')
+}
 if(layout==='Barrier'){
  g.objects.splice(1,1)
  const width=clamp(+settings.width||4,.2,20),height=clamp(+settings.height||1.4,.1,5)
@@ -1940,7 +1959,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{
@@ -2002,6 +2021,7 @@ $('fleetHud').hidden=!rig
 if(!rig)return
 for(let s of fleet)s.mesh.userData.draw(s,showBeams)
 $('carsNow').textContent=fleet.map((s,j)=>(s===rig?'▶ ':'')+(j+1)+'  '+s.obj.name+'   '+Math.round(s.speed*3.6)+' km/h   •   '+s.broken.size+' broken   •   '+Math.round(s.damage*100)+'% strain').join('\n')
+if(rig.obj.wind)$('carsNow').textContent+='\nDrag '+(rig.dragN||0).toFixed(1)+' N · '+(rig.windPa||0).toFixed(1)+' Pa'
 $('fleetNext').hidden=fleet.length<2
 $('fleetView').textContent=matchCam?'G · Chase':'G · Track'
 $('tireStats').hidden=!showTires

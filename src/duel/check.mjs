@@ -85,6 +85,11 @@ arena(preset(0),preset(1),'Crash sled',72,0,0,{pulse:100})
  for(let j=0;j<400;j++)sledPulse(s,u,j/1000,.001)
  assert.ok(Math.abs(u.v.z)<1e-6)
 }
+{
+const s={obj:{wind:{speed:36,yaw:0}},nodes:[{p:new V()},{p:new V(1,0,0)},{p:new V(0,1,0)}],def:{faces:[{a:0,b:1,c:2}]}}
+ const force=windBalance(s);s.obj.wind.speed=72;assert.ok(Math.abs(windBalance(s)-force*4)<.001&&force>0)
+ s.obj.wind.yaw=90;assert.ok(windBalance(s)<.01)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
