@@ -1,3 +1,4 @@
+import {wrench} from '../junkyard-garage/wrench.mjs'
 import {mechanic} from '../junkyard-garage/mechanic.mjs'
 import {controls} from '../junkyard-garage/controls.mjs'
 function garageSession(){
@@ -32,6 +33,10 @@ function garageSession(){
   pending=true;last=JSON.stringify(state)
   host.postMessage({...state,action,target:target()})
  }
+ const spanner=wrench(T,scene,g.objects,boxes)
+ const dot=document.createElement('div')
+ dot.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 3px black;pointer-events:none'
+ document.body.append(dot)
  const avatar=mechanic(T,scene)
  const light=new T.PointLight(0xffefd0,100,18)
  light.position.set(0,4.8,2);scene.add(light)
@@ -41,10 +46,11 @@ function garageSession(){
  let opened=false,lift=0
  const near=(x,z)=>Math.hypot(player.position.x-x,player.position.z-z)<2
  const blocked=()=>Math.abs(player.position.x)<3.6&&Math.abs(player.position.z-9.78)<.85
- const promptText=()=>[near(3.6,10)?input.label('Door')+'   '+(opened?'Close':'Open')+' door':'',near(4.5,9.71)?input.label('Lights')+'   Lights':''].filter(Boolean).join('     ')||'Door switch   ·   Amber panel by exit'
+ const promptText=()=>[spanner.action?input.label('Grab')+'   '+spanner.action:'',near(3.6,10)?input.label('Door')+'   '+(opened?'Close':'Open')+' door':'',near(4.5,9.71)?input.label('Lights')+'   Lights':''].filter(Boolean).join('     ')||'Door switch   ·   Amber panel by exit'
  const input=controls((code,down)=>{
   keys[code]=down
   if(!down)return
+  if(code==='KeyG')spanner.interact()
   if(code==='KeyV')g.cam=g.cam==='First person'?'Third person':'First person'
   if(code==='F5')send('save')
   if(code==='KeyE'&&target())send('transfer')
@@ -70,6 +76,7 @@ function garageSession(){
   followCamera()
   $('hud').textContent=input.label('Forward')+' move   ·   Drag to look   ·   '+input.label('Camera')+' camera'
   player.visible=false
+  spanner.update(camera,player)
   avatar.pose(player.position,yaw,dt,g.cam==='Third person'&&camera.position.distanceTo(player.position)>.8)
   if(!opened&&lift>0&&blocked())opened=true
   lift=T.MathUtils.clamp(lift+(opened?3:-3)*dt,0,4.5)
@@ -80,7 +87,7 @@ function garageSession(){
    if(i===gate)boxes[i].setFromObject(m)
   }
  }
- if(info.mode==='test')window.bayTest={avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
+ if(info.mode==='test')window.bayTest={spanner,aim:(a,b)=>{yaw=a;pitch=b},avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
  display()
  host.addEventListener('message',event=>{
   if(!event.data.saved)return

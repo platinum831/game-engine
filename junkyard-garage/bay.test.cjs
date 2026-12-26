@@ -60,6 +60,16 @@ const {pathToFileURL}=require('node:url')
  const bones=avatar.skeleton.bones
  if(!(bones[3].rotation.x*bones[7].rotation.x<0))throw Error('stride')
  })
+ await page.evaluate(()=>{
+ const {spanner,player,aim,tick}=bayTest
+ const grab=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG',bubbles:true}))
+ player.position.set(-3.47,.91,1.6)
+ aim(0,.25);tick(.01);grab()
+ if(!spanner.held)throw Error('raycast')
+ player.position.set(0,.91,4)
+ tick(.01);grab()
+ if(spanner.held||Math.abs(spanner.tool.position.x)>.1||spanner.tool.position.y>.1)throw Error('drop')
+ })
  console.log('Bay gate, proximity, switches, crossing and wall collision passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
