@@ -18,3 +18,15 @@ Garage.cs uses plain C# with System and LINQ. The compatibility test builds it a
 | Unity Resources, prefabs and shaders | placeholder geometry in JG 01 | Asset conversion belongs to JG 02 and later |
 
 No Unity save migration or licensed vehicle assets are included.
+
+## Play the Windows test
+
+Extract the entire ZIP and run JunkyardGarage.exe on Windows x64 with WebView2 Runtime. Walk with WASD or arrow keys. Drag to turn and press Space to jump. Walk up to the yellow alternator on the bench and press E to collect it. At the red truck press E to install it. E can also remove it or return it to the bench. Press F5 to save before quitting. Movement autosaves every 1.5 seconds.
+
+The player pose and unique part location are stored in %LOCALAPPDATA%\JunkyardGarage-Relay\JG01\session.json. If that file is damaged, the previous valid session.json.bak is used. The game refuses newer formats and leaves unreadable saves in place.
+
+## Build and verify
+
+Use Windows x64, .NET Framework 4.8, Node.js 20+, esbuild 0.25.5 and WebView2 Runtime. Run the parent project's windows/build.ps1 once to populate windows/Kit, then run ./build.ps1 -Verify from this folder. The script compiles portable checks, builds the Relay game in out and verifies two launches on an isolated temporary profile. The second launch must restore the position, inventory ownership and hidden pickup, with the original bench and truck present.
+
+The test uses simple generated placeholder shapes. Later JG phases cover importing the garage, driving, repairs and progression.
