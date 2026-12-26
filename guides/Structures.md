@@ -62,3 +62,6 @@ In Replay enable Compare original to see a pale reference for the selected drive
 
 ## Physics Lab
 Open Frame Lab → Physics Lab. Choose a beam and vary stiffness and signed axial strain. Read the elastic trial load and first failure threshold. The curve flags yield without simulating post-yield plastic flow. Apply stiffness updates the Frame Lab draft with undo support.
+
+## Crash Lab
+Open Crash Lab (formerly Collision range), choose the scenario and configure the equipment shown. Build range replaces the current scene with an undoable setup. Save project stores that setup. During Play choose Report to download JSON with launch speeds, impact readings, permanent strain, loose nodes and per-beam failure times and causes. Test reports are snapshots of the live run. Replay scrubbing does not rewind the live solver.

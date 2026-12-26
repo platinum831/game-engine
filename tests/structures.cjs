@@ -25,6 +25,25 @@ await p.fill('#sampleK','9000')
 assert.match(await p.innerText('#sampleResult'),/kN/)
 await click('acceptK')
 await p.keyboard.press('Escape')
+await p.reload()
+for(const mode of ['Barrier','Drop test','Rollover','Crash sled','Wind tunnel','Rigidity bench']){
+ await click('range')
+ await p.selectOption('#layoutD',mode)
+ assert.ok(await p.isVisible('#fixture'))
+ await click('rangeApply')
+ await click('play')
+ await p.waitForTimeout(300)
+ assert.deepEqual(errors,[])
+ if(mode==='Wind tunnel')await p.waitForFunction(()=>document.getElementById('carsNow').textContent.includes('Drag'))
+ if(mode==='Rigidity bench')await p.waitForFunction(()=>document.getElementById('carsNow').textContent.includes('Twist'))
+ if(mode==='Barrier'){
+  const [download]=await Promise.all([p.waitForEvent('download'),click('reportTest')])
+  const data=JSON.parse(require('fs').readFileSync(await download.path(),'utf8'))
+  assert.equal(data.scenario,'Barrier')
+ }
+ await click('play')
+ console.log(mode,'passed')
+}
 
 assert.deepEqual(errors,[])
 console.log('Editor checks passed')

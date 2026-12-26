@@ -1596,6 +1596,13 @@ function loadCurve(e,length,end){
  }
  return samples
 }
+function crashReport(){
+ return {scenario:g.scenario||g.title,seconds:elapsed,vehicles:fleet.map(s=>({
+  name:s.obj.name,launchKmh:s.obj.launch,peakImpactMps:s.impact,permanentStrain:s.damage,
+  looseNodes:s.detached,dragN:s.dragN,twistDegrees:s.twistDeg,
+  failures:s.beams.flatMap((b,i)=>b.broken?[{beam:i,ends:[b.e.a,b.e.b],seconds:b.failedAt,cause:b.reason,peakStrain:b.peak}]:[])
+ }))}
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -2061,7 +2068,7 @@ o.rig=structuredClone(def);o.r[1]=yaw;o.launch=speed;o.behavior='Coast';return o
 }
 function arena(a,b,layout='Head-on',v1=60,v2=60,offset=0,settings={}){
 let side=layout==='Side impact',rear=layout==='Rear-end',park=layout==='Parked target'
-g=project();g.title='Collision Range';g.sky='#b0c9dc';g.level='Test strip';g.match=true
+g=project();g.scenario=layout;g.title='Collision Range';g.sky='#b0c9dc';g.level='Test strip';g.match=true
 g.objects=[vehicleObject(a,'Player',0,side||park?22:12,0,v1),vehicleObject(b,'Decor',side?-12:offset,side?0:park?0:-12,side?-90:rear||park?0:180,park?0:v2)]
 if(side)g.objects[1].p[0]=v2>0?-22*v2/Math.max(15,v1):0
 let box=(n,p,s,c,t='Decor')=>g.objects.push(item('Box',t,...p,s,c,n))
@@ -2120,7 +2127,7 @@ function rangePicker(){
 choices=products.map((v,i)=>preset(i)).concat(g.objects.filter(o=>o.rig).map(o=>structuredClone(o.rig)))
 for(let [j,id] of ['alphaCar','betaCar'].entries()){
 let n=$(id);n.replaceChildren(...choices.map((m,i)=>new Option((i>=products.length?'Scene · ':'')+m.name,i)));n.value=j?2:0}
-$('arenaDlg').showModal();statsCars()
+$('arenaDlg').showModal();statsCars();fixtureUI()
 }
 function statsCars(){
 for(let [j,id] of ['alphaCar','betaCar'].entries()){
@@ -2394,7 +2401,19 @@ let gradX=(a-b)/(2*len),gradY=(l-rr)/(2*width)
 norm.set(-dx*gradX+dz*gradY,1,-dz*gradX-dx*gradY).normalize()
 return (middle*4+a+b+l+rr)/8
 }
+click('reportTest',()=>download(JSON.stringify(crashReport(),null,2),'report.json'))
+function fixtureUI(){
+ const mode=$('layoutD').value
+ const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
+ for(const input of $('fixture').querySelectorAll('input'))input.parentElement.hidden=!fields?.includes(input.id)
+ $('fixture').hidden=!fields;$('fixture').open=!!fields
+ $('betaCar').closest('section').hidden=!!fields
+ $('rangeAdd').hidden=!!fields
+ $('shiftD').parentElement.hidden=!!fields&&!['Barrier','Rollover'].includes(mode)
+ $('vOne').parentElement.hidden=['Drop test','Wind tunnel','Rigidity bench'].includes(mode)
+}
 $('layoutD').onchange=()=>{
+fixtureUI()
 let mode=$('layoutD').value
 $('vTwo').disabled=mode==='Parked target';$('shiftD').disabled=mode==='Side impact'
 $('vOne').value=mode==='Rear-end'?85:60

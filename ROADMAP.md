@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **72** ・ 🟡 Partial **21** ・ 🔵 Planned **129** ・ ⚪ Later **3**
+🟢 Available **73** ・ 🟡 Partial **20** ・ 🔵 Planned **129** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -50,7 +50,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Component friction | Soft bodies | 🟢 Available |
 | Continuous high-speed collision detection | Soft bodies | 🟡 Partial |
 | Physics Lab | Dedicated editors | 🟢 Available |
-| Crash Lab | Dedicated editors | 🟡 Partial |
+| Crash Lab | Dedicated editors | 🟢 Available |
 | Wind tunnel | Test equipment | 🟢 Available |
 | Chassis torsional rigidity tester | Test equipment | 🟢 Available |
 | Adjustable crash barriers | Test equipment | 🟢 Available |

@@ -119,6 +119,10 @@ assert.equal(damageFraction({e:{stroke:1},initial:1,rest:.75}),0)
  assert.equal(loadCurve(e,2,.1).at(-1).force,200)
  e.weld=1;e.weldMPa=50;assert.equal(loadCurve(e,2,.1).at(-1).reason,'Weld rupture')
 }
+{
+ begin(0,2);run(4)
+ const report=crashReport();assert.equal(report.vehicles.length,2);assert.equal(report.scenario,'Head-on')
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
