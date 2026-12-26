@@ -17,3 +17,6 @@ Use a positive bolt diameter to activate a fastener group. The rounded count mul
 
 ## Hydraulics
 Give a beam positive travel. Hold I to extend or U to retract the active vehicle’s rams. Travel is capped at 80% of initial length. The actuator target moves at the specified rate and its constraint impulse is capped by the kN limit. A jam can overload it. Set the beam break strain accordingly.
+
+## Component friction
+Set friction per node. A face or tube interpolates its node coefficients at contact. Self and vehicle contacts use the geometric mean of both sides with a higher grip limit at low slip. Ground tires retain the separate tire model.

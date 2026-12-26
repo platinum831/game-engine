@@ -1183,6 +1183,7 @@ if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
 if(!String(r.ratios).split(',').every(n=>+n>0&&+n<=12))throw Error('Use positive gear ratios separated by commas.')
 for(let k of ['steer','torque','brake','psi','mu','drag','final'])if(!Number.isFinite(r[k])||r[k]<0||r[k]>50000)throw Error('Check '+k)
 for(let [i,p] of r.nodes.entries()){
+if(p.friction!=null&&(!Number.isFinite(p.friction)||p.friction<0||p.friction>2))throw Error('Invalid contact friction')
 if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.01||p.r>2)throw Error('Check node '+i)
 }
 for(let [i,e] of r.beams.entries()){
@@ -1320,7 +1321,7 @@ depth-=radius*.45
 }
 if(closing>0){
 let v=tangent.copy(u.v).addScaledVector(normal,closing)
-u.v.addScaledVector(v,-Math.min(1,.49*closing/(v.length()+.0001))).addScaledVector(normal,closing*1.045)
+u.v.addScaledVector(v,-Math.min(1,(n.friction??.49)*closing/(v.length()+.0001))).addScaledVector(normal,closing*1.045)
 }
 u.p.addScaledVector(normal,Math.min(.11,depth*.79))
 }
@@ -1404,6 +1405,10 @@ function jointFailure(b){
 function ramStep(b,input,h){
  const travel=Math.min(b.e.stroke,b.initial*.8)
  b.rest=clamp(b.rest+input*(b.e.ramSpeed??.25)*h,b.initial-travel,b.initial+travel)
+}
+function mixGrip(a,b,c,d,x,y,z,speed){
+ const face=Math.max(0,x*(b.n.friction??.4)+y*(c.n.friction??.4)+z*(d.n.friction??.4))
+ return Math.sqrt((a.n.friction??.4)*face)*(speed<.15?1.18:1)
 }
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
@@ -1521,6 +1526,7 @@ plan.compound??='Street';plan.self??=true;list(['self','Self-collision','checkbo
 elem('h3',p,menu.selectedOptions[0].textContent)
 if(chosen.kind==='nodes'){
 list(['x','X · right'],['y','Y · up'],['z','Z · rear'],num('m','Mass · kg',.5,5000),num('r',obj.hub?'Tire radius · m':'Contact radius · m',.01,2))
+obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
 toggle.onchange=()=>{saveLab();obj.hub=toggle.checked;obj.r=obj.hub?.37:.065;renderFields();paintLab()}
 if(obj.hub){obj.psi??=0;obj.toe??=0;list(num('psi','PSI · 0 inherits',0,80),num('toe','Toe-in · °',-6,6))}if(obj.hub)list(num('width','Tire width · m',.03,1.5),['drive','Driven','checkbox'],['turn','Steered','checkbox'],num('brake','Brake multiplier',0,2))
@@ -1886,7 +1892,7 @@ speedHit.copy(a.v).addScaledVector(b.v,-x).addScaledVector(c.v,-y).addScaledVect
 let closing=-speedHit.dot(deltaHit)
 let normalJ=Math.max(0,closing)*(closing>2?1.06:1)/sum
 alongHit.copy(speedHit).addScaledVector(deltaHit,closing)
-kickHit.copy(deltaHit).multiplyScalar(normalJ).addScaledVector(alongHit,-Math.min(1/sum,normalJ*.4/(alongHit.length()+1e-9)))
+kickHit.copy(deltaHit).multiplyScalar(normalJ).addScaledVector(alongHit,-Math.min(1/sum,normalJ*mixGrip(a,b,c,d,x,y,z,alongHit.length())/(alongHit.length()+1e-9)))
 let corr=Math.min(.028,Math.max(0,thickness-dist-.0003)*.58)/sum
 impulse(a,kickHit,1,corr);impulse(b,kickHit,-x,-x*corr)
 if(y)impulse(c,kickHit,-y,-y*corr)
