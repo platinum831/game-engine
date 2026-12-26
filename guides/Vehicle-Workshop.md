@@ -30,3 +30,6 @@ Set forward ratios as a comma-separated list, final drive, shift mode and relati
 
 ## Interchangeable parts
 Choose Parts to swap mounted engines, gearboxes or wheel sets. Save a custom variant by naming the current component. Saved variants travel with the rig JSON. Reusing the same custom name replaces the saved variant. Swaps change node masses and corresponding powertrain or tire properties. Check clearance after changing tire sizes.
+
+## Mesh-to-node binding
+Use a self-contained static GLB with at most 60,000 vertices. Position it by longest dimension, yaw and local center offset. Enter node IDs or leave them blank for the structure. Bind mesh stores the model inside the draft. Apply the rig to see it in the 3D scene. Adjust the binding by reopening the workshop. Each vertex follows up to four nearby nodes with inverse squared distance weights and rotation compensation. The skin is visual. Contacts and tearing use the existing nodes, tubes and triangles. It will stretch across a broken seam rather than cut GLB topology. Use lower-poly meshes for multiple vehicles.

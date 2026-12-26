@@ -35,6 +35,10 @@ Use Node.js 20+ with esbuild 0.25.5 on PATH or set ESBUILD_BINARY_PATH to its ex
 
 To run collision and braking diagnostics, change into src and run `node duel/check.mjs`. This prints measurements for comparison.
 
+## Vehicle Workshop
+
+Open **Frame Lab → Vehicle Workshop** to build chassis bays, fit breakable powertrain mounts, swap parts, route torque and bind a static GLB. Use **Scales** in Frame Lab to check the draft mass, center of gravity and axle loads. See [Vehicle construction](guides/Vehicle-Workshop.md) and [Crash Lab and structures](guides/Structures.md). The Collision range button is now named Crash Lab.
+
 ## Windows editor
 
 Run the Windows build below and launch **windows/Editor/RelayEditor.exe**. Keep the entire Editor folder together. This is a desktop WebView2 application with a separate local profile. Move projects between the browser and desktop versions via Save project and Open. See the [editor guide](guides/Editor.md) for the project library, recovery, batch editing, layouts and profiling.

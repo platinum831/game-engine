@@ -221,11 +221,15 @@ let result=await new GLTFLoader(manager).parseAsync(bytes.buffer,''),m=result.sc
 if(!max)throw Error('Empty model')
 let wrapper=new T.Group(),inner=new T.Group();inner.add(m);inner.position.copy(b.getCenter(new V())).negate().divideScalar(max);inner.scale.setScalar(1/max);wrapper.add(inner);cache.set(src,wrapper)
 }
+async function loadBoundMesh(src){
+ await model(src)
+ workshop.checkMesh(cache.get(src))
+}
 async function prepare(data){
 if(data.edits&&Object.entries(data.edits).some(([k,d])=>!Number.isInteger(+k)||+k<0||+k>=N*N||!Number.isFinite(d)||Math.abs(d)>6))throw Error('Invalid ground edits')
 if(!Array.isArray(data.objects)||!['speed','jump','gravity'].every(k=>Number.isFinite(data[k]))||!data.objects.every(o=>typeof o.name==='string'&&(o.rig||o.model||o.shape==='Truck'||Object.hasOwn(geo,o.shape))&&[o.p,o.r,o.s].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))))throw Error('Select a Relay 3D project')
 if(data.land&&(!Array.isArray(data.land)||data.land.length!==4225||!data.land.every(Number.isFinite)))throw Error('Invalid terrain')
-for(let o of data.objects){if(o.rig)rigCheck(o.rig);if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
+for(let o of data.objects){if(o.rig){rigCheck(o.rig);if(o.rig.binding)await loadBoundMesh(o.rig.binding.src)}if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
 for(let level of data.levels||[])await prepare(level)
 }
 $('model').onchange=async e=>{try{let f=e.target.files[0],data=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)}),src='data:model/gltf-binary;base64,'+data.split(',')[1];await model(src);if(!running)add({...item('Model','Decor',orbit.target.x,1,orbit.target.z,[2,2,2],undefined,f.name),model:src})}catch(err){alert('GLB import failed. '+err.message)}finally{e.target.value=''}}
@@ -1180,6 +1184,7 @@ return r
 }
 function rigCheck(r,full=true){
 if(!r||!Array.isArray(r.nodes)||!Array.isArray(r.beams)||!Array.isArray(r.faces)||r.nodes.length>350||r.beams.length>3200||r.faces.length>2400)throw Error('Use up to 350 nodes, 3,200 beams and 2,400 panels.')
+if(r.binding)workshop.bindingNodes(r)
 if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
 if(!String(r.ratios).split(',').every(n=>+n>0&&+n<=12))throw Error('Use positive gear ratios separated by commas.')
 for(let k of ['steer','torque','brake','psi','mu','drag','final'])if(!Number.isFinite(r[k])||r[k]<0||r[k]>50000)throw Error('Check '+k)
@@ -1227,7 +1232,8 @@ for(const [i,n] of r.nodes.entries())if(n.mount){
  const block=new T.Mesh(new T.BoxGeometry(n.mount==='Engine'?.48:.32,.32,.5),new T.MeshStandardMaterial({color:n.mount==='Engine'?0xf28642:0x64c7de,metalness:.32}))
  group.add(block);mountBlocks.push({i,block})
 }
-let trim=trimVehicle(r,group);let pos=r.nodes.map(n=>new V().copy(n)),tint=new T.Color(),delta=new V()
+const skin=r.binding?workshop.bindMesh(T,r,cache.get(r.binding.src),group):null
+let trim=r.binding?.replace?()=>{}:trimVehicle(r,group);let pos=r.nodes.map(n=>new V().copy(n)),tint=new T.Color(),delta=new V()
 group.userData.draw=(state,wire=false)=>{
 if(state)for(let i=0;i<pos.length;i++)pos[i].copy(state.nodes[i].p).sub(group.position)
 for(let [i,n] of r.nodes.entries()){
@@ -1254,7 +1260,7 @@ let a=geom.attributes
 r.faces.forEach((f,i)=>{let indices=[f.a,f.b,f.c];tint.set(f.color)
 if(state&&indices.some((id,j)=>state.broken.has(edgeId(id,indices[(j+1)%3]))))indices.fill(f.a)
 indices.forEach((id,j)=>{a.position.setXYZ(3*i+j,...pos[id].toArray());a.color.setXYZ(3*i+j,tint.r,tint.g,tint.b)})})
-a.position.needsUpdate=a.color.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingBox();geom.computeBoundingSphere();panels.visible=!wire
+a.position.needsUpdate=a.color.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingBox();geom.computeBoundingSphere();panels.visible=!wire&&!r.binding?.replace;skin?.(pos,state,wire)
 }
 group.userData.draw(null)
 return group
@@ -1817,6 +1823,10 @@ plan.beams.push(link(a,b,kind));return true
 function eraseEntity(){
 if(!chosen)return
 let {kind,i}=chosen;saveLab();plan[kind].splice(i,1)
+if(kind==='nodes'&&plan.binding?.ids){
+ plan.binding.ids=plan.binding.ids.filter(j=>j!==i).map(j=>j>i?j-1:j)
+ if(!plan.binding.ids.length)delete plan.binding
+}
 if(kind==='nodes')for(let list of ['beams','faces']){
 let ids=list==='beams'?['a','b']:['a','b','c']
 plan[list]=plan[list].filter(e=>!ids.some(k=>e[k]===i))
@@ -1988,7 +1998,7 @@ click('undoRig',()=>rewindLab(backups,ahead));click('redoRig',()=>rewindLab(ahea
 click('powerRig',()=>{chosen=null;renderFields();paintLab()})
 click('saveRig',()=>{let a=document.createElement('a');a.download=plan.name+'.rig.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(plan)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
 click('loadRig',()=>$('rigFile').click())
-$('rigFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());rigCheck(data,false);saveLab();plan=data;resetLab()}catch(err){labNotice(err.message)}e.target.value=''}
+$('rigFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());rigCheck(data,false);if(data.binding)await loadBoundMesh(data.binding.src);saveLab();plan=data;resetLab()}catch(err){labNotice(err.message)}e.target.value=''}
 let referenceMass=null
 function showMass(){
  $('massReport').textContent=workshop.scaleReadout(plan,$('unitMass').value,referenceMass)
@@ -1998,7 +2008,7 @@ click('tareRig',()=>{referenceMass=workshop.massOf(plan.nodes);showMass()})
 $('unitMass').onchange=showMass
 click('openLab',beginLab)
 workshop.connect({
- draft:()=>plan,
+ draft:()=>plan,load:loadBoundMesh,
  change:fn=>{const next=structuredClone(plan);fn(next);rigCheck(next,false);saveLab();plan=next;resetLab()},
  undo:()=>rewindLab(backups,ahead),redo:()=>rewindLab(ahead,backups),
  get presets(){return products.map((_,i)=>preset(i))},blank:blankRig,point,link
@@ -2224,7 +2234,7 @@ $('stats'+j).textContent=Math.round(a.nodes.reduce((v,n)=>v+n.m,0))+' kg · '+a.
 for(let [j,id] of ['alphaCar','betaCar'].entries()){
 $(id).onchange=statsCars
 $('fileRig'+j).onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());let data=d.nodes?d:d.objects?.find(o=>o.rig&&o.role==='Player')?.rig
-rigCheck(data);let i=choices.push(data)-1;$(id).add(new Option('Custom · '+data.name,i));$(id).value=i;statsCars()}catch(err){alert('Select a valid Frame Lab .rig.json or a Relay project containing a player rig.')}e.target.value=''}
+rigCheck(data);if(data.binding)await loadBoundMesh(data.binding.src);let i=choices.push(data)-1;$(id).add(new Option('Custom · '+data.name,i));$(id).value=i;statsCars()}catch(err){alert('Select a valid Frame Lab .rig.json or a Relay project containing a player rig.')}e.target.value=''}
 }
 click('range',rangePicker)
 click('rangeApply',()=>{

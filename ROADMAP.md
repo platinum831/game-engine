@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **85** ・ 🟡 Partial **15** ・ 🔵 Planned **122** ・ ⚪ Later **3**
+🟢 Available **86** ・ 🟡 Partial **15** ・ 🔵 Planned **121** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -86,7 +86,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Interchangeable parts | Vehicle construction | 🟢 Available |
 | Save vehicle configurations | Vehicle construction | 🟢 Available |
 | Automatic chassis symmetry | Vehicle construction | 🟢 Available |
-| Mesh-to-node binding editor | Vehicle construction | 🔵 Planned |
+| Mesh-to-node binding editor | Vehicle construction | 🟢 Available |
 | Automatic weight distribution analysis | Vehicle construction | 🟢 Available |
 | Frame Lab | Dedicated editors | 🟢 Available |
 | Vehicle Workshop | Dedicated editors | 🟢 Available |

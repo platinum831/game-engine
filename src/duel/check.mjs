@@ -1,3 +1,4 @@
+import * as workshop from '../workshop.mjs'
 import assert from 'node:assert/strict'
 import * as T from '../package/build/three.module.js'
 import fs from 'fs'

@@ -201,6 +201,41 @@ export function connect(api){
    })
    node('p','Saved packages travel with this rig. Wheel templates use the first hub as the reference.')
   }
+  if(tab==='Mesh binding'){
+   node('p','Import an embedded static GLB. Position it in chassis coordinates and bind each vertex to its nearest selected nodes.')
+   const b=r.binding
+   const file=field('bindFile','Model','','file')
+   file.accept='.glb'
+   const summary=node('p',b?'Bound · '+b.name:'No mesh attached')
+   const extent=field('bindSize','Longest side · m',b?.size??4.2)
+   const yaw=field('bindYaw','Yaw · degrees',b?.yaw??0)
+   const offset=['X','Y','Z'].map((k,i)=>field('bind'+k,k+' offset · m',b?.offset[i]??(i===1?.85:0)))
+   const ids=field('bindNodes','IDs · blank for frame',b?.ids?.join(',')||'','text')
+   const count=field('bindCount','Influences',b?.count??3,[1,2,3,4].map(k=>[k,k]))
+   const replace=field('hidePanels','Hide stock panels',b?.replace??true,'checkbox')
+   const bind=node('button','Bind mesh')
+   bind.id='applyBinding'
+   bind.onclick=async()=>{
+    try{
+     bind.disabled=true
+     const f=file.files[0]
+     let src=b?.src
+     if(f){
+      if(f.size>16000000)throw Error('Use a GLB smaller than 16 MB.')
+      const data=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(f)})
+      src='data:model/gltf-binary;base64,'+data.split(',')[1]
+     }
+     if(!src)throw Error('Select a GLB file first.')
+     await api.load(src)
+     if(api.draft()!==r||!bind.isConnected||!$('garage').open)return
+     const selected=ids.value.trim()?ids.value.split(',').map(v=>/^\d+$/.test(v.trim())?Number(v):-1):null
+     const binding={src,name:f?.name??b.name,ids:selected,size:number(extent,.01,100),yaw:number(yaw,-360,360),offset:offset.map(e=>number(e,-100,100)),count:+count.value,replace:replace.checked}
+     run(()=>api.change(q=>{q.binding=binding;bindingNodes(q)}))
+    }catch(err){note(err.message)}finally{bind.disabled=false}
+   }
+   if(b)action('unbind','Unbind',q=>delete q.binding)
+   node('p','Blank IDs excludes hubs and powertrain mounts. Enter comma-separated node IDs to restrict binding. One influence is rigid per vertex. Apply the draft to inspect the mesh in 3D.')
+  }
   // workshop tabs
  }
  function navigate(next){
@@ -208,7 +243,7 @@ export function connect(api){
   for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
   refresh()
  }
- for(const name of ['Overview','Chassis','Symmetry','Mounts','Driveline','Parts'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ for(const name of ['Overview','Chassis','Symmetry','Mounts','Driveline','Parts','Mesh binding'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
  $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
  $('backFrame').onclick=()=>$('garage').close()
  $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
@@ -312,4 +347,80 @@ export function installPackage(r,p){
   r.compound=p.compound
   for(const n of targets){n.r=p.radius;n.width=p.width}
  }else throw Error('Unknown package')
+}
+
+export function bindingNodes(r){
+ const b=r.binding
+ if(!b)return []
+ if(typeof b.src!=='string'||!b.src.startsWith('data:model/gltf-binary;base64,')||!Array.isArray(b.offset)||b.offset.length!==3||![...b.offset,b.size,b.yaw].every(Number.isFinite)||b.size<=0||b.size>100||!Number.isInteger(b.count)||b.count<1||b.count>4)throw Error('Invalid mesh binding')
+ const ids=b.ids??r.nodes.map((_,i)=>i).filter(i=>!r.nodes[i].hub&&!r.nodes[i].mount)
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||!r.nodes[i]))throw Error('Check binding node IDs')
+ return ids
+}
+export function weightsFor(p,r,ids,k){
+ const nearest=[]
+ for(const id of ids){
+  const n=r.nodes[id],d=(p.x-n.x)**2+(p.y-n.y)**2+(p.z-n.z)**2
+  if(nearest.length===k&&nearest.at(-1).d<=d)continue
+  let i=nearest.findIndex(q=>q.d>d)
+  nearest.splice(i<0?nearest.length:i,0,{id,d,w:1/(d+1e-8)})
+  if(nearest.length>k)nearest.pop()
+ }
+ const sum=nearest.reduce((a,b)=>a+b.w,0)
+ return nearest.map(t=>[t.id,t.w/sum])
+}
+export function bindMesh(T,r,wrapper,group){
+ const b=r.binding,ids=bindingNodes(r),pieces=[]
+ const transform=new T.Matrix4().makeRotationY(b.yaw*Math.PI/180)
+ transform.scale(new T.Vector3().setScalar(b.size))
+ transform.setPosition(...b.offset)
+ wrapper.updateMatrixWorld(true)
+ const p=new T.Vector3(),q=new T.Vector3()
+ wrapper.traverse(src=>{
+  if(!src.isMesh)return
+  const geo=src.geometry.clone()
+  const coords=geo.attributes.position
+  const base=new Float32Array(coords.count*3),weights=[]
+  for(let i=0;i<coords.count;i++){
+   p.fromBufferAttribute(coords,i).applyMatrix4(src.matrixWorld).applyMatrix4(transform)
+   p.toArray(base,i*3)
+   weights.push(weightsFor(p,r,ids,b.count))
+  }
+  const attr=new T.BufferAttribute(base.slice(),3)
+  geo.setAttribute('position',attr);geo.computeVertexNormals()
+  const m=new T.Mesh(geo,src.material)
+  m.frustumCulled=false;m.userData.skinBound=true;group.add(m)
+  pieces.push({m,base,weights,attr,geo})
+ })
+ const deltas=r.nodes.map(()=>new T.Vector3())
+ return (pos,state,wire)=>{
+  if(state&&!wire)for(const id of ids){
+   q.copy(r.nodes[id]).applyQuaternion(state.rotation)
+   deltas[id].copy(pos[id]).sub(q)
+  }
+  for(const {m,base,weights,attr,geo} of pieces){
+   m.visible=!wire
+   if(wire)continue
+   for(let i=0;i<attr.count;i++){
+    p.fromArray(base,i*3)
+    if(state){
+     p.applyQuaternion(state.rotation)
+     for(const [id,w] of weights[i])p.addScaledVector(deltas[id],w)
+    }
+    attr.setXYZ(i,p.x,p.y,p.z)
+   }
+   attr.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
+  }
+ }
+}
+export function checkMesh(wrapper){
+ let count=0
+ wrapper.traverse(m=>{
+  if(m.isMesh){
+   if(m.isSkinnedMesh||m.isInstancedMesh||m.geometry.morphAttributes.position?.length)throw Error('Choose static GLB geometry without skin or morphs.')
+   count+=m.geometry.attributes.position.count
+  }
+ })
+ if(!count||count>60000)throw Error('Choose a GLB with 1–60,000 static vertices.')
+ return count
 }
