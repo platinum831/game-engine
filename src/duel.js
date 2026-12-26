@@ -1186,6 +1186,7 @@ for(let [i,p] of r.nodes.entries()){
 if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.01||p.r>2)throw Error('Check node '+i)
 }
 for(let [i,e] of r.beams.entries()){
+if(e.layers!=null&&(!Number.isFinite(e.layers)||e.layers<0||e.layers>6))throw Error('Invalid layers')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1356,9 +1357,9 @@ for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
 diff.divideScalar(length)
-let spring=e.type==='Spring',bump=spring&&(length<b.initial*.62||length>b.initial*1.29),k=e.k*(bump?4:1)
+let spring=e.type==='Spring',bump=spring&&(length<b.initial*.62||length>b.initial*1.29),k=sectionRate(b)*(bump?4:1)
 let target=bump?(b.initial*(length<b.initial?.62:1.29)*.75+b.rest*.25):b.rest
-let alpha=1/(k*h*h),gamma=e.c*(spring&&length>b.previous?1.32:1)/(k*h)
+let alpha=1/(k*h*h),gamma=e.c*Math.sqrt(1+(e.layers||0))*(spring&&length>b.previous?1.32:1)/(k*h)
 let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y)+diff.z*(v.p.z-v.old.z-a.p.z+a.old.z)
 let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
 b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
@@ -1376,6 +1377,7 @@ function cycleDamage(b,strain){
  }
  if(Math.abs(ratio)>.5&&Math.abs(ratio)>Math.abs(b.cycle||0))b.cycle=ratio
 }
+function sectionRate(b){return b.e.k*(1+(b.e.layers||0))}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1500,6 +1502,7 @@ button(p,'Mirror across X',()=>{if(Math.abs(obj.x)<.001)return labNotice('This n
 let dist=new V().copy(plan.nodes[obj.a]).distanceTo(plan.nodes[obj.b]);elem('p',p,'Span '+dist.toFixed(3)+' m • Rest '+(dist*obj.pre).toFixed(3)+' m')
 list(['type','Preset • resets rates',Object.keys(types)],num('k','Stiffness · N/m',10,20000000),num('c','Damping · N·s/m',0,60000),num('yieldAt','Yield strain · 0.05 = 5%',.001,1.9),num('limit','Break strain',.002,2),num('pre','Rest length multiplier',.2,1.8))
 obj.life??=80;list(num('life','Fatigue cycles at yield · 0 off',0,100000))
+obj.layers??=0;list(num('layers','Extra section layers',0,6))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }
