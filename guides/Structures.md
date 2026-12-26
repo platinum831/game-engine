@@ -53,3 +53,6 @@ During Play press B. Select a beam to lock the two-second force and stress trace
 
 ## Damage map
 Press B and toggle Damage map. Cyan means undamaged. The color moves through yellow to red as permanent set, buckling or fatigue accumulates. Failed paths are drawn in red for diagnosis, including the gap between disconnected endpoints. This overlay does not restore failed links.
+
+## Crash replay
+During Play click Replay. It pauses live physics and shows a wireframe recording for the fleet. Drag the timeline, step single frames, play at quarter speed or switch projection. Return restores the previous pause state. The in-memory buffer retains up to six seconds at 120 Hz, reduced for large fleets. Reset clears it. This records simulation states, not video.

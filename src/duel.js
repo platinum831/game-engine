@@ -231,7 +231,7 @@ $('model').onchange=async e=>{try{let f=e.target.files[0],data=await new Promise
 $('file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());await prepare(data);if(running)return;checkpoint();g=data;idx=0;home();build();world()}catch(err){alert(err.message)}finally{e.target.value=''}}
 window.onkeydown=e=>{
 if($('arenaDlg').open||lab.open||e.target.matches('input,select,textarea')||$('dialog').open||setup.open)return
-if(running){inputExtra(e);if(!e.repeat){fleetKey(e.code);toggleDamage(e.code)};keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR')reset();if(e.code==='Escape'&&!standalone)stop();return}
+if(running&&$('tapeDialog').open)return;if(running){inputExtra(e);if(!e.repeat){fleetKey(e.code);toggleDamage(e.code)};keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR')reset();if(e.code==='Escape'&&!standalone)stop();return}
 let action=e.ctrlKey?{KeyS:'save',KeyZ:'undo',KeyY:'redo',KeyD:duplicate}[e.code]:{KeyW:'translate',KeyE:'rotate',KeyR:'scale',KeyF:'focus',Delete:del}[e.code]
 if(action){e.preventDefault();typeof action==='string'?$(action).click():action()}}
 window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>keys={}
@@ -1563,6 +1563,19 @@ function damageFraction(b){
  const set=b.e.stroke?0:Math.abs(b.rest/b.initial-1)/Math.max(.01,b.e.limit)
  return clamp(Math.max(set,b.buckle||0,b.fatigue||0),0,.96)
 }
+let tape=[],tapeLimit=720
+function resetTape(){tape=[];tapeLimit=720}
+function recordTape(){
+ const cars=fleet.map(s=>{
+  const p=new Float32Array(s.nodes.length*3)
+  s.nodes.forEach((n,i)=>n.p.toArray(p,i*3))
+  const failed=Uint8Array.from(s.beams,b=>b.broken?1:0)
+  return {p,failed,center:s.mesh.position.clone(),q:s.rotation.clone()}
+ })
+ if(!tape.length)tapeLimit=Math.min(720,Math.max(2,Math.floor(24000000/Math.max(1,cars.reduce((sum,c)=>sum+c.p.byteLength+c.failed.byteLength+128,0)))))
+ tape.push({time:elapsed,cars})
+ if(tape.length>tapeLimit)tape.shift()
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1601,6 +1614,48 @@ rig.probe=-1
 for(let [i,{e}] of rig.beams.entries())menu.add(new Option('#'+i+'  '+e.type+'  '+e.a+' — '+e.b,i))
 }
 click('heatMap',()=>{if(rig)rig.heatMap=!rig.heatMap})
+let tapeTimer,tapePaused
+click('openTape',()=>{
+ if(!tape.length)return
+ tapePaused=pausedRig;pausedRig=true
+ $('tapeFrame').max=tape.length-1;$('tapeFrame').value=tape.length-1
+ $('tapeDialog').showModal();drawTape()
+})
+function stopTape(){clearInterval(tapeTimer);tapeTimer=null;$('tapeGo').textContent='Play ¼×'}
+$('tapeDialog').onclose=()=>{stopTape();pausedRig=tapePaused}
+click('closeTape',()=>$('tapeDialog').close())
+function tapeStep(delta){
+ $('tapeFrame').value=clamp(+$('tapeFrame').value+delta,0,tape.length-1)
+ drawTape()
+}
+click('tapeBack',()=>{stopTape();tapeStep(-1)})
+click('tapeForward',()=>{stopTape();tapeStep(1)})
+$('tapeFrame').oninput=()=>{stopTape();drawTape()}
+$('tapeAxis').onchange=drawTape
+click('tapeGo',()=>{
+ if(tapeTimer)return stopTape()
+ if(+$('tapeFrame').value>=tape.length-1)$('tapeFrame').value=0
+ $('tapeGo').textContent='Pause'
+ tapeTimer=setInterval(()=>{tapeStep(1);if(+$('tapeFrame').value>=tape.length-1)stopTape()},1000/30)
+})
+function drawTape(){
+ const frame=tape[+$('tapeFrame').value],ctx=$('tapeView').getContext('2d')
+ const [x,y]=[[2,1],[0,2],[0,1]][$('tapeAxis').selectedIndex]
+ const drawings=frame.cars.map((data,i)=>({data,rig:fleet[i],color:['#73efd0','#ffac64','#88b9ff'][i%3]}))
+ $('tapeTime').textContent=frame.time.toFixed(3)+' s · '+(+$('tapeFrame').value+1)+' / '+tape.length+' frames · 120 Hz'
+ let X=[],Y=[]
+ for(const {data} of drawings)for(let i=0;i<data.p.length;i+=3){X.push(data.p[i+x]);Y.push(data.p[i+y])}
+ const l=Math.min(...X),r=Math.max(...X),d=Math.min(...Y),u=Math.max(...Y)
+ const scale=Math.min(840/Math.max(4,r-l),340/Math.max(2,u-d))
+ ctx.clearRect(0,0,900,390);ctx.lineWidth=1.5
+ for(const {data,rig,color} of drawings){
+  const point=i=>[450+scale*(data.p[i*3+x]-(l+r)/2),195-scale*((d+u)/2-data.p[i*3+y])*-1]
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath()
+  rig.beams.forEach((b,i)=>{if(!data.failed[i]){ctx.moveTo(...point(b.e.a));ctx.lineTo(...point(b.e.b))}})
+  ctx.stroke()
+  rig.nodes.forEach((n,i)=>ctx.fillRect(...point(i),3,3))
+ }
+}
 function drawLoads(car){
  $('heatMap').classList.toggle('active',!!car.heatMap)
  $('heatKey').hidden=!car.heatMap
@@ -2036,6 +2091,7 @@ o.p[1]+=Math.max(0,groundSample(o.p[0],o.p[2]));add(o);$('focus').click()
 $('rigPick').replaceChildren(new Option('Load preset…',''),...products.map((v,i)=>new Option(v[0],i)))
 $('rigPick').onchange=e=>{if(e.target.value==='')return;saveLab();plan=preset(+e.target.value);e.target.value='';projection=$('viewLab').value='Orbit';resetLab()}
 function setupFleet(){
+resetTape()
 fleet=[];driverIndex=0;firstTouch=-1;matchCam=!!g.match;autoFreeze=g.pauseAfter===true;freezeAt=0
 for(let [i,o] of g.objects.entries())if(o.rig){
 makeSim(o,meshes[i]);let s=rig
@@ -2225,7 +2281,7 @@ rigBasis(s);s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
 if(!Number.isFinite(s.mesh.position.x)){reset();fault='Unstable frame. Check the beam settings.';return}
 }
 for(const car of fleet)traceLoad(car)
-heading=own.yaw
+recordTape();heading=own.yaw
 if(freezeAt&&elapsed>=freezeAt){freezeAt=0;pausedRig=true}
 }
 
