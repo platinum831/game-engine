@@ -158,6 +158,27 @@ export function connect(api){
    node('p','Choose four structural nodes around the component. The colored block represents a single mass. A disconnected component interrupts drive torque.')
    action('fitPart',part?'Update mounts':'Install mass',q=>fitMount(q,api,kind,target.value,number(mass,1,1500),coords.map(n=>number(n,-50,50)),number(rate,1000,20000000),number(failure,.07,2)))
   }
+  if(tab==='Driveline'){
+   const final=field('driveFinal','Final drive',r.final)
+   const ratios=field('driveRatios','Forward gears',r.ratios,'text')
+   const auto=field('driveAuto','Automatic',r.auto,'checkbox')
+   node('p','Set relative torque weights per hub. Zero disconnects a wheel. Remaining weights normalize to 100%.')
+   const hubs=r.nodes.map((n,i)=>({n,i})).filter(({n})=>n.hub)
+   const weights=hubs.map(({n,i})=>field('drive'+i,'Hub '+i+' · Z '+n.z.toFixed(2),n.drive?(n.split??1):0))
+   const result=node('p','')
+   function split(){
+    const total=weights.reduce((s,e)=>s+Math.max(0,+e.value),0)
+    result.textContent=total?weights.map((e,i)=>'#'+hubs[i].i+' '+(100*+e.value/total).toFixed(1)+'%').join(' · '):'No drive'
+   }
+   weights.forEach(w=>w.oninput=split);split()
+   action('applyDrive','Apply driveline',q=>{
+    q.final=number(final,.1,10);q.auto=auto.checked;q.ratios=ratios.value.trim()
+    weights.forEach((e,j)=>{
+     const n=q.nodes[hubs[j].i],v=number(e,0,10000)
+     n.drive=v>0;n.split=v||1
+    })
+   })
+  }
   // workshop tabs
  }
  function navigate(next){
@@ -165,7 +186,7 @@ export function connect(api){
   for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
   refresh()
  }
- for(const name of ['Overview','Chassis','Symmetry','Mounts'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ for(const name of ['Overview','Chassis','Symmetry','Mounts','Driveline'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
  $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
  $('backFrame').onclick=()=>$('garage').close()
  $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
@@ -244,3 +265,5 @@ export function fitMount(r,api,kind,anchors,mass,coords,k,limit){
  r.beams=r.beams.filter(e=>e.mount!==kind)
  for(const a of ids)r.beams.push({...api.link(a,index,'Frame'),mount:kind,k,limit,yieldAt:Math.min(.05,limit*.5),c:Math.min(12000,Math.sqrt(k*mass)*.4)})
 }
+
+

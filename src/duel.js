@@ -1184,6 +1184,7 @@ if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
 if(!String(r.ratios).split(',').every(n=>+n>0&&+n<=12))throw Error('Use positive gear ratios separated by commas.')
 for(let k of ['steer','torque','brake','psi','mu','drag','final'])if(!Number.isFinite(r[k])||r[k]<0||r[k]>50000)throw Error('Check '+k)
 for(let [i,p] of r.nodes.entries()){
+if(p.split!=null&&(!Number.isFinite(p.split)||p.split<=0||p.split>10000))throw Error('Invalid hub torque weight')
 if(p.friction!=null&&(!Number.isFinite(p.friction)||p.friction<0||p.friction>2))throw Error('Invalid contact friction')
 if(![p.x,p.y,p.z,p.m,p.r,p.width,p.brake].every(Number.isFinite)||p.m<.5||p.r<.01||p.r>2)throw Error('Check node '+i)
 }
@@ -1309,7 +1310,9 @@ s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
 s.steer+=(input*r.steer*rad/(1+.043*s.speed)-s.steer)*(1-Math.exp(-dt*8))
-let driven=s.hubs.filter(u=>u.active&&u.n.drive),rpm=driven.reduce((t,u)=>t+Math.abs(u.omega),0)/Math.max(1,driven.length)*9.55
+const driven=s.hubs.filter(u=>u.active&&u.n.drive)
+const sum=driven.reduce((v,u)=>v+(u.n.split??1),0)||1
+const rpm=driven.reduce((t,u)=>t+Math.abs(u.omega)*(u.n.split??1),0)/sum*9.55
 if(r.auto&&elapsed>s.shift&&s.gas>=0){
 let old=s.gear
 if(s.rpm>5600)s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<2400)s.gear=Math.max(0,s.gear-1)
@@ -1318,7 +1321,7 @@ let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
 s.rpm+= (Math.max(900+Math.abs(s.gas)*700,rpm*ratio)-s.rpm)*dt*17
 let torque=r.torque*clamp(1-.35*((s.rpm-3800)/3400)**2,.2,1)
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
-s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/Math.max(1,driven.length)*(elapsed<s.shift?.28:1)
+s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/sum*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
 u.steer=n.turn&&u.active?Math.atan(Math.tan(s.steer)/(1+n.x*Math.tan(s.steer)/s.base)):0
 u.steer+=Math.sign(n.x)*(+n.toe||0)*rad;u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
@@ -1380,7 +1383,7 @@ if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
-u.omega+=(powered?s.perWheel:0)*tc*h/I
+u.omega+=(powered?s.perWheel*(n.split??1):0)*tc*h/I
 if(r.abs&&!s.lock&&Math.abs(u.slip)>.2&&u.slip*u.v.dot(u.axis)<0&&s.speed>3)brake*=.14
 u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&&!s.gas?24:1))*h/I)
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)

@@ -24,3 +24,6 @@ In Mounts enter four chassis node IDs, local XYZ, mass, axial stiffness and fail
 
 ## Transmission mounts
 Choose Transmission in Mounts. Install the gearbox on a second set of chassis anchors. Its mass, location, stiffness and failure strain are independent of the engine. A cyan block marks the transmission. Both powertrain masses affect the scales.
+
+## Driveline
+Set forward ratios as a comma-separated list, final drive, shift mode and relative hub torque. A 3, 3, 7, 7 split gives 30% to the first pair and 70% to the other. Zero disables that hub. After a crash the solver normalizes across connected driven wheels. This is torque routing, without flexible driveshaft simulation.
