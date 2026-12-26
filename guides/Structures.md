@@ -29,3 +29,6 @@ Set Twist rigidity on a shaft with a connected non-collinear arm at each end. Re
 
 ## Swept collisions · partial
 Fast Frame Lab nodes sweep against radius-expanded box slabs in box space and against moving nodes using relative time of impact. The box sweep is conservative near corners. Panel, tube and terrain contacts still use discrete substeps. Use box barriers for thin high-speed targets.
+
+## Barrier
+Choose Barrier in Collision range. Expand Test equipment settings to set wall width, height and angle. Target offset moves the wall across the lane. Use launch speed A. Pause after impact detects a non-terrain collider hit above 3 m/s.

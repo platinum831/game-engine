@@ -1317,6 +1317,7 @@ u.steer+=Math.sign(n.x)*(+n.toe||0)*rad;u.axis=s.forward.clone().applyAxisAngle(
 const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=new V(),vtmp=new V(),diff=new V()
 function contact(u,normal,depth,h,ground){
 let r=u.own,d=r.def,n=u.n,normalSpeed=u.v.dot(normal),closing=-normalSpeed
+if(!ground&&closing>3&&firstTouch<0&&autoFreeze){firstTouch=elapsed;freezeAt=elapsed+.28}
 if(closing>3&&u.active)r.impact=Math.max(r.impact,closing)
 if(n.hub&&normal.dot(r.up)>.38){
 let radius=wheelPatch(u,normal,depth,h,ground,normalSpeed)
@@ -1495,6 +1496,7 @@ function sweepPair(a,b,r){
  const t=c/(-k+Math.sqrt(disc))
  return t<=1?t:null
 }
+
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1862,7 +1864,7 @@ let base=Math.min(...def.nodes.map(n=>n.y-n.r))
 let o=item('Rig',role,x,.04-base,z,[1,1,1],'#ed7b36',def.name)
 o.rig=structuredClone(def);o.r[1]=yaw;o.launch=speed;o.behavior='Coast';return o
 }
-function arena(a,b,layout='Head-on',v1=60,v2=60,offset=0){
+function arena(a,b,layout='Head-on',v1=60,v2=60,offset=0,settings={}){
 let side=layout==='Side impact',rear=layout==='Rear-end',park=layout==='Parked target'
 g=project();g.title='Collision Range';g.sky='#b0c9dc';g.level='Test strip';g.match=true
 g.objects=[vehicleObject(a,'Player',0,side||park?22:12,0,v1),vehicleObject(b,'Decor',side?-12:offset,side?0:park?0:-12,side?-90:rear||park?0:180,park?0:v2)]
@@ -1876,6 +1878,12 @@ for(let j=-6;j<=6;j++){
 box('Distance marker',[sign*3.6,.007,j*5],[1.12,.01,.19],j?'#c7d1dc':'#ffb24a')
 box('Barrier',[sign*17,.5,j*6],[.58,1,5.95],j%2?'#ec6a43':'#dadcd5','Solid')
 }}
+if(layout==='Barrier'){
+ g.objects.splice(1,1)
+ const width=clamp(+settings.width||4,.2,20),height=clamp(+settings.height||1.4,.1,5)
+ box('Impact wall',[offset,height/2,0],[width,height,.4],'#ef7235','Solid')
+ g.objects.at(-1).r[1]=clamp(+settings.yaw||0,-80,80)
+}
 box('Target',[0,.005,0],[5.8,.009,.1],'#ffbe65')
 idx=0;world();build();orbit.target.set(0,.6,0);camera.position.set(24,15,7);orbit.update()
 }
@@ -1900,7 +1908,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7))
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{

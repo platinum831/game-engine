@@ -64,6 +64,11 @@ assert.equal(sectionRate({e:{k:500}}),500)
  assert.equal(sweepBox(l,r,new V(0,4,0),q,new V(.005,1,1),.01),undefined)
  const t=sweepPair({old:l,p:r},{old:r,p:l},.02);assert.ok(Math.abs(t-.4375)<1e-6)
 }
+{
+ arena(preset(0),preset(1),'Barrier',50,0,.25,{width:3,height:1,yaw:25})
+ const wall=g.objects.find(o=>o.name==='Impact wall')
+ assert.equal(wall.r[1],25);assert.deepEqual(wall.s,[3,1,.4]);assert.equal(wall.p[0],.25)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
