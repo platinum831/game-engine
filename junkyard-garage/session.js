@@ -1,3 +1,4 @@
+import {controls} from '../junkyard-garage/controls.mjs'
 function garageSession(){
  const info=window.garageStart,host=window.chrome.webview
  const mesh=id=>meshes[g.objects.findIndex(o=>o.name===id)]
@@ -16,8 +17,8 @@ function garageSession(){
   const installed=holder===info.truck
   part.position.set(installed?2.7:-2.8,installed?1.49:1.2,installed?.63:0)
   const dest=target()
-  const action=holder===info.pack?'E   '+(dest===info.bench?'Return to bench':'Install on truck'):holder===dest?'E   Take alternator':'Approach the yellow alternator'
-  panel.textContent=promptText()+'\n'+'JG 02    /    BAY 01\nAlternator   ·   '+(installed?'Installed':holder===info.pack?'In inventory':'On bench')+'\n'+(dest?action:'Walk to the bench or truck')+'\nF5   Save     ·     '+status
+  const action=holder===info.pack?input.label('Alternator')+'   '+(dest===info.bench?'Return to bench':'Install on truck'):holder===dest?input.label('Alternator')+'   Take alternator':'Approach the yellow alternator'
+  panel.textContent=promptText()+'\n'+'JG 02    /    BAY 01\nAlternator   ·   '+(installed?'Installed':holder===info.pack?'In inventory':'On bench')+'\n'+(dest?action:'Walk to the bench or truck')+'\nF2   Controls    '+input.label('Save')+'   Save     ·     '+status
  }
  function snapshot(){
   const {x,y,z}=player.position
@@ -38,14 +39,18 @@ function garageSession(){
  let opened=false,lift=0
  const near=(x,z)=>Math.hypot(player.position.x-x,player.position.z-z)<2
  const blocked=()=>Math.abs(player.position.x)<3.6&&Math.abs(player.position.z-9.78)<.85
- const promptText=()=>[near(3.6,10)?'O   '+(opened?'Close':'Open')+' door':'',near(4.5,9.71)?'L   Lights':''].filter(Boolean).join('     ')||'Door switch   ·   Amber panel by exit'
- window.addEventListener('keydown',e=>{
-  if(e.repeat)return
-  if(e.code==='KeyO'&&near(3.6,10)&&(!opened||!blocked()))opened=!opened
-  if(e.code==='KeyL'&&near(4.5,9.71))light.visible=!light.visible
+ const promptText=()=>[near(3.6,10)?input.label('Door')+'   '+(opened?'Close':'Open')+' door':'',near(4.5,9.71)?input.label('Lights')+'   Lights':''].filter(Boolean).join('     ')||'Door switch   ·   Amber panel by exit'
+ const input=controls((code,down)=>{
+  keys[code]=down
+  if(!down)return
+  if(code==='F5')send('save')
+  if(code==='KeyE'&&target())send('transfer')
+  if(code==='KeyO'&&near(3.6,10)&&(!opened||!blocked()))opened=!opened
+  if(code==='KeyL'&&near(4.5,9.71))light.visible=!light.visible
   display()
- })
+ },(x,y)=>{yaw-=x;pitch=T.MathUtils.clamp(pitch+y,-1.3,1.3)})
  window.bayFrame=dt=>{
+  input.poll(dt)
   player.visible=false
   if(!opened&&lift>0&&blocked())opened=true
   lift=T.MathUtils.clamp(lift+(opened?3:-3)*dt,0,4.5)
@@ -56,16 +61,12 @@ function garageSession(){
    if(i===gate)boxes[i].setFromObject(m)
   }
  }
- if(info.mode==='test')window.bayTest={player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
+ if(info.mode==='test')window.bayTest={input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
  display()
  host.addEventListener('message',event=>{
   if(!event.data.saved)return
   pending=false;holder=event.data.holder;status='Saved '+new Date().toLocaleTimeString();display()
   if(info.mode==='create'&&holder===info.pack&&!part.visible)host.postMessage({action:'verified'})
- })
- window.addEventListener('keydown',e=>{
-  if(e.code==='F5'){e.preventDefault();send('save')}
-  if(e.code==='KeyE'&&!e.repeat&&target())send('transfer')
  })
  if(info.mode==='create'){
   if(holder!==info.bench||!part.visible)return

@@ -50,6 +50,7 @@ const hook='start();if(running){step(1/120);'
 if(!source.includes(hook))throw Error('Review the Relay standalone entry point')
 source=source.replace(hook,'start();if(running){garageSession();step(1/120);')
 source=source.replace('updateVisuals(dt*(slow?.25:1))','updateVisuals(dt*(slow?.25:1));window.bayFrame?.(dt)')
+source=source.replace('pad=padState()','pad={turn:0,power:0}')
 const js=execFileSync(process.env.ESBUILD_BINARY_PATH||'esbuild',['--bundle','--minify','--alias:three=./package/build/three.module.js'],{input:source+'\n'+read('../junkyard-garage/session.js'),encoding:'utf8',maxBuffer:8000000})
 const licenses=['package','lua/package','cannon/package'].map(p=>read(p+'/LICENSE')).join('\n').replaceAll('*/','* /')
 const html=read('duel.html').replace('type=application/json>null','type=application/json>'+JSON.stringify(data)).replace('/*CODE*/',()=> '/* '+licenses+' */'+js.replaceAll('</script','<\\/script'))
