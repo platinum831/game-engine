@@ -74,6 +74,11 @@ arena(preset(0),preset(1),'Drop test',60,0,0,{heightM:6,roll:90})
  const car=g.objects[0];assert.equal(car.launch,0)
  assert.ok(Math.abs(car.p[1]+Math.min(...car.rig.nodes.map(n=>n.x-n.r))-6)<1e-6)
 }
+{
+arena(preset(0),preset(1),'Rollover',60,0,0,{rise:2})
+ const ramp=g.objects.find(o=>o.name==='Rollover ramp')
+ assert.ok(ramp.p[0]>0&&Math.abs(Math.tan(ramp.r[0]*rad)*6-2)<1e-6)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

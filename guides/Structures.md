@@ -35,3 +35,6 @@ Choose Barrier in Collision range. Expand Test equipment settings to set wall wi
 
 ## Drop test
 Set release height from the lowest point of the rotated vehicle and roll angle in degrees. Play releases A from rest above a level pad. Try 90° for a side drop or 180° for a roof drop.
+
+## Rollover
+A one-sided six-meter ramp lifts the right side of the vehicle. Tune launch speed, lateral offset and rise. Whether it rolls depends on the track, center of mass and impact speed.
