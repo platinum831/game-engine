@@ -85,10 +85,24 @@ const {pathToFileURL}=require('node:url')
  await page.mouse.down()
  await page.mouse.move(190,220)
  await page.mouse.up()
- console.log(b,await gauge.boundingBox(),await page.evaluate(()=>localStorage.getItem('jg.hud.1')))
  await page.reload()
  await page.waitForFunction(()=>window.bayTest)
  if(Math.abs((await gauge.boundingBox()).x-184)>2)throw Error('layout persistence')
+ await page.evaluate(()=>{
+ const {audio,camera}=bayTest
+ audio.play('truck',camera.position);audio.update(camera)
+ audio.play('tool',camera.position);audio.play('shutter',camera.position)
+ })
+ await page.mouse.click(20,20)
+ await page.waitForFunction(()=>{
+  const {audio}=bayTest
+  const data=new Float32Array(audio.analyser.fftSize)
+  audio.analyser.getFloatTimeDomainData(data)
+  return data.some(x=>Math.abs(x)>.0001)&&audio.room.gain.value>.1
+ },{},{timeout:3000})
+ await page.evaluate(()=>{
+  if(bayTest.audio.analyser.context.state!=='running')throw Error('audio')
+ })
  console.log('Bay gate, proximity, switches, crossing and wall collision passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

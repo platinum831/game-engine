@@ -1,3 +1,4 @@
+import {garageSound} from '../junkyard-garage/sound.mjs'
 import {hud as makeHUD} from '../junkyard-garage/hud.mjs'
 import {wrench} from '../junkyard-garage/wrench.mjs'
 import {mechanic} from '../junkyard-garage/mechanic.mjs'
@@ -40,6 +41,7 @@ function garageSession(){
  const dot=document.createElement('div')
  dot.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 3px black;pointer-events:none'
  document.body.append(dot)
+ const audio=garageSound()
  const avatar=mechanic(T,scene)
  const light=new T.PointLight(0xffefd0,100,18)
  light.position.set(0,4.8,2);scene.add(light)
@@ -53,14 +55,15 @@ function garageSession(){
  const input=controls((code,down)=>{
   keys[code]=down
   if(!down)return
+  audio.start()
   if(code==='F3')layout.toggle()
   if(code==='F4')layout.reset()
-  if(code==='KeyG')spanner.interact()
+  if(code==='KeyG'&&spanner.action){spanner.interact();audio.play('tool',spanner.tool.position)}
   if(code==='KeyV')g.cam=g.cam==='First person'?'Third person':'First person'
   if(code==='F5')send('save')
   if(code==='KeyE'&&target())send('transfer')
-  if(code==='KeyO'&&near(3.6,10)&&(!opened||!blocked()))opened=!opened
-  if(code==='KeyL'&&near(4.5,9.71))light.visible=!light.visible
+  if(code==='KeyO'&&near(3.6,10)&&(!opened||!blocked())){opened=!opened;audio.play('shutter',meshes[gate].position)}
+  if(code==='KeyL'&&near(4.5,9.71)){light.visible=!light.visible;audio.play('switch',new V(4.5,1.4,9.71))}
   display()
  },(x,y)=>{yaw-=x;pitch=T.MathUtils.clamp(pitch+y,-1.3,1.3)})
  function followCamera(){
@@ -81,6 +84,7 @@ function garageSession(){
   followCamera()
   $('hud').textContent=input.label('Forward')+' move   ·   Drag to look   ·   '+input.label('Camera')+' camera   ·   F3 HUD'
   player.visible=false
+  audio.update(camera)
   spanner.update(camera,player)
   avatar.pose(player.position,yaw,dt,g.cam==='Third person'&&camera.position.distanceTo(player.position)>.8)
   if(!opened&&lift>0&&blocked())opened=true
@@ -92,10 +96,14 @@ function garageSession(){
    if(i===gate)boxes[i].setFromObject(m)
   }
  }
- if(info.mode==='test')window.bayTest={layout,spanner,aim:(a,b)=>{yaw=a;pitch=b},avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
+ if(info.mode==='test')window.bayTest={audio,layout,spanner,aim:(a,b)=>{yaw=a;pitch=b},avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
  display()
  host.addEventListener('message',event=>{
   if(!event.data.saved)return
+  if(holder!==event.data.holder){
+   const vehicle=holder===info.truck||event.data.holder===info.truck
+   audio.play(vehicle?'truck':'tool',vehicle?truck.position:bench.position)
+  }
   pending=false;holder=event.data.holder;status='Saved '+new Date().toLocaleTimeString();display()
   if(info.mode==='create'&&holder===info.pack&&!part.visible)host.postMessage({action:'verified'})
  })

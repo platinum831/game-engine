@@ -2,7 +2,7 @@
 
 [Game phases](ROADMAP.md) · [Relay engine phases](../ROADMAP.md)
 
-JG 01 is a small persistence test game. The original Unity project remains a reference. This folder owns the game state and integration code.
+JG 02 brings the persistent test game into Bay 01. The original Unity project remains a reference. This folder owns the game state and integration code.
 
 ## Portable logic
 
@@ -21,15 +21,23 @@ No Unity save migration or licensed vehicle assets are included.
 
 ## Play the Windows test
 
-Extract the entire ZIP and run JunkyardGarage.exe on Windows x64 with WebView2 Runtime. Walk with WASD or arrow keys. Drag to turn and press Space to jump. Walk up to the yellow alternator on the bench and press E to collect it. At the red truck press E to install it. E can also remove it or return it to the bench. Press F5 to save before quitting. Movement autosaves every 1.5 seconds.
+Extract the entire ZIP and run JunkyardGarage.exe on Windows x64 with WebView2 Runtime. Walk with WASD. Drag to turn and press Space to jump. Walk up to the yellow alternator on the bench and press E to collect it. At the red truck press E to install it. E can also remove it or return it to the bench. Press F5 to save before quitting. Movement autosaves every 1.5 seconds.
 
 The player pose and unique part location are stored in %LOCALAPPDATA%\JunkyardGarage-Relay\JG01\session.json. If that file is damaged, the previous valid session.json.bak is used. The game refuses newer formats and leaves unreadable saves in place.
 
 ## Build and verify
 
-Use Windows x64, .NET Framework 4.8, Node.js 20+, esbuild 0.25.5 and WebView2 Runtime. Run the parent project's windows/build.ps1 once to populate windows/Kit, then run ./build.ps1 -Verify from this folder. The script compiles portable checks, builds the Relay game in out and verifies two launches on an isolated temporary profile. The second launch must restore the position, inventory ownership and hidden pickup, with the original bench and truck present.
+Use Windows x64, .NET Framework 4.8, Node.js 24, esbuild 0.25.5 and WebView2 Runtime. Run the parent project's windows/build.ps1 once to populate windows/Kit, then run ./build.ps1 -Verify from this folder. The script compiles portable checks, builds the Relay game in out and verifies two launches on an isolated temporary profile. The second launch must restore the position, inventory ownership and hidden pickup, with the original bench and truck present.
 
-The test uses simple generated placeholder shapes. Later JG phases cover importing the garage, driving, repairs and progression.
+Run `node bay.test.cjs` after building with Playwright and Edge installed for gameplay and input checks.
+
+## Bay 01 walkthrough
+
+Walk to the left end of the workbench. Aim the center dot at the orange wrench and press G. Move away and press G again to set it down. Turn toward the shutter and approach the amber button. O operates the door from either side. L by the green switch toggles the shop light. Listen for the shutter, switches, tool and truck installation effects.
+
+V switches between first person and the articulated third-person mechanic. F2 opens bindings. Select a slot, then press a key, mouse button or controller input. The right stick turns the view. F3 opens the layout editor. Drag the prompts or speed panel, press F4 to reset positions, then F3 to finish.
+
+The truck is a parked placeholder. The gauge reads P and zero until driving is connected. Door position, lights and wrench placement reset at startup. The garage uses primitive visuals and 13 structural collision boxes. Small decorative fittings do not block movement. The conversion report lists unsupported source components. Custom art is optional.
 
 ### Bay 01 asset conversion
 

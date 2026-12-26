@@ -5,6 +5,11 @@ try {
     ./check.ps1
     New-Item -ItemType Directory -Path out -Force | Out-Null
     Copy-Item ..\windows\Kit\*.dll,..\windows\Kit\*.txt -Destination out
+    Copy-Item README.md -Destination out
+    node convert.test.mjs
+    if($LASTEXITCODE){throw 'Conversion tests failed'}
+    node map.mjs
+    if($LASTEXITCODE){throw 'Report failed'}
     node build.mjs
     if($LASTEXITCODE){throw 'Game bundle failed'}
     $refs=@('/r:System.Web.Extensions.dll','/r:out\Microsoft.Web.WebView2.Core.dll','/r:out\Microsoft.Web.WebView2.WinForms.dll')
