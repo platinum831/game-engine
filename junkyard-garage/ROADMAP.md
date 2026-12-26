@@ -2,7 +2,7 @@
 
 [Relay engine roadmap](../ROADMAP.md) · [Download the searchable game roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/junkyard-garage/roadmap.html?download=1)
 
-🟢 Available **0** ・ 🟡 Partial **0** ・ 🔵 Planned **67** ・ ⚪ Later **0**
+🟢 Available **1** ・ 🟡 Partial **0** ・ 🔵 Planned **66** ・ ⚪ Later **0**
 
 Follow these 67 steps in order. Reuse existing Relay tools wherever possible. Status here measures integration in Junkyard Garage. Keep Unity as the reference until the first paid repair passes stage 4. Keep game rules and content in the game project.
 
@@ -13,7 +13,7 @@ Follow these 67 steps in order. Reuse existing Relay tools wherever possible. St
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| 01. Define stable IDs for vehicles, parts, inventory and world objects | Junkyard Garage | 🔵 Planned |
+| 01. Define stable IDs for vehicles, parts, inventory and world objects | Junkyard Garage | 🟢 Available |
 | 02. Test C# compatibility with portable game logic and map Unity-specific APIs | Junkyard Garage | 🔵 Planned |
 | 03. Build versioned game saves with recovery and loading | Junkyard Garage | 🔵 Planned |
 | 04. Package a standalone Windows test game and verify clean launches | Junkyard Garage | 🔵 Planned |
