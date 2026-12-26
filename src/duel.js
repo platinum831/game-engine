@@ -1190,6 +1190,9 @@ if(e.layers!=null&&(!Number.isFinite(e.layers)||e.layers<0||e.layers>6))throw Er
 if(e.collapse!=null&&(!Number.isFinite(e.collapse)||e.collapse<0||e.collapse>0.95))throw Error('Invalid collapse')
 if(e.weld!=null&&(!Number.isFinite(e.weld)||e.weld<0||e.weld>10000))throw Error('Invalid weld')
 if(e.weldMPa!=null&&(!Number.isFinite(e.weldMPa)||e.weldMPa<0||e.weldMPa>2000))throw Error('Invalid weldMPa')
+if(e.bolt!=null&&(!Number.isFinite(e.bolt)||e.bolt<0||e.bolt>100))throw Error('Invalid bolt')
+if(e.fasteners!=null&&(!Number.isFinite(e.fasteners)||e.fasteners<0||e.fasteners>100))throw Error('Invalid fasteners')
+if(e.gradeMPa!=null&&(!Number.isFinite(e.gradeMPa)||e.gradeMPa<0||e.gradeMPa>2000))throw Error('Invalid gradeMPa')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1388,8 +1391,13 @@ function soften(b){
 }
 function jointFailure(b){
  const e=b.e
+ if(e.bolt>0){
+  const capacity=Math.PI*e.bolt*e.bolt*.25*Math.max(1,Math.round(e.fasteners??1))*(e.gradeMPa??640)
+  if(e.shear?Math.abs(b.force)>.58*capacity:b.force>capacity)return e.shear?'Bolt shear':'Bolt tension'
+ }
  if(e.weld>0&&b.force>e.weld*(e.weldMPa??240))return 'Weld rupture'
 }
+
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1518,6 +1526,10 @@ obj.layers??=0;list(num('layers','Extra section layers',0,6))
 obj.collapse??=.65;list(num('collapse','Crush softening fraction',0,0.95))
 obj.weld??=0;list(num('weld','Weld area · mm² (0 off)',0,10000))
 obj.weldMPa??=240;list(num('weldMPa','Weld strength · MPa',0,2000))
+obj.bolt??=0;list(num('bolt','Bolt diameter · mm (0 off)',0,100))
+obj.fasteners??=1;list(num('fasteners','Bolt count',0,100))
+obj.gradeMPa??=640;list(num('gradeMPa','Bolt strength · MPa',0,2000))
+list(['shear','Bolt in shear','checkbox'])
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }

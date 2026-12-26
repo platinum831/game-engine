@@ -11,3 +11,6 @@ Crush beams lose stiffness as they permanently shorten. Peak softening is reache
 
 ## Welds
 Set weld area above zero to attach a failure threshold to a beam. The solver estimates signed axial force from the constraint multiplier each substep. A tensile force above area in mm² times strength in MPa ruptures the connection. Compression alone cannot pull a weld apart. This represents a tensile weld link.
+
+## Bolts
+Use a positive bolt diameter to activate a fastener group. The rounded count multiplies the nominal circular area and material strength. For a link oriented along a shear path, check Bolt in shear to compare the absolute link load with 58% of the tensile capacity. Otherwise only positive tension can pull bolts apart.

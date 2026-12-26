@@ -28,6 +28,11 @@ assert.equal(sectionRate({e:{k:500}}),500)
  const b={e:{weld:5,weldMPa:200},force:-2000};assert.ok(!jointFailure(b))
  b.force=990;assert.ok(!jointFailure(b));b.force=1010;assert.equal(jointFailure(b),'Weld rupture')
 }
+{
+ const b={e:{bolt:10,gradeMPa:100},force:8000}
+ assert.equal(jointFailure(b),'Bolt tension');b.e.fasteners=2;assert.ok(!jointFailure(b))
+ b.e.shear=true;b.force=-9500;assert.equal(jointFailure(b),'Bolt shear')
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **56** ・ 🟡 Partial **23** ・ 🔵 Planned **143** ・ ⚪ Later **3**
+🟢 Available **57** ・ 🟡 Partial **23** ・ 🔵 Planned **142** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -44,7 +44,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Metal tearing and splitting | Soft bodies | 🔵 Planned |
 | Progressive structural collapse | Soft bodies | 🟢 Available |
 | Weld strength simulation | Soft bodies | 🟢 Available |
-| Bolt and fastener failure | Soft bodies | 🔵 Planned |
+| Bolt and fastener failure | Soft bodies | 🟢 Available |
 | Hydraulic beams | Soft bodies | 🔵 Planned |
 | Reinforced structural sections | Soft bodies | 🟢 Available |
 | Component friction | Soft bodies | 🟡 Partial |
