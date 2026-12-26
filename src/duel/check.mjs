@@ -69,6 +69,11 @@ assert.equal(sectionRate({e:{k:500}}),500)
  const wall=g.objects.find(o=>o.name==='Impact wall')
  assert.equal(wall.r[1],25);assert.deepEqual(wall.s,[3,1,.4]);assert.equal(wall.p[0],.25)
 }
+{
+arena(preset(0),preset(1),'Drop test',60,0,0,{heightM:6,roll:90})
+ const car=g.objects[0];assert.equal(car.launch,0)
+ assert.ok(Math.abs(car.p[1]+Math.min(...car.rig.nodes.map(n=>n.x-n.r))-6)<1e-6)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

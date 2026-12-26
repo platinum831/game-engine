@@ -1497,6 +1497,7 @@ function sweepPair(a,b,r){
  return t<=1?t:null
 }
 
+
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1878,6 +1879,14 @@ for(let j=-6;j<=6;j++){
 box('Distance marker',[sign*3.6,.007,j*5],[1.12,.01,.19],j?'#c7d1dc':'#ffb24a')
 box('Barrier',[sign*17,.5,j*6],[.58,1,5.95],j%2?'#ec6a43':'#dadcd5','Solid')
 }}
+if(layout==='Drop test'){
+ g.objects.splice(1,1)
+ const car=g.objects[0]
+ car.launch=0;car.r[2]=clamp(+settings.roll||0,-180,180)
+ const angle=car.r[2]*rad
+ car.p[1]=clamp(+settings.heightM||5,.2,50)-Math.min(...car.rig.nodes.map(n=>n.x*Math.sin(angle)+n.y*Math.cos(angle)-n.r))
+ box('Landing pad',[0,-.1,12],[12,.2,12],'#b66c35','Solid')
+}
 if(layout==='Barrier'){
  g.objects.splice(1,1)
  const width=clamp(+settings.width||4,.2,20),height=clamp(+settings.height||1.4,.1,5)
@@ -1908,7 +1917,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value})
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{

@@ -32,3 +32,6 @@ Fast Frame Lab nodes sweep against radius-expanded box slabs in box space and ag
 
 ## Barrier
 Choose Barrier in Collision range. Expand Test equipment settings to set wall width, height and angle. Target offset moves the wall across the lane. Use launch speed A. Pause after impact detects a non-terrain collider hit above 3 m/s.
+
+## Drop test
+Set release height from the lowest point of the rotated vehicle and roll angle in degrees. Play releases A from rest above a level pad. Try 90° for a side drop or 180° for a roof drop.

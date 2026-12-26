@@ -43,12 +43,12 @@ header,footer,nav,.row{display:flex;align-items:center;gap:6px}header,footer,nav
 <section><h3>01 &nbsp; Driver</h3><select id=alphaCar></select><p id=stats0></p><label>Import A<input type=file id=fileRig0 accept=".json"></label><label>Launch speed · km/h<input type=number id=vOne min=0 max=140 value=60></label></section>
 <section><h3>02 &nbsp; Target</h3><select id=betaCar></select><p id=stats1></p><label>Import B<input type=file id=fileRig1 accept=".json"></label><label>Launch speed · km/h<input type=number id=vTwo min=0 max=140 value=60></label></section>
 </div>
-<div class=barPair><label>Scenario<select id=layoutD><option>Head-on</option><option>Side impact</option><option>Rear-end</option><option>Parked target</option><option>Barrier</option></select></label><label>Target offset · m<input type=number id=shiftD min=-7 max=7 step=.1 value=0></label><label><input id=freezeD type=checkbox checked> Pause after impact</label></div>
+<div class=barPair><label>Scenario<select id=layoutD><option>Head-on</option><option>Side impact</option><option>Rear-end</option><option>Parked target</option><option>Barrier</option><option>Drop test</option></select></label><label>Target offset · m<input type=number id=shiftD min=-7 max=7 step=.1 value=0></label><label><input id=freezeD type=checkbox checked> Pause after impact</label></div>
 <details id=fixture><summary>Test equipment settings</summary><div class=pairGrid>
 <label>Barrier width · m<input id=barW type=number min=.2 max=20 value=4></label>
 <label>Barrier height · m<input id=barH type=number min=.1 max=5 value=1.4></label>
 <label>Barrier angle · °<input id=barYaw type=number min=-80 max=80 value=0></label>
-</div></details><p>Build range opens a new scene. Undo restores the previous one. Add B keeps the current scene and places the target at rest near your orbit center.</p>
+<label>Release height · m<input type=number id=dropHeight min=.2 max=50 value=5></label><label>Drop roll · °<input id=dropRoll type=number value=0></label></div></details><p>Build range opens a new scene. Undo restores the previous one. Add B keeps the current scene and places the target at rest near your orbit center.</p>
 <div class=barPair><button id=rangeAdd>Add B to scene</button><i></i><button id=rangeApply class=active>Build range</button></div></dialog>
 <script id=data type=application/json>null</script>
 <script id=code>/*CODE*/</script></html>
