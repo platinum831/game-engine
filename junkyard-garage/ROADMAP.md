@@ -2,9 +2,9 @@
 
 [Relay engine roadmap](../ROADMAP.md) · [Download the searchable game roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/junkyard-garage/roadmap.html?download=1)
 
-🟢 Available **15** ・ 🟡 Partial **0** ・ 🔵 Planned **52** ・ ⚪ Later **0**
+🟢 Available **15** ・ 🟡 Partial **0** ・ 🔵 Planned **60** ・ ⚪ Later **0**
 
-Follow these 67 steps in order. Reuse existing Relay tools wherever possible. Status here measures integration in Junkyard Garage. Keep Unity as the reference until the first paid repair passes stage 4. Keep game rules and content in the game project.
+Follow these 75 steps in order. Reuse existing Relay tools wherever possible. Status here measures integration in Junkyard Garage. Keep Unity as the reference until the first paid repair passes stage 4. Keep game rules and content in the game project.
 
 <details open>
 <summary><strong>JG 01 · Save and launch a small game</strong></summary>
@@ -111,13 +111,13 @@ Follow these 67 steps in order. Reuse existing Relay tools wherever possible. St
 <details>
 <summary><strong>JG 07 · Stream the world and simulate weather</strong></summary>
 
-**Pass when** — Leave a muddy sector, return after a restart and verify ruts and traction.
+**Pass when** — Leave a muddy sector, return after a restart and verify ruts and traction. Check that weather resumes after loading and that fog reduces visibility.
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | 43. Stream scenes and world sectors while retaining object IDs | Junkyard Garage | 🔵 Planned |
 | 44. Persist terrain deformation across unloaded sectors and saves | Junkyard Garage | 🔵 Planned |
-| 45. Run day, night and seasonal weather cycles | Junkyard Garage | 🔵 Planned |
+| 45. Cycle daylight and seasonal weather through clear skies, rain, fog and snow | Junkyard Garage | 🔵 Planned |
 | 46. Simulate rivers, water flow and buoyancy | Junkyard Garage | 🔵 Planned |
 | 47. Link soil moisture to dynamic mud and rainfall | Junkyard Garage | 🔵 Planned |
 | 48. Tune wet and muddy traction and braking against dry-road tests | Junkyard Garage | 🔵 Planned |
@@ -142,21 +142,29 @@ Follow these 67 steps in order. Reuse existing Relay tools wherever possible. St
 </details>
 
 <details>
-<summary><strong>JG 09 · Build the full career</strong></summary>
+<summary><strong>JG 09 · Build the career, custom shops and facilities</strong></summary>
 
-**Pass when** — Buy a vehicle, finish a customer job and handle a warranty return.
+**Pass when** — Buy a vehicle, finish a customer job and handle a warranty return. Buy land and design a shop and a storage shed. Leave one part missing to verify construction stops there. Collect one order and receive another by delivery. Reload and verify ownership, buildings, stock and payments.
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | 56. Generate junkyard vehicles and their condition | Junkyard Garage | 🔵 Planned |
 | 57. Support dealerships, sales and auctions | Junkyard Garage | 🔵 Planned |
-| 58. Order parts and schedule deliveries | Junkyard Garage | 🔵 Planned |
-| 59. Connect diagnostics to repair estimates and customer approvals | Junkyard Garage | 🔵 Planned |
-| 60. Process warranty claims against repair history | Junkyard Garage | 🔵 Planned |
-| 61. Buy properties and upgrade garages | Junkyard Garage | 🔵 Planned |
-| 62. Persist player progression and unlocks | Junkyard Garage | 🔵 Planned |
-| 63. Build tutorial missions with the objective framework | Junkyard Garage | 🔵 Planned |
-| 64. Add traffic and pedestrian AI around streamed buildings | Junkyard Garage | 🔵 Planned |
+| 58. Order vehicle parts from suppliers and track prices and quantities | Junkyard Garage | 🔵 Planned |
+| 59. Buy land parcels and existing properties, record ownership and restrict construction to owned boundaries | Junkyard Garage | 🔵 Planned |
+| 60. Design custom shops and facilities such as storage sheds and paint booths on owned land. Choose dimensions, bays, doors and layout | Junkyard Garage | 🔵 Planned |
+| 61. Generate an itemized materials list and cost estimate for each building and upgrade | Junkyard Garage | 🔵 Planned |
+| 62. Require the player to buy every component, including foundations, framing, walls, roofing, doors, fasteners, wiring, plumbing and equipment | Junkyard Garage | 🔵 Planned |
+| 63. Choose supplier pickup or paid delivery to a selected property for each order | Junkyard Garage | 🔵 Planned |
+| 64. Collect purchases at the supplier, load a vehicle or trailer and unload at the site | Junkyard Garage | 🔵 Planned |
+| 65. Schedule deliveries with a fee and arrival time. Receive and unload orders at the site | Junkyard Garage | 🔵 Planned |
+| 66. Build and upgrade in stages. Consume only purchased parts on site and show missing quantities before installation | Junkyard Garage | 🔵 Planned |
+| 67. Save property boundaries, construction progress, installed parts, stock and pending orders without duplicate charges or deliveries | Junkyard Garage | 🔵 Planned |
+| 68. Connect diagnostics to repair estimates and customer approvals | Junkyard Garage | 🔵 Planned |
+| 69. Process warranty claims against repair history | Junkyard Garage | 🔵 Planned |
+| 70. Persist player progression and unlocks | Junkyard Garage | 🔵 Planned |
+| 71. Build tutorial missions with the objective framework | Junkyard Garage | 🔵 Planned |
+| 72. Add traffic and pedestrian AI around streamed buildings | Junkyard Garage | 🔵 Planned |
 
 </details>
 
@@ -167,8 +175,8 @@ Follow these 67 steps in order. Reuse existing Relay tools wherever possible. St
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| 65. Convert Unity saves with backups and a report of unmapped content | Junkyard Garage | 🔵 Planned |
-| 66. Validate the full fleet, workshop and career against Unity reference saves | Junkyard Garage | 🔵 Planned |
-| 67. Test Windows game updates, rollback and save compatibility | Junkyard Garage | 🔵 Planned |
+| 73. Convert Unity saves with backups and a report of unmapped content | Junkyard Garage | 🔵 Planned |
+| 74. Validate the full fleet, workshop and career against Unity reference saves | Junkyard Garage | 🔵 Planned |
+| 75. Test Windows game updates, rollback and save compatibility | Junkyard Garage | 🔵 Planned |
 
 </details>
