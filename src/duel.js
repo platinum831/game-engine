@@ -1231,14 +1231,14 @@ if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.ste
 trim(pos,state,wire);markers.visible=wire||!r.faces.length
 let count=0
 for(let [i,e] of r.beams.entries()){
-let b=state?.beams[i];if(b?.broken&&!(wire&&i===state.highlight))continue
+let b=state?.beams[i];if(b?.broken&&!(wire&&state.heatMap)&&!(wire&&i===state.highlight))continue
 let a=pos[e.a],v=pos[e.b],l=delta.subVectors(v,a).length()
 tmp.position.lerpVectors(a,v,.5);tmp.quaternion.setFromUnitVectors(up,delta.normalize())
 let thick=e.type==='Spring'?.043:wire?.018:e.type==='Brace'?.008:.022
 tmp.scale.set(thick,l,thick);tmp.updateMatrix();bars.setMatrixAt(count,tmp.matrix)
 tint.set(wire||e.type==='Spring'?swatches[e.type]:'#28323a')
 if(b)tint.lerp(new T.Color('#ff3410'),Math.min(1,Math.max(Math.abs(b.strain),Math.abs(b.rest/b.initial-1))/e.yieldAt))
-if(wire&&state?.highlight===i)tint.set(b.broken?"#ff1761":"#ffffff");bars.setColorAt(count++,tint)
+if(wire&&state?.heatMap)tint.setHSL(.49*(1-damageFraction(b)),.9,.55);else if(wire&&state?.highlight===i)tint.set(b.broken?"#ff1761":"#ffffff");bars.setColorAt(count++,tint)
 }
 bars.count=count
 for(let m of [bars,markers]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingBox();m.computeBoundingSphere()}
@@ -1558,6 +1558,11 @@ function traceLoad(car){
  car.trace.push([force/1000,force/((b.e.area||120)*(1+(b.e.layers||0)))])
  if(car.trace.length>240)car.trace.shift()
 }
+function damageFraction(b){
+ if(b.broken)return 1
+ const set=b.e.stroke?0:Math.abs(b.rest/b.initial-1)/Math.max(.01,b.e.limit)
+ return clamp(Math.max(set,b.buckle||0,b.fatigue||0),0,.96)
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1595,7 +1600,10 @@ let menu=$('probe');menu.replaceChildren(new Option('Most stressed beam','-1'))
 rig.probe=-1
 for(let [i,{e}] of rig.beams.entries())menu.add(new Option('#'+i+'  '+e.type+'  '+e.a+' — '+e.b,i))
 }
+click('heatMap',()=>{if(rig)rig.heatMap=!rig.heatMap})
 function drawLoads(car){
+ $('heatMap').classList.toggle('active',!!car.heatMap)
+ $('heatKey').hidden=!car.heatMap
  const el=$('loads'),ctx=el.getContext('2d'),data=car.trace||[]
  ctx.fillStyle='#101722';ctx.fillRect(0,0,300,112)
  ctx.font='12px Consolas'

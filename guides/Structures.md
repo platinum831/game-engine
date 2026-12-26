@@ -50,3 +50,6 @@ Raise the vehicle clear of the floor, pin its rear section and apply opposing ve
 
 ## Live graphs
 During Play press B. Select a beam to lock the two-second force and stress traces. Positive indicates tension. Stress is nominal axial force divided by the base area times the layer count. Zero area uses 120 mm². Traces reset when selection changes and auto-scale independently.
+
+## Damage map
+Press B and toggle Damage map. Cyan means undamaged. The color moves through yellow to red as permanent set, buckling or fatigue accumulates. Failed paths are drawn in red for diagnosis, including the gap between disconnected endpoints. This overlay does not restore failed links.

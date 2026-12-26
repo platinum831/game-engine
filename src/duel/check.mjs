@@ -101,6 +101,9 @@ begin(0,1);const s=fleet[0];s.obj.benchNm=500;const fixture=clampBench(s)
  for(let i=0;i<250;i++)traceLoad(car)
  assert.equal(car.trace.length,240);assert.deepEqual(car.trace[0],[5,25])
 }
+assert.equal(damageFraction({broken:true}),1)
+assert.equal(damageFraction({e:{limit:.5},initial:1,rest:.75}),.5)
+assert.equal(damageFraction({e:{stroke:1},initial:1,rest:.75}),0)
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}
