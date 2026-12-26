@@ -1198,6 +1198,8 @@ if(e.stroke!=null&&(!Number.isFinite(e.stroke)||e.stroke<0||e.stroke>3))throw Er
 if(e.ramSpeed!=null&&(!Number.isFinite(e.ramSpeed)||e.ramSpeed<0||e.ramSpeed>5))throw Error('Invalid ramSpeed')
 if(e.ramForce!=null&&(!Number.isFinite(e.ramForce)||e.ramForce<0||e.ramForce>2000))throw Error('Invalid ramForce')
 if(e.tear!=null&&(!Number.isFinite(e.tear)||e.tear<0||e.tear>2))throw Error('Invalid tear')
+if(e.torsion!=null&&(!Number.isFinite(e.torsion)||e.torsion<0||e.torsion>200000))throw Error('Invalid torsion')
+if(e.angleLimit!=null&&(!Number.isFinite(e.angleLimit)||e.angleLimit<0||e.angleLimit>180))throw Error('Invalid angleLimit')
 if(e.life!=null&&(!Number.isFinite(e.life)||e.life<0))throw Error('Invalid fatigue life')
 if(!Object.hasOwn(types,e.type)||!r.nodes[e.a]||!r.nodes[e.b]||!Number.isInteger(e.a)||!Number.isInteger(e.b)||!['k','c','yieldAt','limit','pre'].every(k=>Number.isFinite(e[k])&&e[k]>=0)||e.k<1||e.pre<.1||e.limit<=e.yieldAt)throw Error('Beam '+i+' needs valid ends and break strain above yield strain.')
 if(new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])<.015)throw Error('Beam '+i+' is too short. Move a node.')}
@@ -1259,12 +1261,13 @@ let beams=def.beams.map(e=>{
 let a=nodes[e.a],b=nodes[e.b],initial=a.p.distanceTo(b.p)*e.pre
 return {a,b,e,initial,rest:initial,lambda:0,strain:0,broken:false}
 })
+const twists=buildTwists(beams)
 let mass=nodes.reduce((s,u)=>s+u.n.m,0)
 let center=new V();for(let u of nodes)center.addScaledVector(u.n,u.n.m/mass)
 let colliders=[]
 g.objects.forEach((m,i)=>{if(!m.rig&&(['Solid','Bounce','Building'].includes(m.role)||m.npc==='Traffic')){
 let q=meshes[i].quaternion.clone();colliders.push({i,m,q,inv:q.clone().invert(),half:new V().fromArray(m.s).multiplyScalar(.5),box:boxes[i]})}})
-rig={nodes,beams,def,broken:new Set(),colliders,mass,center,rotation:player.quaternion.clone(),impact:0,speed:0,gear:0,ratios:def.ratios.split(',').map(Number),rpm:850,shift:0,steer:0,damage:0,detached:0,forward:new V(0,0,-1),up:new V(0,1,0),side:new V(1,0,0),hubs:nodes.filter(u=>u.n.hub)}
+rig={nodes,beams,twists,def,broken:new Set(),colliders,mass,center,rotation:player.quaternion.clone(),impact:0,speed:0,gear:0,ratios:def.ratios.split(',').map(Number),rpm:850,shift:0,steer:0,damage:0,detached:0,forward:new V(0,0,-1),up:new V(0,1,0),side:new V(1,0,0),hubs:nodes.filter(u=>u.n.hub)}
 rig.mesh=player;player.quaternion.identity();components(rig);rigBasis(rig)
 }
 function components(rig){
@@ -1375,6 +1378,7 @@ let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y
 let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
 if(e.stroke){let max=(e.ramForce??80)*1000*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
 }
+for(const joint of s.twists)twistStep(joint,h)
 for(let u of s.nodes){u.v.subVectors(u.p,u.old).divideScalar(h).clampLength(0,110);collideNode(u,h)}
 }
 // Count excursion peaks once, when unloaded or reversed. Static loads do not age.
@@ -1416,6 +1420,55 @@ function tearFailure(b,strain){
 }
 function spreadTear(s,b){
  for(const q of s.beams)if(q!==b&&q.e.tear&&(q.a===b.a||q.a===b.b||q.b===b.a||q.b===b.b))q.notched=true
+}
+// A hinge uses a shaft and the two most perpendicular neighboring arms.
+function buildTwists(beams){
+ const out=[]
+ for(const b of beams)if(b.e.torsion){
+  const axis=b.b.p.clone().sub(b.a.p).normalize()
+  function arm(n,exclude){
+   let best,size=1e-5
+   for(const edge of beams){
+    const u=edge.a===n?edge.b:edge.b===n?edge.a:null
+    if(!u||u===exclude||edge===b)continue
+    const area=u.p.clone().sub(n.p).cross(axis).lengthSq()
+    if(area>size){size=area;best={edge,u}}
+   }
+   return best
+  }
+  const left=arm(b.a),right=arm(b.b,left?.u)
+  if(!left||!right)continue
+  const joint={b,left,right}
+  twistStep(joint,0);out.push(joint)
+ }
+ return out
+}
+function twistStep(j,h){
+ const {b,left,right}=j
+ if(b.broken||left.edge.broken||right.edge.broken)return
+ const a=b.a,d=b.b,c=left.u,e=right.u
+ const axis=d.p.clone().sub(a.p),span=axis.length()
+ if(span<.005)return
+ axis.divideScalar(span)
+ const r=c.p.clone().sub(a.p),q=e.p.clone().sub(a.p)
+ const u=r.dot(axis)/span,v=q.dot(axis)/span
+ r.addScaledVector(axis,-u*span);q.addScaledVector(axis,-v*span)
+ if(Math.min(r.lengthSq(),q.lengthSq())<1e-5)return
+ const angle=Math.atan2(axis.dot(r.clone().cross(q)),r.dot(q))
+ j.rest??=angle
+ if(!h)return
+ const error=Math.atan2(Math.sin(angle-j.rest),Math.cos(angle-j.rest))
+ b.twist=error
+ const limit=(b.e.angleLimit??12)*rad
+ if(Math.abs(error)>limit)j.rest+=.04*(error-Math.sign(error)*limit)
+ const gc=axis.clone().cross(r).multiplyScalar(-1/r.lengthSq())
+ const ge=axis.clone().cross(q).multiplyScalar(1/q.lengthSq())
+ const ga=gc.clone().multiplyScalar(u-1).addScaledVector(ge,v-1)
+ const gd=gc.clone().multiplyScalar(-u).addScaledVector(ge,-v)
+ const terms=[[a,ga],[d,gd],[c,gc],[e,ge]]
+ let inv=1/(h*h*b.e.torsion)
+ for(const [n,g] of terms)inv+=n.w*g.lengthSq()
+ for(const [n,g] of terms)n.p.addScaledVector(g,-error*n.w/inv)
 }
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
@@ -1465,7 +1518,7 @@ rig.highlight=pick
 let b=rig.beams[pick]
 if(!b){$('probeData').textContent='No beams';return}
 let state=b.broken?(b.reason||'Broken')+' at '+b.failedAt.toFixed(3)+' s':Math.abs(b.rest/b.initial-1)>.001?'Yielded':'Elastic'
-$('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nFatigue '+((b.fatigue||0)*100).toFixed(1)+'%\nAxial '+(b.force||0).toFixed(0)+' N\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
+$('probeData').textContent='#'+pick+'  '+b.e.type+'  '+b.e.a+'—'+b.e.b+'   ·   '+state+'\nPeak '+(100*(b.peak||0)).toFixed(1)+'%   /   limit '+(100*b.e.limit).toFixed(1)+'%\nFatigue '+((b.fatigue||0)*100).toFixed(1)+'%\nAxial '+(b.force||0).toFixed(0)+' N\nTwist '+((b.twist||0)/rad).toFixed(1)+'°\nRest '+b.initial.toFixed(3)+' → '+b.rest.toFixed(3)+' m\nHub loads (kN)   '+rig.hubs.map(u=>(u.load/1000).toFixed(1)).join('   ')
 }
 
 const lab=$('lab'),board=$('board'),ctxLab=board.getContext('2d')
@@ -1554,6 +1607,8 @@ obj.stroke??=0;list(num('stroke','Hydraulic travel ± m · U / I',0,3))
 obj.ramSpeed??=0.25;list(num('ramSpeed','Ram speed · m/s',0,5))
 obj.ramForce??=80;list(num('ramForce','Ram limit · kN',0,2000))
 obj.tear??=0;list(num('tear','Seam tensile strain · 0 off',0,2))
+obj.torsion??=0;list(num('torsion','Twist rigidity · Nm/rad',0,200000))
+obj.angleLimit??=12;list(num('angleLimit','Twist yield · degrees',0,180))
 }else list(['color','Paint','color'])
 button(p,'Delete selected',eraseEntity)
 }

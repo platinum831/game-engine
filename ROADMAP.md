@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **60** ・ 🟡 Partial **22** ・ 🔵 Planned **140** ・ ⚪ Later **3**
+🟢 Available **61** ・ 🟡 Partial **22** ・ 🔵 Planned **139** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -39,7 +39,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Rotational and torsional beam deformation | Soft bodies | 🔵 Planned |
+| Rotational and torsional beam deformation | Soft bodies | 🟢 Available |
 | Material fatigue from repeated impacts | Soft bodies | 🟢 Available |
 | Metal tearing and splitting | Soft bodies | 🟢 Available |
 | Progressive structural collapse | Soft bodies | 🟢 Available |

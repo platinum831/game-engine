@@ -50,6 +50,13 @@ assert.equal(sectionRate({e:{k:500}}),500)
  assert.equal(tearFailure(x,.11),'Torn seam');spreadTear({beams:[x,y]},x)
  assert.equal(tearFailure(y,.08),'Torn seam')
 }
+{
+ const point=(...p)=>({p:new V(...p),w:1}),a=point(0,0,0),b=point(1,0,0),c=point(0,1,0),d=point(1,1,0)
+ const [j]=buildTwists([{a,b,e:{torsion:2000}},{a,b:c,e:{}},{a:b,b:d,e:{}}])
+ d.p.set(1,0,1);twistStep(j,.005)
+ assert.ok(j.rest>0&&d.p.y>0&&c.p.z>0)
+ assert.ok(Math.abs(a.p.z+b.p.z+c.p.z+d.p.z-1)<1e-8)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

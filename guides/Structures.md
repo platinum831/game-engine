@@ -23,3 +23,6 @@ Set friction per node. A face or tube interpolates its node coefficients at cont
 
 ## Tear paths
 Mark adjacent panel-edge beams with positive seam strain. At the tensile threshold a seam breaks, the adjacent panel triangles open and connected seam thresholds drop by 40%. Pieces separate when their last load path breaks. This splits authored seams only. Arbitrary imported meshes are not remeshed.
+
+## Torsion
+Set Twist rigidity on a shaft with a connected non-collinear arm at each end. Relay selects the widest perpendicular lever at each end, using distinct reference nodes. The signed angle between these arms resists twisting and takes a permanent set above Twist yield. Breaking either arm releases the twist constraint. An isolated two-node link cannot define a rotational frame.
