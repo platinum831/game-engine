@@ -179,6 +179,28 @@ export function connect(api){
     })
    })
   }
+  if(tab==='Parts'){
+   const catalog=partCatalog(r)
+   const selected=field('selectPart','Package',0,catalog.map((p,i)=>[i,p.name]))
+   const info=node('p','')
+   function describe(){
+    const p=catalog[+selected.value]
+    info.textContent=p.slot+' · '+p.mass+' kg'+(p.slot==='Engine'?' · '+p.torque+' Nm':p.slot==='Transmission'?' · '+p.ratios:' per wheel · '+p.radius+' m radius')
+   }
+   selected.onchange=describe;describe()
+   action('swapPart','Install selected package',q=>installPackage(q,catalog[+selected.value]))
+   node('p','Install engine and transmission mounts first. Switching packages retains mounting points. Wheel packages affect all hubs.')
+   const slot=field('saveSlot','Save current','Engine',['Engine','Transmission','Wheels'].map(n=>[n,n]))
+   const title=field('customPart','Package name','','text')
+   action('capturePart','Save to rig',q=>{
+    const name=title.value.trim();if(!name)throw Error('Enter a part name.')
+    const n=q.nodes.find(n=>slot.value==='Wheels'?n.hub:n.mount===slot.value)
+    if(!n)throw Error('Install that component first.')
+    const saved={name,slot:slot.value,mass:n.m,torque:q.torque,ratios:q.ratios,final:q.final,radius:n.r,width:n.width,compound:q.compound||'Street'}
+    q.packages=[...(q.packages||[]).filter(p=>p.name!==name),saved]
+   })
+   node('p','Saved packages travel with this rig. Wheel templates use the first hub as the reference.')
+  }
   // workshop tabs
  }
  function navigate(next){
@@ -186,7 +208,7 @@ export function connect(api){
   for(const b of $('shopTabs').children)b.classList.toggle('active',b.textContent===tab)
   refresh()
  }
- for(const name of ['Overview','Chassis','Symmetry','Mounts','Driveline'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
+ for(const name of ['Overview','Chassis','Symmetry','Mounts','Driveline','Parts'])node('button',name,$('shopTabs')).onclick=()=>navigate(name)
  $('shopRig').onclick=()=>{$('garage').showModal();navigate('Overview')}
  $('backFrame').onclick=()=>$('garage').close()
  $('workUndo').onclick=()=>run(api.undo);$('workRedo').onclick=()=>run(api.redo)
@@ -267,3 +289,27 @@ export function fitMount(r,api,kind,anchors,mass,coords,k,limit){
 }
 
 
+
+export function partCatalog(r){
+ return [
+  {slot:'Engine',name:'Light four',torque:210,mass:122},
+  {slot:'Engine',name:'Heavy V8',torque:620,mass:245},
+  {slot:'Transmission',name:'Close ratio 6',ratios:'3.1,2.2,1.7,1.35,1.12,.93',final:4.3,mass:62},
+  {slot:'Transmission',name:'Crawler 4',ratios:'6,3,1.6,1',final:5.2,mass:94},
+  {slot:'Wheels',name:'Street pack',mass:19,radius:.32,width:.235,compound:'Street'},
+  {slot:'Wheels',name:'Trail pack',mass:34,radius:.41,width:.3,compound:'All terrain'},
+  ...(r.packages||[])
+ ]
+}
+export function installPackage(r,p){
+ const targets=r.nodes.filter(n=>p.slot==='Wheels'?n.hub:n.mount===p.slot)
+ if(!targets.length)throw Error('Install '+p.slot+' first.')
+ if(!Number.isFinite(p.mass)||p.mass<.5||p.mass>5000)throw Error('Invalid part mass')
+ for(const n of targets)n.m=p.mass
+ if(p.slot==='Engine')r.torque=p.torque
+ else if(p.slot==='Transmission'){r.ratios=p.ratios;r.final=p.final}
+ else if(p.slot==='Wheels'){
+  r.compound=p.compound
+  for(const n of targets){n.r=p.radius;n.width=p.width}
+ }else throw Error('Unknown package')
+}
