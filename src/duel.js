@@ -1586,6 +1586,16 @@ function originalOverlay(frame,s){
  })
  return {p,peak,failed:new Uint8Array(s.beams.length)}
 }
+function loadCurve(e,length,end){
+ const samples=[]
+ for(let i=0;i<=100;i++){
+  const strain=end*i/100,force=sectionRate({e})*length*strain
+  const reason=jointFailure({e,force})||tearFailure({e},strain)||(Math.abs(strain)>e.limit?'Overload':'')
+  samples.push({strain,force,reason,yielded:Math.abs(strain)>e.yieldAt})
+  if(reason)break
+ }
+ return samples
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1899,6 +1909,38 @@ click('saveRig',()=>{let a=document.createElement('a');a.download=plan.name+'.ri
 click('loadRig',()=>$('rigFile').click())
 $('rigFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());rigCheck(data,false);saveLab();plan=data;resetLab()}catch(err){labNotice(err.message)}e.target.value=''}
 click('openLab',beginLab)
+function previewSample(refresh){
+ const index=+$('specimen').value,e=plan.beams[index]
+ if(refresh)$('sampleK').value=e.k
+ const length=new V().copy(plan.nodes[e.a]).distanceTo(plan.nodes[e.b])*e.pre
+ const k=clamp(+$('sampleK').value,10,20000000),pct=+$('sampleStrain').value
+ const samples=loadCurve({...e,k},length,pct*.01)
+ const ctx=$('curveBench').getContext('2d')
+ ctx.clearRect(0,0,560,190)
+ const peak=Math.max(1,...samples.map(v=>Math.abs(v.force)))
+ ctx.fillStyle='#98aaba';ctx.fillRect(16,158,528,1);ctx.font='13px monospace'
+ ctx.fillText('0',16,178);ctx.fillText(pct+'%',494,178)
+ samples.forEach((v,i)=>{
+  ctx.fillStyle=v.reason?'#ff5858':v.yielded?'#ffc36d':'#7cead0'
+  ctx.fillRect(16+i*5,157,4,-134*Math.abs(v.force)/peak)
+ })
+ const end=samples.at(-1)
+ $('sampleResult').textContent=pct+'% target · '+(end.force/1000).toFixed(2)+' kN · '+(end.reason|| (end.yielded?'Yield':'Elastic'))+' at '+(100*end.strain).toFixed(2)+'%'
+}
+click('openBench',()=>{
+ if(!plan.beams.length)return labNotice('Add a beam before opening Physics Lab.')
+ const menu=$('specimen')
+ menu.replaceChildren(...plan.beams.map((e,i)=>new Option('#'+i+' · '+e.type+' · '+e.a+' — '+e.b,i)))
+ menu.selectedIndex=chosen?.kind==='beams'?chosen.i:0
+ $('materialBench').showModal();previewSample(true)
+})
+$('specimen').onchange=()=>previewSample(true)
+for(const id of ['sampleK','sampleStrain'])$(id).oninput=()=>previewSample(false)
+click('acceptK',()=>{
+ const i=+$('specimen').value
+ saveLab();plan.beams[i].k=clamp(+$('sampleK').value,10,20000000)
+ $('materialBench').close();pickEntity('beams',i)
+})
 click('applyRig',()=>{
 try{rigCheck(plan)
 let isolated=plan.nodes.filter((_,i)=>!plan.beams.some(q=>q.a===i||q.b===i))

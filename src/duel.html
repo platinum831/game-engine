@@ -34,14 +34,20 @@ header,footer,nav,.row{display:flex;align-items:center;gap:6px}header,footer,nav
 <div class="labbar"><strong>FRAME <em>LAB</em></strong><input id=rigName aria-label="Rig name"><button id=newRig>Blank</button><button id=axleRig>+ Axle</button><button id=audit>Check</button><button id=presetRig hidden>Example</button><select id=rigPick></select><button id=loadRig>Load rig</button><button id=saveRig>Save rig</button><i></i><button id=undoRig>↶</button><button id=redoRig>↷</button><button onclick="this.closest('dialog').close()">Cancel</button><button id=applyRig class=active>Apply to player</button></div>
 <div class="labbar"><div id=toolsLab></div><select id=classLab><option>Frame</option><option>Brace</option><option>Crush</option><option>Arm</option><option>Spring</option></select><input type=color id=panelTint value=#ee7239><i></i><select id=viewLab><option>Side</option><option>Front</option><option>Top</option><option>Orbit</option></select>Depth <input type=number step=.05 value=0 id=slice>Snap<select id=snapLab><option>.05</option><option>.10</option><option>.25</option><option value=0>Off</option></select></div>
 <div id=labbody><div id=labmain><canvas id=board></canvas><div id=legend><label><input type=checkbox checked id=skins> Panels</label><label><input type=checkbox checked id=nums> IDs</label><span style="color:#ff6489">+ Center of mass</span><i></i><span id=counts></span></div><div id=how></div><div id=tip></div><small>Right drag pans · Scroll zooms · Nose points −Z · Depth chooses between overlapping nodes</small></div>
-<div id=labside><button id=powerRig>Powertrain & tires</button><select id=labList></select><div id=labProps></div></div></div>
+<div id=labside><button id=powerRig>Powertrain & tires</button><button id=openBench>Physics Lab</button><select id=labList></select><div id=labProps></div></div></div>
 <input type=file accept=".json" hidden id=rigFile></dialog>
 <dialog id=tapeDialog style="width:min(890px,96vw)"><div class=barPair><strong>CRASH <em>REPLAY</em></strong><i></i><button id=closeTape>Return</button></div>
 <p id=tapeTime></p><canvas width=900 height=390 id=tapeView style="position:static;width:100%;height:auto;background:#101822"></canvas>
 <input aria-label="Replay frame" type=range id=tapeFrame min=0 step=1 value=0 style="width:100%">
 <div class=barPair><button id=tapeBack>− Frame</button><button id=tapeGo>Play ¼×</button><button id=tapeForward>+ Frame</button>
 <label><input type=checkbox id=compareTape> Compare original</label><select aria-label="Camera" id=tapeAxis><option>Side</option><option>Top</option><option>Front</option></select></div></dialog>
-<dialog id=arenaDlg>
+<dialog id=materialBench><form method=dialog><button style="float:right">Close</button></form><h2>Physics Lab · Axial test</h2>
+<label>Beam<select id=specimen></select></label>
+<label>Stiffness · N/m<input type=number min=10 max=20000000 id=sampleK></label>
+<label>Test strain · %<input type=range id=sampleStrain min=-50 max=80 value=12></label>
+<canvas id=curveBench width=560 height=190 style="position:static;width:100%;height:auto;background:#111720"></canvas>
+<p id=sampleResult></p><button id=acceptK>Apply stiffness to beam</button>
+<p>Estimated axial response from rest. Orange marks yielding. Red marks rupture. Use Play to include the whole vehicle.</p></dialog><dialog id=arenaDlg>
 <div class=barPair><strong>COLLISION <em>RANGE</em></strong><i></i><button onclick="this.closest('dialog').close()">Cancel</button></div>
 <p>Choose two presets, use existing scene vehicles or import a different .rig.json into each slot.</p>
 <div class=pairGrid>

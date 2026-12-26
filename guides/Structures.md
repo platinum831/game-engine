@@ -59,3 +59,6 @@ During Play click Replay. It pauses live physics and shows a wireframe recording
 
 ## Compare original
 In Replay enable Compare original to see a pale reference for the selected driver, aligned to the recorded chassis orientation and center. The readout is the largest node displacement in that frame, including loose parts and suspension travel. It is not permanent strain.
+
+## Physics Lab
+Open Frame Lab → Physics Lab. Choose a beam and vary stiffness and signed axial strain. Read the elastic trial load and first failure threshold. The curve flags yield without simulating post-yield plastic flow. Apply stiffness updates the Frame Lab draft with undo support.
