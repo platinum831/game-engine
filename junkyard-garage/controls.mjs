@@ -41,8 +41,10 @@ export function controls(emit,look){
  }
  for(const type of ['keydown','keyup','pointerdown','pointerup'])window.addEventListener(type,e=>{
   const key=type.startsWith('key'),down=type.endsWith('down')
+  if(!key&&e.target.closest?.("[data-hud]"))return
   if(!key&&dialog.open&&!waiting)return
   if(key&&e.code==='Escape')return
+  if(key&&['F3','F4'].includes(e.code)){if(!dialog.open&&!e.repeat)emit(e.code,down);e.preventDefault();e.stopImmediatePropagation();return}
   if(key&&e.code==='F2'){
    if(down&&!e.repeat){
     waiting=null

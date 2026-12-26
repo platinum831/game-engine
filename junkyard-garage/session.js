@@ -1,3 +1,4 @@
+import {hud as makeHUD} from '../junkyard-garage/hud.mjs'
 import {wrench} from '../junkyard-garage/wrench.mjs'
 import {mechanic} from '../junkyard-garage/mechanic.mjs'
 import {controls} from '../junkyard-garage/controls.mjs'
@@ -12,9 +13,11 @@ function garageSession(){
  const panel=document.createElement('div')
  panel.style.cssText='position:fixed;bottom:26px;left:26px;z-index:20;background:#101a22ec;border-left:4px solid #ffb350;color:#f6e8d0;padding:16px 22px;font:15px/1.65 Segoe UI;white-space:pre-line;pointer-events:none'
  document.body.append(panel)
+ const layout=makeHUD(panel)
  const target=()=>player.position.distanceTo(bench.position)<2.2?info.bench:
  player.position.distanceTo(truck.position)<3.8?info.truck:null
  function display(){
+  layout.drive(truck.userData.speed??0,truck.userData.gear??'P')
   part.visible=holder!==info.pack
   const installed=holder===info.truck
   part.position.set(installed?2.7:-2.8,installed?1.49:1.2,installed?.63:0)
@@ -50,6 +53,8 @@ function garageSession(){
  const input=controls((code,down)=>{
   keys[code]=down
   if(!down)return
+  if(code==='F3')layout.toggle()
+  if(code==='F4')layout.reset()
   if(code==='KeyG')spanner.interact()
   if(code==='KeyV')g.cam=g.cam==='First person'?'Third person':'First person'
   if(code==='F5')send('save')
@@ -74,7 +79,7 @@ function garageSession(){
  window.bayFrame=dt=>{
   input.poll(dt)
   followCamera()
-  $('hud').textContent=input.label('Forward')+' move   ·   Drag to look   ·   '+input.label('Camera')+' camera'
+  $('hud').textContent=input.label('Forward')+' move   ·   Drag to look   ·   '+input.label('Camera')+' camera   ·   F3 HUD'
   player.visible=false
   spanner.update(camera,player)
   avatar.pose(player.position,yaw,dt,g.cam==='Third person'&&camera.position.distanceTo(player.position)>.8)
@@ -87,7 +92,7 @@ function garageSession(){
    if(i===gate)boxes[i].setFromObject(m)
   }
  }
- if(info.mode==='test')window.bayTest={spanner,aim:(a,b)=>{yaw=a;pitch=b},avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
+ if(info.mode==='test')window.bayTest={layout,spanner,aim:(a,b)=>{yaw=a;pitch=b},avatar,camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
  display()
  host.addEventListener('message',event=>{
   if(!event.data.saved)return
