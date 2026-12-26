@@ -43,15 +43,31 @@ function garageSession(){
  const input=controls((code,down)=>{
   keys[code]=down
   if(!down)return
+  if(code==='KeyV')g.cam=g.cam==='First person'?'Third person':'First person'
   if(code==='F5')send('save')
   if(code==='KeyE'&&target())send('transfer')
   if(code==='KeyO'&&near(3.6,10)&&(!opened||!blocked()))opened=!opened
   if(code==='KeyL'&&near(4.5,9.71))light.visible=!light.visible
   display()
  },(x,y)=>{yaw-=x;pitch=T.MathUtils.clamp(pitch+y,-1.3,1.3)})
+ function followCamera(){
+  follow()
+  if(g.cam!=='Third person')return
+  const eye=player.position.clone()
+  eye.y+=player.scale.y*.28
+  const ray=new T.Ray(eye,camera.position.clone().sub(eye).normalize())
+  const hit=new V()
+  let distance=3.8
+  boxes.forEach((box,i)=>{
+   if(g.objects[i].role==='Solid'&&ray.intersectBox(box,hit))distance=Math.min(distance,Math.max(.05,eye.distanceTo(hit)-.24))
+  })
+  ray.at(distance,camera.position)
+ }
  window.bayFrame=dt=>{
   input.poll(dt)
-  player.visible=false
+  followCamera()
+  $('hud').textContent=input.label('Forward')+' move   ·   Drag to look   ·   '+input.label('Camera')+' camera'
+  player.visible=g.cam==='Third person'
   if(!opened&&lift>0&&blocked())opened=true
   lift=T.MathUtils.clamp(lift+(opened?3:-3)*dt,0,4.5)
   for(const i of [gate,...slats]){
@@ -61,7 +77,7 @@ function garageSession(){
    if(i===gate)boxes[i].setFromObject(m)
   }
  }
- if(info.mode==='test')window.bayTest={input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
+ if(info.mode==='test')window.bayTest={camera,input,player,light,step,keys,door:boxes[gate],tick:window.bayFrame}
  display()
  host.addEventListener('message',event=>{
   if(!event.data.saved)return

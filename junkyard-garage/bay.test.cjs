@@ -42,6 +42,15 @@ const {pathToFileURL}=require('node:url')
   input.poll(.01,null)
   if(keys.KeyW)throw Error('controller release')
  })
+ await page.evaluate(()=>{
+ const {player,camera,tick}=bayTest
+ const toggle=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyV',bubbles:true}))
+ player.position.set(0,.91,8)
+ toggle();tick(.01)
+ if(!player.visible||camera.position.z<=8||camera.position.z>=9.78)throw Error('camera wall')
+ toggle();tick(.01)
+ if(player.visible||camera.position.z!==8)throw Error('eye camera')
+ })
  console.log('Bay gate, proximity, switches, crossing and wall collision passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
