@@ -1338,6 +1338,10 @@ norm.set(Number.isFinite(left-right)?left-right:0,.16,Number.isFinite(front-back
 contact(u,norm,(surfaceY+r-p.y)*norm.y,h,true)}
 for(let a of u.own.colliders){
 let b=a.box
+if(a.m.shape==='Box'&&u.old.distanceToSquared(p)>r*r&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){
+ const hit=sweepBox(u.old,p,meshes[a.i].position,a.inv,a.half,r)
+ if(hit){p.lerpVectors(u.old,p,hit.t);contact(u,hit.n.applyQuaternion(a.q),.0001,h,false);continue}
+}
 if(p.x+r<b.min.x||p.x-r>b.max.x||p.y+r<b.min.y||p.y-r>b.max.y||p.z+r<b.min.z||p.z-r>b.max.z)continue
 let rotated=a.m.shape==='Box',q=localPoint
 if(rotated){q.copy(p).sub(meshes[a.i].position).applyQuaternion(a.inv);facePoint.copy(q).clamp(vtmp.copy(a.half).negate(),a.half)}
@@ -1469,6 +1473,27 @@ function twistStep(j,h){
  let inv=1/(h*h*b.e.torsion)
  for(const [n,g] of terms)inv+=n.w*g.lengthSq()
  for(const [n,g] of terms)n.p.addScaledVector(g,-error*n.w/inv)
+}
+function sweepBox(start,end,center,inv,half,r){
+ const a=start.clone().sub(center).applyQuaternion(inv)
+ const d=end.clone().sub(start).applyQuaternion(inv)
+ let enter=0,exit=1,n=new V()
+ for(const k of ['x','y','z']){
+  const h=half[k]+r
+  if(Math.abs(d[k])<1e-10){if(Math.abs(a[k])>h)return;continue}
+  const t1=(-h-a[k])/d[k],t2=(h-a[k])/d[k]
+  if(Math.min(t1,t2)>enter){enter=Math.min(t1,t2);n.setScalar(0);n[k]=-Math.sign(d[k])}
+  exit=Math.min(exit,Math.max(t1,t2))
+  if(enter>exit)return
+ }
+ if(enter>0)return {t:enter,n}
+}
+function sweepPair(a,b,r){
+ const p=a.old.clone().sub(b.old),v=a.p.clone().sub(b.p).sub(p)
+ const c=p.lengthSq()-r*r,k=p.dot(v),q=v.lengthSq(),disc=k*k-q*c
+ if(c<=0||k>=0||disc<0||q<1e-14)return null
+ const t=c/(-k+Math.sqrt(disc))
+ return t<=1?t:null
 }
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
@@ -1970,7 +1995,14 @@ one.impact=Math.max(one.impact,closing);two.impact=Math.max(two.impact,closing)
 function collisionRadius(n){return n.n.hub?(n.flat?.6:1)*n.n.r:n.n.r}
 function pairImpact(a,b){
 let r=collisionRadius(a)+collisionRadius(b)
-if(Math.abs(a.p.z-b.p.z)>r||Math.abs(a.p.x-b.p.x)>r)return
+if(Math.abs(a.p.z-b.p.z)>r+.4||Math.abs(a.p.x-b.p.x)>r+.4)return
+if((a.old.distanceToSquared(a.p)+b.old.distanceToSquared(b.p))>r*r*.125){
+ const t=sweepPair(a,b,r)
+ if(t!==null){
+  a.p.lerpVectors(a.old,a.p,t);b.p.lerpVectors(b.old,b.p,t)
+  deltaHit.subVectors(a.p,b.p);repel(a,b,b,b,1,0,0,r+.00001);return
+ }
+}
 deltaHit.subVectors(a.p,b.p);repel(a,b,b,b,1,0,0,r)
 }
 function contacts(s,t){
@@ -2003,7 +2035,7 @@ repel(u,a,b,b,1-k,k,0,r)
 function meet(){
 for(let s of fleet){
 s.area.makeEmpty()
-for(let u of s.nodes)s.area.expandByPoint(u.p)
+for(let u of s.nodes)s.area.expandByPoint(u.p).expandByPoint(u.old)
 s.area.expandByScalar(s.maxRadius)
 for(let f of s.skin){f.live=!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
 if(s.def.self!==false)contacts(s,s)}

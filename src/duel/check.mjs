@@ -57,6 +57,13 @@ assert.equal(sectionRate({e:{k:500}}),500)
  assert.ok(j.rest>0&&d.p.y>0&&c.p.z>0)
  assert.ok(Math.abs(a.p.z+b.p.z+c.p.z+d.p.z-1)<1e-8)
 }
+{
+ const l=new V(-.08,0,0),r=new V(.08,0,0),q=new T.Quaternion()
+ const hit=sweepBox(l,r,new V(),q,new V(.005,1,1),.01)
+ assert.ok(hit.t<.5&&hit.n.x===-1)
+ assert.equal(sweepBox(l,r,new V(0,4,0),q,new V(.005,1,1),.01),undefined)
+ const t=sweepPair({old:l,p:r},{old:r,p:l},.02);assert.ok(Math.abs(t-.4375)<1e-6)
+}
 function report(){for(let a of fleet)console.log(a.def.name,a.mesh.position.toArray().map(p=>p.toFixed(1)).join(','),Math.round(a.speed*3.6),a.hubs.filter(u=>u.load>0).length,a.damage.toFixed(3),a.broken.size,a.fold,a.touches)}
 if(process.argv.includes('--quick')){begin(0,2);run(4);assert.ok(fleet.every(s=>Number.isFinite(s.speed)));console.log('Solver checks passed');process.exit(0)}
 for(let k=0;k<8;k+=2){begin(k,k+1);run(170);report()}

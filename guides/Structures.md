@@ -26,3 +26,6 @@ Mark adjacent panel-edge beams with positive seam strain. At the tensile thresho
 
 ## Torsion
 Set Twist rigidity on a shaft with a connected non-collinear arm at each end. Relay selects the widest perpendicular lever at each end, using distinct reference nodes. The signed angle between these arms resists twisting and takes a permanent set above Twist yield. Breaking either arm releases the twist constraint. An isolated two-node link cannot define a rotational frame.
+
+## Swept collisions · partial
+Fast Frame Lab nodes sweep against radius-expanded box slabs in box space and against moving nodes using relative time of impact. The box sweep is conservative near corners. Panel, tube and terrain contacts still use discrete substeps. Use box barriers for thin high-speed targets.
