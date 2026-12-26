@@ -4,6 +4,8 @@ export const dimensions=[
  ['strokeMM','Piston stroke · mm',35,180,86,.1],
  ['boostLimit','Boost limit · bar',0,3,.8,.05],
  ['spoolTime','Turbo response · s',.05,4,.65,.05],
+ ['radiator','Cooling capacity · %',0,200,100,1],
+ ['oilFill','Sump fill · %',0,100,100,1],
  ['compression','Compression ratio',6,18,10,.1]
 ]
 export const induction=['Natural','Turbo','Supercharger']
@@ -40,4 +42,24 @@ export function inductionStep(r,state,dt){
  }else state.boost=belt?limit*load*Math.min(1,rpm/2400):0
  const parasitic=belt?.12*state.boost:0
  return engineTorque(r,rpm)*(1+.8*state.boost-parasitic)
+}
+
+// Lumped coolant heat balance and a wet sump with a short pickup reserve.
+export function protectionStep(r,s,dt,torque){
+ const rpm=Math.min(7500,Math.max(0,s.rpm))
+ const load=Math.abs(s.gas)
+ const kw=Math.min(900,load*torque*rpm/9550)
+ const temp=s.coolant??85
+ const airflow=1+Math.min(1,Math.abs(s.speed||0)/35)
+ const thermostat=Math.max(.05,Math.min(1,(temp-76)/18))
+ const cooling=(temp-22)*(.045+thermostat*airflow*(r.radiator??100)*.006)
+ s.coolant=Math.min(180,temp+dt*(4+.42*kw-cooling)/85)
+ const fill=(r.oilFill??100)/100
+ const pickup=Math.min(1,Math.max(0,(fill-.14-.55*(1-(s.up?.y??1)))*4))
+ const pressure=Math.min(5,rpm/650)*pickup*Math.max(.4,1-.007*Math.max(0,temp-95))
+ s.oilBar=pressure+((s.oilBar??pressure)-pressure)*Math.exp(-dt/.45)
+ const hot=Math.max(0,Math.min(1,(s.coolant-108)/32))
+ const dry=Math.max(0,1-s.oilBar/Math.min(1.5,.65+rpm/4000))
+ s.engineDamage=Math.min(1,(s.engineDamage??0)+dt*(dry*(.025+.15*load)+Math.max(0,hot-.55)*.09))
+ return torque*(1-.75*hot)*(1-.55*dry)*(1-s.engineDamage)
 }

@@ -39,8 +39,26 @@ assert.ok(E.inductionStep(turbo,state,.01)>instant)
 state.gas=0;E.inductionStep(turbo,state,1);assert.ok(state.boost<.001)
 await p.selectOption('[data-rig=induction]','Turbo')
 await set('boostLimit',1.25);await set('spoolTime',.35)
+const hot={rpm:5000,gas:1,speed:30},normal={...hot}
+for(let i=0;i<600;i++){
+ E.protectionStep({radiator:0},hot,.1,300)
+ E.protectionStep({},normal,.1,300)
+}
+assert.ok(hot.coolant>120&&normal.coolant<108)
+assert.ok(E.protectionStep({radiator:0},hot,.1,300)<250)
+const inverted={rpm:3000,gas:1,up:{y:1}}
+E.protectionStep({},inverted,.1,250)
+assert.ok(inverted.oilBar>4)
+inverted.up.y=-1
+for(let i=0;i<30;i++)E.protectionStep({},inverted,.1,250)
+assert.ok(inverted.oilBar<.1&&inverted.engineDamage>.1)
+inverted.up.y=1
+E.protectionStep({},inverted,2,250)
+assert.ok(inverted.oilBar>4&&inverted.engineDamage>.1)
+await set('radiator',120);await set('oilFill',95)
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
+assert.equal(data.radiator,120);assert.equal(data.oilFill,95)
 assert.equal(data.cylinders,6)
 assert.equal(data.induction,'Turbo')
 assert.equal(data.boostLimit,1.25)

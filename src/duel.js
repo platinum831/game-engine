@@ -1,4 +1,4 @@
-import {dimensions,validateEngine,litres,induction,inductionStep} from './powertrain.mjs'
+import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
 import {barsFor,rollStep} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
@@ -929,6 +929,7 @@ fxTime+=dt;if(fxTime>.06){fxTime=0;for(let a of actors)if(a.m.visible&&a.o.fx&&a
 if(car&&tune.fire)burst(p.clone().add(new V(0,.6,-1.45).applyQuaternion(player.quaternion)),'Fire',6)}
 let inv=Object.entries(bag).filter(([k,v])=>v>0).map(([k,v],i)=>(i===selectedItem?'› ':'')+k+' ×'+v)
 let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')]
+if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
 if(rig)text.push((rig.gas<0?'R':(rig.def.auto?'D':'M')+(rig.gear+1))+' · '+Math.round(rig.rpm)+' rpm · '+(rig.boost??0).toFixed(2)+' bar · '+rig.hubs.filter(u=>u.load>0).length+'/'+rig.hubs.length+' loaded · '+Math.round(rig.damage*100)+'% max permanent strain')
 if(car)text.push(motorReadout())
 if(inv.length)text.push(inv.join('   ')+'   [I] select  [U] use')
@@ -1329,7 +1330,7 @@ if(s.rpm>5600)s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<2400)s.g
 if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
 s.rpm+= (Math.max(900+Math.abs(s.gas)*700,rpm*ratio)-s.rpm)*dt*17
-let torque=inductionStep(r,s,dt)
+let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/sum*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
