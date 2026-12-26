@@ -40,7 +40,7 @@ header,footer,nav,.row{display:flex;align-items:center;gap:6px}header,footer,nav
 <p id=tapeTime></p><canvas width=900 height=390 id=tapeView style="position:static;width:100%;height:auto;background:#101822"></canvas>
 <input aria-label="Replay frame" type=range id=tapeFrame min=0 step=1 value=0 style="width:100%">
 <div class=barPair><button id=tapeBack>− Frame</button><button id=tapeGo>Play ¼×</button><button id=tapeForward>+ Frame</button>
-<select aria-label="Camera" id=tapeAxis><option>Side</option><option>Top</option><option>Front</option></select></div></dialog>
+<label><input type=checkbox id=compareTape> Compare original</label><select aria-label="Camera" id=tapeAxis><option>Side</option><option>Top</option><option>Front</option></select></div></dialog>
 <dialog id=arenaDlg>
 <div class=barPair><strong>COLLISION <em>RANGE</em></strong><i></i><button onclick="this.closest('dialog').close()">Cancel</button></div>
 <p>Choose two presets, use existing scene vehicles or import a different .rig.json into each slot.</p>

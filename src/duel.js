@@ -1576,6 +1576,16 @@ function recordTape(){
  tape.push({time:elapsed,cars})
  if(tape.length>tapeLimit)tape.shift()
 }
+function originalOverlay(frame,s){
+ const p=new Float32Array(frame.p.length)
+ let peak=0
+ s.nodes.forEach((u,i)=>{
+  const pos=new V().copy(u.n).sub(s.center).applyQuaternion(frame.q).add(frame.center)
+  peak=Math.max(peak,pos.distanceTo(new V().fromArray(frame.p,i*3)))
+  pos.toArray(p,i*3)
+ })
+ return {p,peak,failed:new Uint8Array(s.beams.length)}
+}
 function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
@@ -1631,7 +1641,7 @@ function tapeStep(delta){
 click('tapeBack',()=>{stopTape();tapeStep(-1)})
 click('tapeForward',()=>{stopTape();tapeStep(1)})
 $('tapeFrame').oninput=()=>{stopTape();drawTape()}
-$('tapeAxis').onchange=drawTape
+$('tapeAxis').onchange=drawTape;$('compareTape').onchange=drawTape
 click('tapeGo',()=>{
  if(tapeTimer)return stopTape()
  if(+$('tapeFrame').value>=tape.length-1)$('tapeFrame').value=0
@@ -1643,6 +1653,11 @@ function drawTape(){
  const [x,y]=[[2,1],[0,2],[0,1]][$('tapeAxis').selectedIndex]
  const drawings=frame.cars.map((data,i)=>({data,rig:fleet[i],color:['#73efd0','#ffac64','#88b9ff'][i%3]}))
  $('tapeTime').textContent=frame.time.toFixed(3)+' s · '+(+$('tapeFrame').value+1)+' / '+tape.length+' frames · 120 Hz'
+ if($('compareTape').checked){
+  const overlay=originalOverlay(frame.cars[driverIndex],rig)
+  drawings.unshift({data:overlay,rig,color:'#c2d2e580'})
+  $('tapeTime').textContent+=' · Driver peak displacement '+(overlay.peak*100).toFixed(1)+' cm'
+ }
  let X=[],Y=[]
  for(const {data} of drawings)for(let i=0;i<data.p.length;i+=3){X.push(data.p[i+x]);Y.push(data.p[i+y])}
  const l=Math.min(...X),r=Math.max(...X),d=Math.min(...Y),u=Math.max(...Y)

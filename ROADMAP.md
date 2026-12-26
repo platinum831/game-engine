@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **70** ・ 🟡 Partial **21** ・ 🔵 Planned **131** ・ ⚪ Later **3**
+🟢 Available **71** ・ 🟡 Partial **21** ・ 🔵 Planned **130** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -60,7 +60,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | High-speed crash replay recorder | Test equipment | 🟢 Available |
 | Live force and stress graphs | Test equipment | 🟢 Available |
 | Damage heatmaps | Test equipment | 🟢 Available |
-| Before-and-after deformation comparison | Test equipment | 🔵 Planned |
+| Before-and-after deformation comparison | Test equipment | 🟢 Available |
 | Custom node and beam structures | Collision Range | 🟢 Available |
 | Permanent deformation and broken beams | Collision Range | 🟢 Available |
 | Detachable parts | Collision Range | 🟢 Available |

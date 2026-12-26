@@ -56,3 +56,6 @@ Press B and toggle Damage map. Cyan means undamaged. The color moves through yel
 
 ## Crash replay
 During Play click Replay. It pauses live physics and shows a wireframe recording for the fleet. Drag the timeline, step single frames, play at quarter speed or switch projection. Return restores the previous pause state. The in-memory buffer retains up to six seconds at 120 Hz, reduced for large fleets. Reset clears it. This records simulation states, not video.
+
+## Compare original
+In Replay enable Compare original to see a pale reference for the selected driver, aligned to the recorded chassis orientation and center. The readout is the largest node displacement in that frame, including loose parts and suspension travel. It is not permanent strain.
