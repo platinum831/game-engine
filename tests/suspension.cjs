@@ -18,7 +18,19 @@ for(const layout of ['Independent','Solid axle','Double wishbone','MacPherson st
  await p.fill('[data-axle=bar]','12000')
  await p.getByText('Insert axle',{exact:true}).click()
 }
-const {tireRate}=await import('../src/suspension.mjs')
+const {tireRate,tireAir}=await import('../src/suspension.mjs')
+const leak={heat:24,wear:0,punctured:true}
+tireAir(leak,32,1)
+assert.ok(leak.pressure<32&&leak.pressure>20&&!leak.flat)
+const fine={heat:24,wear:0,punctured:true}
+for(let i=0;i<720;i++)tireAir(fine,32,1/720)
+assert.ok(Math.abs(fine.pressure-leak.pressure)<1e-8)
+tireAir(leak,32,15)
+assert.equal(leak.failure,'Flat')
+for(const tire of [{heat:176,wear:0},{heat:24,wear:1}]){
+ tireAir(tire,32,.001)
+ assert.ok(tire.flat&&tire.pressure===0&&tire.failure==='Blowout')
+}
 assert.equal(tireRate({},1,1),175000)
 assert.ok(tireRate({sidewall:90000},1,1)>tireRate({sidewall:30000},1,1))
 await p.selectOption('#labList','nodes:8')

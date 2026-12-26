@@ -1,5 +1,5 @@
 import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
-import {barsFor,rollStep,wheelTilt,tireRate} from './suspension.mjs'
+import {barsFor,rollStep,wheelTilt,tireRate,tireAir} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
 import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
@@ -998,7 +998,7 @@ dir.set(-Math.sin(m.rotation.y),0,-Math.cos(m.rotation.y))
 m.position.addScaledVector(dir.normalize(),(a.speed??o.pace)*dt)}
 if(o.frames?.length||o.npc&&o.npc!=='Still'){boxes[i].setFromObject(m);if(rb){rb.position.copy(m.position);rb.quaternion.copy(m.quaternion);rb.aabbNeedsUpdate=true}}}
 let hit=box.intersectsBox(boxes[i])||(['Building','Solid'].includes(o.role)&&box.clone().expandByScalar(.06).intersectsBox(boxes[i]))
-if(hit&&o.role==='Spikes'&&rig)for(let u of rig.hubs)if(boxes[i].distanceToPoint(u.p)<u.n.r)u.flat=true
+if(o.role==='Spikes'&&rig)for(const car of fleet)for(const u of car.hubs)if(boxes[i].distanceToPoint(u.p)<u.n.r)u.punctured=true
 if(hit&&o.role==='Spikes'&&car)tune.flat.fill(true)
 if(o.role==='Building'&&hit&&keys.KeyE&&elapsed-(a.strike||0)>.32){a.strike=elapsed;a.health=(a.health??o.hp??20)-6;if(a.health<=0)destroy(a)}
 for(let [j,r] of (o.rules||[]).entries()){
@@ -1398,6 +1398,7 @@ if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.
 if(g.water==='Lake'&&u.p.y<wave(u.p.x,u.p.z)){u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
+tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
 u.omega+=(powered?s.perWheel*(n.split??1):0)*tc*h/I
@@ -2403,7 +2404,7 @@ if(rig.lostMount)$('carsNow').textContent+='\nDrive disconnected · '+rig.lostMo
 $('fleetNext').hidden=fleet.length<2
 $('fleetView').textContent=matchCam?'G · Chase':'G · Track'
 $('tireStats').hidden=!showTires
-if(showTires)$('tireStats').textContent='Hub    kN    slip    angle    °C   psi  wear\n'+rig.hubs.map(u=>[u.id,(u.load/1000).toFixed(1),Math.round(100*u.slip)+'%',Math.round(u.alpha/rad)+'°',Math.round(u.heat),u.pressure.toFixed(1),Math.round(u.wear*100)+'%'].map((v,i)=>String(v).padStart([3,6,8,8,6,6,6][i])).join('')).join('\n')
+if(showTires)$('tireStats').textContent='Hub    kN    slip    angle    °C   psi  wear\n'+rig.hubs.map(u=>[u.id,(u.load/1000).toFixed(1),Math.round(100*u.slip)+'%',Math.round(u.alpha/rad)+'°',Math.round(u.heat),u.pressure.toFixed(1),Math.round(u.wear*100)+'%'].map((v,i)=>String(v).padStart([3,6,8,8,6,6,6][i])).join('')+' '+(u.failure||'')).join('\n')
 }
 for(let [id,key] of [['fleetNext','KeyV'],['fleetView','KeyG'],['tiresBtn','KeyY']])click(id,()=>{$(id).blur();fleetKey(key)})
 
@@ -2489,8 +2490,7 @@ contacts(a,b);contacts(b,a)
 }}
 function wheelPatch(u,normal,depth,h,ground,normalSpeed){
 let r=u.own,d=r.def,n=u.n
-let radius=n.r*(u.flat?.61:1),psi=clamp(Number(n.psi)||Number(d.psi)||32,5,80)
-u.pressure=u.flat?0:clamp((psi+14.7)*(u.heat+273.15)/297.15-14.7,4,110)
+let radius=n.r*(u.flat?.61:1)
 let pressure=u.flat?.15:clamp(u.pressure/32,.28,2.5),width=clamp(n.width/.25,.45,2.5)
 let k=tireRate(n,pressure,width)
 let load=clamp(k*depth*(1+2.4*depth/radius)-.74*Math.sqrt(k*n.m)*normalSpeed,0,Math.max(30000,n.m*1800))

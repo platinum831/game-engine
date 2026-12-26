@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **98** ・ 🟡 Partial **16** ・ 🔵 Planned **108** ・ ⚪ Later **3**
+🟢 Available **100** ・ 🟡 Partial **16** ・ 🔵 Planned **106** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -118,8 +118,8 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Individual tread blocks | Tires | 🔵 Planned |
 | Sidewall stiffness | Tires | 🟢 Available |
 | Tire debeading | Tires | 🔵 Planned |
-| Progressive air leaks | Tires | 🔵 Planned |
-| Blowouts | Tires | 🔵 Planned |
+| Progressive air leaks | Tires | 🟢 Available |
+| Blowouts | Tires | 🟢 Available |
 | Flat spotting | Tires | 🔵 Planned |
 | Hydroplaning | Tires | 🔵 Planned |
 | Mud buildup inside tread | Tires | 🔵 Planned |

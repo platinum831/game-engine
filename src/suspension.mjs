@@ -47,3 +47,21 @@ export function wheelTilt(axis,body){
 export function tireRate(node,pressure,width){
  return ((node.sidewall??54250)+120750*pressure)*Math.sqrt(width)
 }
+
+// Integrate once per physics step, including when a wheel is airborne.
+export function tireAir(u,psi,dt){
+ if(u.flat)return
+ if(u.heat>=175||u.wear>=1){
+  u.failure='Blowout'
+  u.flat=true
+  u.pressure=0
+  return
+ }
+ if(u.punctured)u.air=(u.air??1)*Math.exp(-.25*dt)
+ const warm=(psi+14.7)*(u.heat+273.15)/297.15-14.7
+ u.pressure=Math.max(4,Math.min(110,warm))*(u.air??1)
+ if(u.punctured){
+  u.failure='Leak'
+  if(u.pressure<1){u.failure='Flat';u.flat=true;u.pressure=0}
+ }
+}
