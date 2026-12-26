@@ -22,7 +22,7 @@ namespace JunkyardGarage.Portable {
             return version==1 && ids!=null && ids.Length==Id.All().Length &&
                 Id.All().All(k=>ids.Contains(k)) &&
                 (holder==Id.Bench || holder==Id.Pack || holder==Id.Truck) &&
-                Math.Abs(x)<=10 && Math.Abs(z)<=8 && y>=0 && y<=6 &&
+                Math.Abs(x)<=10 && z>=-10 && z<=16 && y>=0 && y<=6 &&
                 Math.Abs(yaw)<100000 && Math.Abs(pitch)<=1.6;
         }
         // Ownership transfer is exclusive. A single instance cannot occupy two slots.

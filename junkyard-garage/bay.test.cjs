@@ -1,0 +1,32 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ try{
+ const page=await browser.newPage()
+ page.on('pageerror',e=>{console.error(e.message);process.exitCode=1})
+ await page.addInitScript(()=>{
+  window.garageStart={mode:'test',state:{x:0,y:.91,z:4,yaw:0,pitch:0,holder:'jg.world.bench.001'},
+   bench:'jg.world.bench.001',truck:'jg.vehicle.shop-truck.001',part:'jg.part.alternator.001',pack:'pack'}
+  window.chrome??={}
+  window.chrome.webview={addEventListener(){},postMessage(){}}
+ })
+ await page.goto(pathToFileURL(require('path').resolve('out/Game.html')).href)
+ await page.waitForFunction(()=>window.bayTest,{},{timeout:15000})
+ await page.evaluate(()=>{
+  const {player,step,keys,door,light,tick}=bayTest,p=player.position
+  function press(code){document.body.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}))}
+  function walk(key,n){keys[key]=true;for(let i=0;i<n;i++)step(1/120);keys[key]=false}
+  function check(ok,msg){if(!ok)throw Error(msg+' '+p.toArray())}
+  press('KeyO');tick(2)
+  walk('KeyS',240);check(p.z>9&&p.z<9.5,'closed gate')
+  p.set(4,.91,9);press('KeyL');check(!light.visible,'switch')
+  press('KeyO');tick(2);check(door.min.y>4,'open gate')
+  p.set(0,.91,8);walk('KeyS',120);check(p.z>11,'cross threshold')
+  p.set(3.6,.91,11);press('KeyO');tick(2);check(door.min.y<.1,'exterior switch')
+  p.set(7,.91,6);walk('KeyD',120);check(p.x<8.5,'wall')
+ })
+ console.log('Bay gate, proximity, switches, crossing and wall collision passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
+
