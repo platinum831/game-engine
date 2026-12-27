@@ -112,6 +112,7 @@ export function lab(plan,apply){
  bind(pump,draft,'cableLength','Line length · m',15,1,80)
  bind(pump,draft,'pullKN','Reel pull · kN',30,1,300)
  bind(pump,draft,'breakKN','Line failure · kN',95,1,500)
+ bind(pump,draft,'line','Towing and hoist line',['Cable','Chain','Rope'])
  // attachments
  const picker=document.createElement('select')
  picker.id='cylinderBeam'
@@ -318,7 +319,8 @@ function winch(m){
 }
 export function tension(type,extension,separating){
  if(extension<=0)return 0
- return Math.max(0,extension*55000+separating*1600)
+ const k=type==='Chain'?145000:type==='Rope'?11500:55000
+ return Math.max(0,extension*k+separating*Math.sqrt(k)*6)
 }
 function tow(m,s,keys,dt,speed,fleet){
  const from=m.socket.getWorldPosition(new T.Vector3())
@@ -336,15 +338,38 @@ function tow(m,s,keys,dt,speed,fleet){
  dir.normalize()
  m.length=clamp(m.length-axis(keys,0)*speed*1.8,.4,s.def.cableLength??15)
  const relative=(m.target?m.target.v.dot(dir):0)-s.vel.dot(dir)
- const force=tension('Cable',distance-m.length,relative)
+ const force=tension(s.def.line,distance-m.length,relative)
  if(force>1000*(s.def.breakKN??95))m.parted=true
  m.line.visible=m.hook.visible=!m.parted
- if(m.parted){m.label='Line released · R reset';return}
+ if(m.parted){for(const link of m.links||[])link.visible=false;m.label='Line released · R reset';return}
  const impulse=Math.min(force,1000*(s.def.pullKN??30))*dt
  for(const u of s.nodes)if(u.active)u.v.addScaledVector(dir,impulse/s.mass)
  if(m.target)m.target.v.addScaledVector(dir,-impulse*m.target.w)
  const end=m.root.worldToLocal(m.anchor.clone())
  m.hook.position.copy(end)
- span(m.line,m.socket.position,end)
+ drawLine(m,m.socket.position,end,m.length,s.def.line??'Cable')
  m.label='Winch · U pay out · I reel · N release · '+m.length.toFixed(1)+' m · '+(impulse/dt/1000).toFixed(1)+' kN'
+}
+
+function drawLine(m,start,end,length,type){
+ if(type==='Cable'){span(m.line,start,end);return}
+ m.line.visible=false
+ const chain=type==='Chain'
+ if(!m.links)m.links=Array.from({length:36},()=>{
+  if(!chain)return rod(m.root,.033,0xbf913d)
+  const mesh=new T.Mesh(new T.TorusGeometry(.054,.016,6,12),new T.MeshStandardMaterial({color:0x778391,metalness:.54}))
+  m.root.add(mesh);return mesh
+ })
+ const sag=Math.sqrt(Math.max(0,length**2-start.distanceToSquared(end)))*.43
+ let a=start
+ m.links.forEach((link,i)=>{
+  const t=(i+1)/m.links.length,b=start.clone().lerp(end,t)
+  b.y-=4*sag*t*(1-t)
+  span(link,a,b)
+  if(chain){
+   link.scale.y=(link.scale.y+.06)/.108
+   if(i%2)link.rotateY(Math.PI/2)
+  }
+  a=b
+ })
 }

@@ -69,5 +69,14 @@ assert.ok(s.nodes[0].v.z<0&&other.nodes[0].v.z>0)
 assert.equal(E.tension('Cable',-.1,0),0)
 E.operate(s,{KeyN:true},.1,null,null,[s,other]);assert.ok(s.machine.parted)
 }
+{
+assert.ok(E.tension('Chain',.1,0)>E.tension('Rope',.1,0))
+for(const line of ['Chain','Rope']){
+ const s={def:{machine:'Winch',line},mass:500,vel:new T.Vector3(),forward:new T.Vector3(0,0,-1),mesh:new T.Group(),rotation:new T.Quaternion(),nodes:[]}
+ E.operate(s,{},.01,new T.Group())
+ assert.equal(s.machine.links.length,36)
+ assert.equal(s.machine.links[0].geometry.type,line==='Chain'?'TorusGeometry':'CylinderGeometry')
+}
+}
 // next
 console.log('Equipment solver checks passed')
