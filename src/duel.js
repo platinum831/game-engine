@@ -974,14 +974,16 @@ if(car)initMotor()
 }
 let slopeTime=0,slopeRow=1
 function slopeTick(dt){
- if(!canDig()||g.slides!=='On'||(slopeTime+=dt)<.1)return
+ if(!canDig()||(g.slides!=='On'&&g.erosion!=='On')||(slopeTime+=dt)<.1)return
  slopeTime=0
  for(let pass=0;pass<32;pass++){
   const row=slopeRow;slopeRow=slopeRow%255+1
   for(let i=1;i<256;i++){
    const k=i+257*row
    if(earth.layer(g,-(diffs[k]||0))==='Rigid')continue
-   const move=earth.transport(surface,k,1/scaleLand,lastClimate==='Rain','Slide')
+   const rain=lastClimate==='Rain'
+   const move=(g.slides==='On'&&earth.transport(surface,k,1/scaleLand,rain,'Slide'))||
+    (g.erosion==='On'&&earth.transport(surface,k,1/scaleLand,rain,'Erode'))
    if(!move)continue
    const [to,want]=move,amount=Math.min(want,6+(diffs[k]||0),6-(diffs[to]||0))
    if(amount<=0)continue

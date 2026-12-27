@@ -18,6 +18,8 @@ export function controls(parent,g,input){
  input(parent,g,'snowRate','Snowfall · m/s','number',0,.1)
  g.slides??='Off'
  input(parent,g,'slides','Landslides',['Off','On'])
+ g.erosion??='Off'
+ input(parent,g,'erosion','Rain erosion',['Off','On'])
  // terrain fields
 }
 
@@ -61,6 +63,8 @@ export function transport(surface,k,step,rain,mode){
  const low=downhill(surface,k),drop=surface[k]-surface[low]
  if(!drop)return null
  const repose=(rain?.52:.88)*step
- const amount=mode==='Slide'?Math.max(0,drop-repose)*.23:0
+ const amount=mode==='Slide'?Math.max(0,drop-repose)*.23:rain?Math.min(.008,drop*.045):0
  return amount>1e-6?[low,amount]:null
 }
+
+

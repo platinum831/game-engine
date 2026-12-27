@@ -37,5 +37,10 @@ const s=new Float32Array(66049);s[300]=1
 assert.ok(W.transport(s,300,.25,false,'Slide')[1]>0)
 assert.equal(W.transport(s,300,2,false,'Slide'),null)
 }
+{
+const s=new Float32Array(66049);s[300]=.05
+assert.equal(W.transport(s,300,.25,false,'Erode'),null)
+assert.ok(W.transport(s,300,.25,true,'Erode')[1]>0)
+}
 // next
 console.log('Phase 6 simulation tests passed')
