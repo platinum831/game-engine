@@ -29,6 +29,14 @@ The 461 entries across 24 phases include 371 feature goals, 15 editors, 33 test 
 | 19–21 | Performance, engine architecture, development tools and AI |
 | 22–24 | Additional vehicle types, simulation laboratories and publishing |
 
+### Run a roadmap task
+
+On Windows, open **Relay-Roadmap.cmd** in a trusted checkout with Node.js and the signed-in Codex CLI installed. Keep the launcher window open and its private link to yourself. Use one launcher per checkout.
+
+Choose **Run feature** for one item or **Run section** for every unfinished item in that area of the phase, including filtered items. Confirm the scope to start a separate local Codex job. Available and deferred items have no action. The browser shows the latest message. Reload the roadmap after the job finishes.
+
+Each job can edit the checkout and requests testing and GitHub publication of verified changes. Access depends on local permissions and credentials. Check the final report for any steps that still need attention. The public HTML only copies a prompt to paste into Codex.
+
 ## Guides and limits
 
 Read [Frame Lab](guides/Frame-Lab-Guide.md), [terrain deformation](guides/World-Deformation.md) and [earlier workflow guides](guides). The current editor supersedes earlier 3D builds. Multi-vehicle deformation requires Frame Lab rigs. High-speed impacts can clip, large rigs increase CPU cost and crash damage resets on replay. This simulation is intended for games.
