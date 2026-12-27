@@ -1090,6 +1090,7 @@ if(car&&tune.fire)burst(p.clone().add(new V(0,.6,-1.45).applyQuaternion(player.q
 let inv=Object.entries(bag).filter(([k,v])=>v>0).map(([k,v],i)=>(i===selectedItem?'› ':'')+k+' ×'+v)
 let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')]
 if(rig)text.push(rig.shaftBroken?'DRIVESHAFT BROKEN · R reset':'Shaft twist '+((rig.twist||0)/rad).toFixed(2)+'°')
+if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune).ingestion*100)+'%')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
@@ -1255,6 +1256,8 @@ let table=t.curve,q=table.findIndex(a=>a[0]>=t.rpm),right=table[q<0?table.length
 let torque=q<0?0:T.MathUtils.lerp(left[1],right[1],clamp((t.rpm-left[0])/(right[0]-left[0]||1),0,1))
 if(t.fire)t.engine=Math.max(0,t.engine-.18*dt)
 t.fuel=Math.max(0,t.fuel-(.00027+.004*Math.abs(gas)*t.rpm/3600)*dt*d.burn)
+t.gas=gas
+torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
 let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft:0
 let axles=[d.drive!=='RWD',d.drive!=='FWD'],per=force/(axles.filter(Boolean).length||1)
 for(let i=0;i<4;i++){
@@ -1505,6 +1508,8 @@ const coupled=Math.max(idle+Math.abs(s.gas)*700,rpm*ratio)
 s.rpm+=((open?free:coupled+(free-coupled)*(1-(s.engagement??0)))-s.rpm)*(1-Math.exp(-17*dt))
 let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
+const pMotor=s.mesh.position
+torque*=earth.intake(s,g,wave(pMotor.x,pMotor.z)-pMotor.y,dt)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum

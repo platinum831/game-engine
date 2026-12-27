@@ -32,6 +32,8 @@ export function controls(parent,g,input){
  input(parent,g,'inflow','Flood rise · m/s','number',0,1)
  input(parent,g,'drain','Drainage · m/s','number',0,1)
  input(parent,g,'rainRunoff','Rain runoff · m/s','number',0,.5)
+ g.intakeHeight??=.65
+ input(parent,g,'intakeHeight','Intake above vehicle center · m','number',-.5,4)
  // terrain fields
 }
 
@@ -137,4 +139,11 @@ export function spray(prev,depth,vertical,speed){
 export function flood(g,level,weather,dt){
  const rate=(g.inflow??0)+(weather==='Rain'?(g.rainRunoff??0):0)-(g.drain??0)
  return clamp(level+rate*dt,-1000,1000)
+}
+
+export function intake(s,g,depth,dt){
+ const over=depth-(g.intakeHeight??.65)
+ const rate=over>0?Math.min(2,.35+over)*(1+Math.abs(s.gas||0)):-.25
+ s.ingestion=clamp((s.ingestion||0)+rate*dt,0,1)
+ return 1-.75*s.ingestion
 }

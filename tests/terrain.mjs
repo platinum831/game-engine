@@ -76,5 +76,11 @@ assert.equal(W.spray({depth:1},.2,0,0),0)
 assert.equal(W.flood({inflow:.2,drain:.1},1,'Clear',10),2)
 assert.equal(W.flood({rainRunoff:.1,drain:.2},1,'Rain',10),0)
 }
+{
+const s={gas:1}
+assert.ok(W.intake(s,{},1,.3)<1)
+assert.equal(W.intake(s,{},0,5),1)
+assert.equal(W.intake(s,{intakeHeight:2},1,.1),1)
+}
 // next
 console.log('Phase 6 simulation tests passed')
