@@ -83,11 +83,22 @@ export function blockMesh(T,w,n){
    const a=i*Math.PI/24,mask=tread(n,i)
    const radius=n.r*.988-(u.ring?.[i]||0)
    for(let lane=0;lane<3;lane++)if(mask&(1<<lane)){
-    pose.position.set((lane-1)*n.width*.27,radius*Math.cos(a),radius*Math.sin(a))
+    pose.position.set((lane-1)*n.width*.27+(u.unseated||0)*n.width*.36,radius*Math.cos(a),radius*Math.sin(a))
     pose.rotation.x=a;pose.updateMatrix()
     mesh.setMatrixAt(count++,pose.matrix)
    }
   }
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true
+ }
+}
+
+export function beadStep(u,lateral,load,dt){
+ if(u.flat||u.unseated)return
+ const threshold=1.3+u.pressure*.095
+ const overload=Math.max(0,Math.abs(lateral)-threshold)
+ u.beadStress=Math.max(0,(u.beadStress||0)+dt*(load>1800&&overload?overload*load/3500:-2))
+ if(u.beadStress>.32){
+  u.unseated=Math.sign(lateral)
+  u.flat=true;u.failure='Debeaded';u.pressure=0
  }
 }

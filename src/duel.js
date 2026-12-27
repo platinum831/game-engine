@@ -2547,6 +2547,7 @@ let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[g.soi
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)
 let loadFactor=clamp((3300*width/Math.max(700,load))**.105,.68,1.15)
+P4.beadStep(u,vy,load,h)
 const footprint=(P4.coverage(n,(P4.sector(u.angle)+47)%48)+2*P4.coverage(n,(P4.sector(u.angle)+0)%48)+P4.coverage(n,(P4.sector(u.angle)+1)%48))/4
 let grip=(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
 let peakX=dirt?.17:.118,peakY=(sport?.104:.135)/Math.sqrt(width)
@@ -2613,7 +2614,7 @@ const segment=Math.floor(i/count),weight=(profile[i%count][1]-.56)/.44
 const flex=(u.ring?.[segment]||0)*weight
 const shrink=1-flex/n.r
 let push=Math.max(0,floor-vertical*shrink)
-pos.setXYZ(i,x*(1+(push+flex)/n.r*.7),y*shrink+push*cs/t,z*shrink-push*sn/t)}
+pos.setXYZ(i,(u.unseated||0)*n.width*.36*weight+x*(1+(push+flex)/n.r*.7),y*shrink+push*cs/t,z*shrink-push*sn/t)}
 pos.needsUpdate=true
 }
 }

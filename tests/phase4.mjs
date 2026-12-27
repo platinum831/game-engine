@@ -56,3 +56,9 @@ update({});assert.equal(w.children[0].count,120)
 assert.equal(F.coverage({pattern:'1'},0),1/3)
 assert.equal(F.coverage({},0),1)
 }
+
+{
+const low={pressure:6},full={pressure:38}
+for(let i=0;i<300;i++){F.beadStep(low,-4,4500,1/720);F.beadStep(full,-4,4500,1/720)}
+assert.equal(low.unseated,-1);assert.ok(low.flat&&!full.flat)
+}
