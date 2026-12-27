@@ -2,7 +2,7 @@ import * as sound7 from './vehicleSound.mjs'
 import * as stage7 from './stage7.mjs'
 import * as graphics from './graphics.mjs'
 import * as P4 from './phase4.mjs'
-import {differential,differentials,shaft,clutch,dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
+import {engineLab,differential,differentials,shaft,clutch,dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
 import {barsFor,rollStep,wheelTilt,tireRate,tireAir} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
@@ -2262,6 +2262,9 @@ $('viewLab').value=projection='Orbit';resetLab();labNotice('Axle inserted. All n
 function tuneAxle(tire){
  P4.tuningLab(plan,tire,draft=>{rigCheck(draft,false);saveLab();plan=draft;resetLab()})
 }
+click('engineLabBtn',()=>engineLab(plan,draft=>{
+ saveLab();plan=draft;resetLab()
+}))
 click('tireLab',()=>tuneAxle(true))
 click('suspLab',()=>tuneAxle(false))
 click('axleRig',axleTool)

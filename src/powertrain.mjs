@@ -132,3 +132,55 @@ export function curveAt(r,rpm){
  const i=Math.min(3,Math.floor(t)),a=r['point'+i],b=r['point'+(i+1)]
  return (a+(b-a)*(t-i))*.01
 }
+
+export function engineLab(plan,apply){
+ const draft=structuredClone(plan)
+ const d=document.createElement('dialog')
+ d.id='engineLab'
+ d.style.cssText='color:#eaf4ff;background:#142332;border:1px solid #536878;border-radius:12px;padding:22px;width:min(840px,92vw);max-height:90vh;overflow:auto'
+ document.body.append(d)
+ d.innerHTML='<h2>Engine Lab</h2><p>Torque is referenced to a 2.0 L engine at 10:1 compression. Custom curve points span idle to the rev limiter.</p>'
+ const summary=document.createElement('h3'),form=document.createElement('div')
+ form.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:8px'
+ d.append(summary,form)
+ function button(label,fn){
+  const el=document.createElement('button');el.textContent=label;el.onclick=fn;d.append(el)
+ }
+ function field(key,label,options){
+  const row=document.createElement('label')
+  row.textContent=label
+  row.style.cssText='display:grid;gap:4px'
+  const input=document.createElement(options?'select':'input')
+  input.dataset.engine=key;row.append(input);form.append(row)
+  if(options)for(const value of options)input.add(new Option(value,value))
+  input.oninput=()=>{
+   draft[key]=options?input.value:input.type==='checkbox'?input.checked:+input.value
+   refresh()
+  }
+  return input
+ }
+ draft.induction??='Natural'
+ field('induction','Induction',induction).value=draft.induction
+ const curve=field('customCurve','Custom torque curve')
+ curve.type='checkbox';curve.checked=!!draft.customCurve
+ for(const [key,label,min,max,base,step] of [['torque','Reference torque · Nm',0,5000,300,1],...dimensions]){
+  const el=field(key,label)
+  el.type='number';el.min=min;el.max=max;el.step=step;el.required=true
+  el.value=draft[key]??=base
+ }
+ function valid(){
+  const bad=form.querySelector(':invalid')
+  if(bad){bad.reportValidity();return false}
+  validateEngine(draft);return true
+ }
+ function refresh(){
+  summary.textContent=litres(draft).toFixed(3)+' L · '+draft.cylinders+' cylinders · '+draft.idle+'–'+draft.redline+' rpm'
+  // live graph
+ }
+ refresh()
+ button('Apply engine',()=>{if(valid()){apply(draft);d.close()}})
+ button('Cancel',()=>d.close())
+ // tools
+ d.onclose=()=>d.remove()
+ d.showModal()
+}
