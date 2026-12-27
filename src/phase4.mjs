@@ -131,3 +131,38 @@ export function packMud(u,mud,speed,h){
  pockets[i]=Math.max(0,Math.min(1,pockets[i]+h*(pickup*(1-pockets[i])-shed*pockets[i])))
  return pockets[i]
 }
+
+function modal(title){
+ const d=document.createElement('dialog')
+ d.style.cssText='width:min(660px,90vw);padding:24px;background:#152431;color:#eff7ff;border:1px solid #4c6577;border-radius:12px;max-height:88vh;overflow:auto'
+ document.body.append(d)
+ d.onclose=()=>d.remove()
+ d.onkeydown=e=>e.stopPropagation()
+ d.innerHTML='<h2>'+title+'</h2>'
+ d.showModal()
+ return d
+}
+function action(d,label,fn){
+ const b=document.createElement('button')
+ b.textContent=label;b.onclick=fn;d.append(b);return b
+}
+export function designer(n,commit){
+ const d=modal('Tread designer')
+ d.innerHTML+='<p>Each column is one step around the tire. Select the blocks to keep in each of three lanes. The 12-step pattern repeats four times.</p>'
+ const pattern=Array.from({length:12},(_,i)=>tread(n,i))
+ const grid=document.createElement('div')
+ grid.style.cssText='display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:18px 0'
+ d.append(grid)
+ function draw(){
+  grid.replaceChildren()
+  for(let j=0;j<3;j++)pattern.forEach((mask,i)=>{
+   const on=!!(mask&(1<<j))
+   const b=action(grid,on?'▰':'·',()=>{pattern[i]^=1<<j;draw()})
+   b.style.cssText='height:44px;color:#16232d;background:'+(on?'#ffb557':'#506373')
+   b.setAttribute('aria-label','Block '+j+' '+i)
+  })
+ }
+ draw()
+ action(d,'Apply tread',()=>{commit(pattern.join(''));d.close()})
+ action(d,'Cancel',()=>d.close())
+}

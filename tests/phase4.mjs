@@ -83,3 +83,7 @@ assert.ok(u.mud[24]>.6)
 for(let i=0;i<720;i++)F.packMud(u,false,25,1/720)
 assert.ok(u.mud[24]<.01)
 }
+
+{
+assert.equal(F.tread({pattern:'01234567'},10),2)
+}

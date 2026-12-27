@@ -1194,6 +1194,7 @@ if(full&&r.nodes.length<2)throw Error('Add two or more nodes.')
 if(!String(r.ratios).split(',').every(n=>+n>0&&+n<=12))throw Error('Use positive gear ratios separated by commas.')
 for(let k of ['steer','torque','brake','psi','mu','drag','final'])if(!Number.isFinite(r[k])||r[k]<0||r[k]>50000)throw Error('Check '+k)
 for(let [i,p] of r.nodes.entries()){
+if(p.pattern!=null&&!/^[0-7]{12}$/.test(p.pattern))throw Error('Invalid tread pattern')
 if(p.sidewall!=null&&(!Number.isFinite(p.sidewall)||p.sidewall<10000||p.sidewall>200000))throw Error('Invalid tire sidewall stiffness')
 if(p.bar!=null&&(!Number.isFinite(p.bar)||p.bar<0||p.bar>100000))throw Error('Invalid anti-roll rate')
 if(p.split!=null&&(!Number.isFinite(p.split)||p.split<=0||p.split>10000))throw Error('Invalid hub torque weight')
@@ -1915,6 +1916,7 @@ obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
 toggle.onchange=()=>{saveLab();obj.hub=toggle.checked;obj.r=obj.hub?.37:.065;renderFields();paintLab()}
 if(obj.hub){
+ button(p,'Design tread',()=>P4.designer(obj,pattern=>{saveLab();obj.pattern=pattern;renderFields();paintLab()}))
  obj.film??=4;list(num('film','Rain test film · mm',0,15))
  obj.caster??=0;obj.kpi??=0;obj.scrub??=0
  list(num('caster','Caster · °',-15,25),num('kpi','Kingpin inclination · °',-20,35),num('scrub','Scrub radius · mm',-150,150))
