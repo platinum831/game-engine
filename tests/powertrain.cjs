@@ -74,10 +74,21 @@ assert.ok(s.shaftBroken)
 assert.equal(E.shaft({},s,-80,1/120),0)
 await set('shaftLimit',5000)
 }
+{
+const s={def:{differential:'Open'},hubs:[10,40,80].map((omega,i)=>({omega,active:true,n:{r:.3,m:i+1,drive:true,axle:i<2?1:2}}))}
+E.differential(s,.01);assert.equal(s.hubs[0].omega,10)
+s.def.differential='Limited slip';E.differential(s,.01)
+assert.ok(s.hubs[0].omega>10&&s.hubs[0].omega<30)
+s.def.differential='Locked';E.differential(s,.01)
+assert.ok(s.hubs.slice(0,2).every(h=>Math.abs(h.omega-30)<1e-8))
+assert.equal(s.hubs[2].omega,80)
+await p.selectOption('[data-rig=differential]','Locked')
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)
 assert.equal(data.shaftLimit,5000)
+assert.equal(data.differential,'Locked')
 assert.equal(data.capacity,800)
 assert.equal(data.cylinders,6)
 assert.equal(data.induction,'Turbo')

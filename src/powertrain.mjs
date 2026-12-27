@@ -1,4 +1,5 @@
 export const dimensions=[
+ ['lockRate','Limited slip coupling · 1/s',1,150,18,1],
  ['shaftK','Shaft rigidity · Nm/rad',1000,200000,24000,1],
  ['shaftLimit','Shaft failure · Nm',100,60000,4200,1],
  ['capacity','Clutch capacity · Nm',20,12000,650,1],
@@ -15,6 +16,7 @@ export const dimensions=[
 ]
 export const induction=['Natural','Turbo','Supercharger']
 export function validateEngine(r){
+ if(r.differential!==undefined&&!differentials.includes(r.differential))throw Error('Unknown differential')
  if(r.induction!==undefined&&!induction.includes(r.induction))throw Error('Invalid induction')
  for(const [key,label,min,max] of dimensions){
   const value=r[key]
@@ -94,4 +96,28 @@ export function shaft(r,s,input,h){
   return 0
  }
  return k*s.twist+c*s.twistRate
+}
+
+export const differentials=['Open','Limited slip','Locked']
+export function differential(s,dt){
+ const mode=s.def.differential
+ if(!mode||mode==='Open')return
+ if(!s.driveGroups){
+  const groups=new Map()
+  for(const u of s.hubs)if(u.n.drive){
+   const key=u.n.axle??('station'+Math.round(u.n.z*10))
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(u)
+  }
+  s.driveGroups=[...groups.values()]
+ }
+ const fraction=mode==='Locked'?1:1-Math.exp(-dt*(s.def.lockRate??18))
+ for(const group of s.driveGroups){
+  let momentum=0,total=0
+  for(const u of group)if(u.active){
+   const inertia=.56*u.n.m*(u.n.r*(u.flat?.61:1))**2
+   momentum+=inertia*u.omega;total+=inertia
+  }
+  if(total)for(const u of group)if(u.active)u.omega+=fraction*(momentum/total-u.omega)
+ }
 }

@@ -2,7 +2,7 @@ import * as sound7 from './vehicleSound.mjs'
 import * as stage7 from './stage7.mjs'
 import * as graphics from './graphics.mjs'
 import * as P4 from './phase4.mjs'
-import {shaft,clutch,dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
+import {differential,differentials,shaft,clutch,dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
 import {barsFor,rollStep,wheelTilt,tireRate,tireAir} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
@@ -1937,6 +1937,8 @@ let list=(...xs)=>xs.forEach(a=>spec(p,obj,...a))
 let num=(k,l,min,max)=>[k,l,'number',min,max]
 if(!chosen){
 elem('h3',p,'Engine · '+litres(plan).toFixed(3)+' L')
+plan.differential??='Open'
+list(['differential','Axle differential',differentials])
 plan.induction??='Natural'
 list(['induction','Induction',induction])
 for(const [key,label,min,max,value,step] of dimensions){
@@ -2658,7 +2660,7 @@ function solveRig(dt){
 let own=rig,h=dt/6
 for(let s of fleet){if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
 for(let sub=0;sub<6;sub++){
-for(let s of fleet){integrate(s,h);s.testTime=(s.testTime||0)+h}
+for(let s of fleet){integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
 meet()
 for(let s of fleet)yieldFrame(s,dt,sub,h)
 }
