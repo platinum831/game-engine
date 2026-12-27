@@ -19,7 +19,7 @@ export function road(g,points,w){
   o.r[1]=Math.atan2(b.x-a.x,b.z-a.z)*180/Math.PI
   out.push(o)
  }
- // junctions
+ junctions(g,out)
  return out
 }
 export function generate(g,tool,points,w,seed){
@@ -67,4 +67,25 @@ export function buildPanel(parent,g){
  }
  // more controls
  draw()
+}
+
+export function crossing([a,b],[c,d]){
+ const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-c[0],vz=d[1]-c[1]
+ const det=ux*vz-uz*vx
+ if(Math.abs(det)<.00001)return
+ const dx=c[0]-a[0],dz=c[1]-a[1]
+ const t=(dx*vz-dz*vx)/det,u=(dx*uz-dz*ux)/det
+ if(t>=0&&t<=1&&u>=0&&u<=1)return [a[0]+t*ux,a[1]+t*uz]
+}
+function junctions(g,out){
+ const existing=(g.objects||[]).filter(o=>o.road)
+ const added=[]
+ for(const o of out)for(const q of existing){
+  const point=crossing(o.road,q.road)
+  if(!point)continue
+  const [x,z]=point,w=Math.max(o.s[0],q.s[0])
+  if(added.some(a=>Math.hypot(a.p[0]-x,a.p[2]-z)<w*.5))continue
+  added.push(box('Intersection',[x,elevation(g,x,z)+.052,z],[w,.022,w],'#55616b','Decor',{junction:true}))
+ }
+ out.push(...added)
 }
