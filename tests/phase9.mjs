@@ -31,5 +31,12 @@ assert.deepEqual(a,W.scatter({},1,2,6,42))
 const trees=W.grove({},0,0,8,1)
 assert.ok(trees.some(o=>o.name==='Shrub')&&trees.some(o=>o.name==='Crown'))
 }
+{
+for(const t of [false,true]){
+ const parts=W.crossingKit({},[[0,0],[10,0]],6,t)
+ assert.equal(parts[0].s[0],10)
+ assert.ok(parts.some(o=>o.name===(t?'Tunnel roof':'Pier')))
+}
+}
 // next
 console.log('World construction and destruction tests passed')

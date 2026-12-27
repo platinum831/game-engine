@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Forest brush','Scatter','City','Building','Road']
+const modes=['Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -29,11 +29,13 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='City')return city(g,x,z,w,seed)
  if(tool==='Scatter')return scatter(g,x,z,w,seed,source)
  if(tool==='Forest brush')return points.flatMap(([u,v],i)=>grove(g,u,v,w,seed+i))
+ if(tool==='Bridge')return crossingKit(g,points,w,false)
+ if(tool==='Tunnel')return crossingKit(g,points,w,true)
  // generate
  return []
 }
 export function buildPanel(parent,g,selected){
- parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
+ parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
  const el=id=>parent.querySelector('#'+id),canvas=el('siteMap'),ctx=canvas.getContext('2d')
  canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:512px;cursor:crosshair;margin:12px 0'
  const points=[],report=el('siteReport')
@@ -156,4 +158,25 @@ export function grove(g,x,z,w,seed){
   return [box('Trunk',[u,y+h/2,v],[.38,h,.38],'#68452e','Building',{siteId:id,shape:'Cylinder',hp:12}),
    box('Crown',[u,y+h,v],[h*.72,h*.9,h*.72],'#2f7049','Decor',{shape:'Sphere',siteParent:id})]
  })
+}
+
+export function crossingKit(g,points,w,tunnel){
+ if(points.length<2)throw Error('Choose two endpoints.')
+ const [a,b]=points,[x,z]=a,dx=b[0]-x,dz=b[1]-z
+ const length=Math.hypot(dx,dz)
+ if(length<2)throw Error('Choose a longer crossing.')
+ const along=Math.abs(dx)>Math.abs(dz),out=[]
+ const h=Math.max(elevation(g,...a),elevation(g,...b))
+ const add=(name,side,offset,y,width,height,len,color)=>{
+  const p=along?[x+dx/2+offset,y,z+side]:[x+side,y,z+dz/2+offset]
+  out.push(box(name,p,along?[len,height,width]:[width,height,len],color,'Solid'))
+ }
+ const span=along?Math.abs(dx):Math.abs(dz)
+ add('Deck',0,0,h-.13,w,.26,span,'#515866')
+ for(const side of [-1,1]){
+  add(tunnel?'Lining':'Parapet',side*w/2,0,h+(tunnel?2.5:.42),.22,tunnel?5:.84,span,'#89949c')
+  if(!tunnel)add('Pier',0,side*span*.36,h-2.2,w*.68,4,.8,'#6e7e85')
+ }
+ if(tunnel)add('Tunnel roof',0,0,h+5,w+.4,.4,span,'#435165')
+ return out
 }
