@@ -887,7 +887,7 @@ fill(o,config)
 let b=block('Powertrain • '+o.name)
 fields(b,o,[['gearbox','Transmission',['Automatic','Manual']],['drive','Transfer case',['4WD','RWD','FWD']],['diff','Differentials',['Open','Limited slip','Locked']],['rangeMode','Range',['High','Low']],['ratios','Forward ratios','text'],['final','Final drive','number',1,8],['curve','RPM : torque (Nm)','text'],['fuel','Starting fuel (L)','number',0,200],['burn','Fuel use multiplier','number',0,200]])
 b=block('Chassis and equipment')
-fields(b,o,[['frameType','Body',['Pickup','Flatbed','Cab only']],['skinYaw','Imported nose rotation',['0','90','180','270']],['wheelBase','Wheelbase (m)','number',1.7,3.2],['track','Track (m)','number',1.3,2.6],['radius','Tire radius (m)','number',.22,.72],['psi','Pressure (psi)','number',5,65],['trailer','Trailer',['Off','Cargo']],['glass','Glass breakage',['Enabled','Disabled']],['failures','Mechanical failures',['Enabled','Disabled']]])
+fields(b,o,[['frameType','Body',['Pickup','Flatbed','Cab only']],['skinYaw','Imported nose rotation',['0','90','180','270']],['wheelBase','Wheelbase (m)','number',1.7,3.2],['track','Track (m)','number',1.3,2.6],['radius','Tire radius (m)','number',.22,.72],['psi','Pressure (psi)','number',5,65],['trailer','Trailer',['Off','Cargo','Fifth wheel']],['glass','Glass breakage',['Enabled','Disabled']],['failures','Mechanical failures',['Enabled','Disabled']]])
 o.parts.forEach((q,i)=>{let d=row(b);for(let k of ['x','y','z','w','h','d','limit'])input(d,q,k,k);input(d,q,'color','Tint','color');button(d,'×',()=>{o.parts.splice(i,1);drawStudio()})})
 button(b,'+ Bolt-on panel',()=>{o.parts.push({x:0,y:1,z:0,w:1.5,h:.15,d:.6,limit:10,color:'#424954'});drawStudio()})
 elem('p',b,'Position and size in meters. Limit sets detachment speed in m/s. Q / E shifts, L changes range and H releases or reconnects a nearby trailer.')
@@ -1218,14 +1218,16 @@ tune={}
 function initMotor(){
 fill(driver,config)
 tune={parent:player,wheels:player.userData.wheels,gear:1,rpm:900,radius:driver.radius,ratios:driver.ratios.split(',').map(Number),curve:driver.curve.split(',').map(x=>x.split(':').map(Number)).sort((a,b)=>a[0]-b[0]),fuel:driver.fuel,low:driver.rangeMode==='Low',flat:[false,false,false,false],lost:[false,false,false,false],engine:1,shaft:1,brokenGlass:[],fire:false,axles:[true,true]}
-if(driver.trailer==='Cargo'){
+if(driver.trailer==='Cargo'||driver.trailer==='Fifth wheel'){
+tune.fifth=driver.trailer==='Fifth wheel'
+tune.plate=equipment.pinOffset(driver.wheelBase)
 let trailer=new C.Body({mass:420,shape:new C.Box(new C.Vec3(.95,.28,1.6)),linearDamping:.04,angularDamping:.48})
-body.pointToWorldFrame(new C.Vec3(0,0,4.65),trailer.position);trailer.quaternion.copy(body.quaternion)
+body.pointToWorldFrame(new C.Vec3(0,0,tune.fifth?tune.plate+3.25:4.65),trailer.position);trailer.quaternion.copy(body.quaternion)
 let tow=new C.RaycastVehicle({chassisBody:trailer,indexRightAxis:0,indexForwardAxis:2,indexUpAxis:1})
 for(let x of [-.94,.94])for(let z of [-.48,.72])tow.addWheel({radius:.36,directionLocal:new C.Vec3(0,-1,0),axleLocal:new C.Vec3(1,0,0),chassisConnectionPointLocal:new C.Vec3(x,0,z),suspensionStiffness:42,suspensionRestLength:.42,frictionSlip:3.5,dampingCompression:4,dampingRelaxation:3})
 tow.addToWorld(sim);tune.tow=tow;tune.trailer=trailer
 tune.trailerMeshes=[]
-for(let [x,y,z,w,h,d,c] of [[0,0,0,1.9,.55,3.2,'#667587'],[0,-.1,-2,.13,.14,1,'#383c45'],[0,.56,0,1.72,.6,2.9,'#a4653e']]){
+for(let [x,y,z,w,h,d,c] of [[0,0,0,1.9,.55,3.2,'#667587'],...(tune.fifth?[[0,.68,-2.41,1.42,.15,1.94,'#49586b'],[0,.36,-1.51,1.45,.68,.2,'#49586b'],[0,.51,-3.25,.16,.34,.16,'#e1a449'],[0,.39,-3.25,.86,.09,.56,'#20232b']]:[[0,-.1,-2,.13,.14,1,'#383c45']]),[0,.56,0,1.72,.6,2.9,'#a4653e']]){
 let m=new T.Mesh(geo.Box,new T.MeshStandardMaterial({color:c}));m.scale.set(w,h,d);m.castShadow=true;worldGroup.add(m);tune.trailerMeshes.push([m,new V(x,y,z)])}
 tune.tires=tow.wheelInfos.map(()=>{let m=new T.Mesh(geo.Cylinder,new T.MeshStandardMaterial({color:'#19202a'}));m.scale.set(.72,.32,.72);worldGroup.add(m);return m})
 hitch()
@@ -1234,12 +1236,19 @@ hitch()
 function hitch(){
 if(!tune.trailer)return
 if(tune.link){sim.removeConstraint(tune.link);tune.link=null;return}
+if(tune.fifth){
+ const pivotA=new C.Vec3(0,.4,tune.plate),pivotB=new C.Vec3(0,.4,-3.25)
+ const dist=body.pointToWorldFrame(pivotA).distanceTo(tune.trailer.pointToWorldFrame(pivotB))
+ if(dist>.55||body.velocity.length()>2){notice='Align the kingpin and slow down';return}
+ tune.link=new C.HingeConstraint(body,tune.trailer,{pivotA,pivotB,axisA:new C.Vec3(0,1,0),axisB:new C.Vec3(0,1,0),collideConnected:false,maxForce:170000})
+ sim.addConstraint(tune.link);return
+}
 let a=new C.Vec3(0,0,2.12),b=new C.Vec3(0,0,-2.53)
 if(body.pointToWorldFrame(a).distanceTo(tune.trailer.pointToWorldFrame(b))>.9){notice='Back closer to the trailer';return}
 tune.link=new C.PointToPointConstraint(body,a,tune.trailer,b,65000);sim.addConstraint(tune.link)
 }
 function motorReadout(){
-let t=tune;return [t.reverse?'R':t.gear===0?'N':(driver.gearbox==='Manual'?'M':'D')+t.gear,Math.round(t.rpm)+' rpm',driver.drive+(t.low?' L':' H'),t.fuel.toFixed(2)+' L',t.tow?(t.link?'Towing':'Unhitched'):'',t.flat.some(Boolean)?'Flat tire':'',t.lost.some(Boolean)?'Wheel lost':'',t.fire?'FIRE':'',t.engine<=0?'Engine out':'',t.shaft<=0?'Driveline broken':''].filter(Boolean).join('  ')
+let t=tune;return [t.reverse?'R':t.gear===0?'N':(driver.gearbox==='Manual'?'M':'D')+t.gear,Math.round(t.rpm)+' rpm',driver.drive+(t.low?' L':' H'),t.fuel.toFixed(2)+' L',t.tow?(t.link?(t.fifth?'Fifth wheel locked · H release':'Towing'):'Unhitched'):'',t.flat.some(Boolean)?'Flat tire':'',t.lost.some(Boolean)?'Wheel lost':'',t.fire?'FIRE':'',t.engine<=0?'Engine out':'',t.shaft<=0?'Driveline broken':''].filter(Boolean).join('  ')
 }
 function inputExtra(e){
 if(e.repeat)return

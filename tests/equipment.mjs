@@ -87,5 +87,9 @@ assert.ok(s.machine.payload.y>y+1)
 for(let i=0;i<150;i++)E.operate(s,{KeyN:true},1/120)
 assert.equal(s.machine.payload.y,.5)
 }
+{
+assert.equal(E.pinOffset(2.6),1.3)
+assert.equal(E.pinOffset(4),1.55)
+}
 // next
 console.log('Equipment solver checks passed')

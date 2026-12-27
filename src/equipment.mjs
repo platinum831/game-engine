@@ -418,3 +418,7 @@ function lift(m,s,keys,dt,speed,ground){
  drawLine(m,m.root.worldToLocal(head),m.load.position,m.length,s.def.line??'Cable')
  m.label='Crane · U/I hoist · O/L boom · [ ] slew · N release · '+kg+' kg · '+(force/1000).toFixed(1)+' kN'
 }
+
+export function pinOffset(wheelbase){
+ return clamp(wheelbase*.5,.85,1.55)
+}

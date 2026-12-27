@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **177** ・ 🟡 Partial **6** ・ 🔵 Planned **39** ・ ⚪ Later **3**
+🟢 Available **178** ・ 🟡 Partial **6** ・ 🔵 Planned **38** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -232,7 +232,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Winches and cables | Heavy equipment | 🟢 Available |
 | Chains and ropes | Heavy equipment | 🟢 Available |
 | Crane lifts | Heavy equipment | 🟢 Available |
-| Fifth-wheel couplings | Heavy equipment | 🔵 Planned |
+| Fifth-wheel couplings | Heavy equipment | 🟢 Available |
 | Dump beds | Heavy equipment | 🟢 Available |
 | Mechanical power take-off | Heavy equipment | 🟢 Available |
 | Hydraulic Lab | Dedicated editors | 🟢 Available |
