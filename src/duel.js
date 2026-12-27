@@ -1346,7 +1346,11 @@ for(let u of s.hubs){let n=u.n
   u.camber=joint&&!joint.broken?wheelTilt(joint.b.p.clone().sub(u.p),s)-(joint.e.staticTilt||0):0
  }
 u.steer=n.turn&&u.active?Math.atan(Math.tan(s.steer)/(1+n.x*Math.tan(s.steer)/s.base)):0
-u.steer+=Math.sign(n.x)*(+n.toe||0)*rad;u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
+const aligned=P4.alignment(n,u.steer)
+u.camber=(u.upright||n.layout==='Independent'?u.camber||0:0)+aligned.camber
+u.steer=aligned.yaw+Math.sign(n.x)*(+n.toe||0)*rad+(u.kick||0)
+u.kick=(u.kick||0)*Math.exp(-dt*12)
+u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
 }
 const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=new V(),vtmp=new V(),diff=new V()
 function contact(u,normal,depth,h,ground){
@@ -1908,7 +1912,10 @@ if(obj.bar!=null)list(num('bar','Axle anti-roll · N/m',0,100000))
 obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
 toggle.onchange=()=>{saveLab();obj.hub=toggle.checked;obj.r=obj.hub?.37:.065;renderFields();paintLab()}
-if(obj.hub){obj.sidewall??=54250;list(num('sidewall','Sidewall · N/m',10000,200000));obj.psi??=0;obj.toe??=0;list(num('psi','PSI · 0 inherits',0,80),num('toe','Toe-in · °',-6,6))}if(obj.hub)list(num('width','Tire width · m',.03,1.5),['drive','Driven','checkbox'],['turn','Steered','checkbox'],num('brake','Brake multiplier',0,2))
+if(obj.hub){
+ obj.caster??=0;obj.kpi??=0;obj.scrub??=0
+ list(num('caster','Caster · °',-15,25),num('kpi','Kingpin inclination · °',-20,35),num('scrub','Scrub radius · mm',-150,150))
+ obj.sidewall??=54250;list(num('sidewall','Sidewall · N/m',10000,200000));obj.psi??=0;obj.toe??=0;list(num('psi','PSI · 0 inherits',0,80),num('toe','Toe-in · °',-6,6))}if(obj.hub)list(num('width','Tire width · m',.03,1.5),['drive','Driven','checkbox'],['turn','Steered','checkbox'],num('brake','Brake multiplier',0,2))
 button(p,'Mirror across X',()=>{if(Math.abs(obj.x)<.001)return labNotice('This node is on the centerline.');saveLab();let copy={...obj,x:-obj.x};pickEntity('nodes',plan.nodes.push(copy)-1)})
 }else if(chosen.kind==='beams'){
 let dist=new V().copy(plan.nodes[obj.a]).distanceTo(plan.nodes[obj.b]);elem('p',p,'Span '+dist.toFixed(3)+' m • Rest '+(dist*obj.pre).toFixed(3)+' m')
@@ -2527,7 +2534,7 @@ u.load+=load;u.squash=clamp(depth,0,radius*.28)
 u.v.addScaledVector(normal,load*h*u.w)
 tangent.copy(u.axis).addScaledVector(normal,-normal.dot(u.axis)).normalize()
 across.crossVectors(tangent,normal).normalize()
-let vx=u.v.dot(tangent),vy=u.v.dot(across),rr=radius-u.squash*.32,roll=u.omega*rr,long=roll-vx
+let vx=u.v.dot(tangent),vy=u.v.dot(across)+Math.sin(u.camber||0)*.07*Math.abs(u.v.dot(tangent)),rr=radius-u.squash*.32,roll=u.omega*rr,long=roll-vx
 let inertia=.56*n.m*radius*radius
 let reference=Math.max(1.3,Math.abs(vx),Math.abs(roll)*.7)
 u.slip=clamp(long/reference,-3,3);u.alpha=Math.atan2(vy,Math.max(.9,Math.abs(vx)))
@@ -2547,6 +2554,7 @@ let low=clamp((3-Math.abs(vx))/2,0,1)
 fx=T.MathUtils.lerp(fx,long/(u.w+rr*rr/inertia),low);fy=T.MathUtils.lerp(fy,-vy/u.w,low)
 let scale=Math.min(1,load*grip*h/(Math.hypot(fx,fy)+1e-9))
 fx*=scale;fy*=scale
+if(n.turn)u.kick=clamp((u.kick||0)+P4.steeringMoment(n,fx,fy)*.004,-.09,.09)
 u.traction=load>.1?Math.hypot(fx,fy)/(load*h):0
 u.v.addScaledVector(tangent,fx*u.w).addScaledVector(across,fy*u.w)
 u.omega-=fx*rr/inertia

@@ -25,3 +25,10 @@ assert.equal(F.travelLimit({bump:.07},.6,.1),.07)
 assert.equal(F.travelLimit({droop:.05},.6,-.2),-.05)
 links[0].broken=true;assert.equal(F.independentTravel(hub,links),0)
 }
+
+{
+assert.ok(Math.abs(F.alignment({x:1},.4).yaw-.4)<1e-8)
+assert.ok(F.alignment({x:1,caster:8},.4).camber>0)
+assert.ok(F.alignment({x:1,kpi:12},.4).camber<0)
+assert.equal(F.steeringMoment({x:1,r:.3,scrub:40},1000,0),40)
+}

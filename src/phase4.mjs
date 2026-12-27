@@ -25,3 +25,15 @@ export function independentTravel(hub,links){
 export function travelLimit(n,initial,delta){
  return Math.max(-(n.droop??initial*.29),Math.min(n.bump??initial*.38,delta))
 }
+
+const rad=Math.PI/180
+// Rotate the wheel spindle around the inclined steering axis using Rodrigues' formula.
+export function alignment(n,angle){
+ const side=Math.sign(n.x)||1,x=-side*Math.tan((n.kpi||0)*rad),z=Math.tan((n.caster||0)*rad)
+ const length=Math.hypot(x,1,z),c=Math.cos(angle),s=Math.sin(angle)
+ const sx=c+x*x*(1-c)/length**2,sy=z*s/length+x*(1-c)/length**2,sz=-s/length+x*z*(1-c)/length**2
+ return {yaw:Math.atan2(-sz,sx),camber:Math.asin(Math.max(-1,Math.min(1,sy)))}
+}
+export function steeringMoment(n,fx,fy){
+ return (n.scrub||0)*.001*Math.sign(n.x)*fx-n.r*Math.tan((n.caster||0)*rad)*fy
+}
