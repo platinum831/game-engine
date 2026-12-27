@@ -1,3 +1,4 @@
+import * as P4 from './phase4.mjs'
 import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
 import {barsFor,rollStep,wheelTilt,tireRate,tireAir} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
@@ -1412,7 +1413,7 @@ for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
 diff.divideScalar(length)
-let spring=e.type==='Spring',bump=spring&&(length<b.initial*.62||length>b.initial*1.29),k=sectionRate(b)*(bump?4:1)
+let spring=e.type==='Spring',bump=spring&&(length<b.initial*.62||length>b.initial*1.29),k=sectionRate(b)*(spring?P4.springFactor(e,length,b.initial):1)*(bump?4:1)
 let target=bump?(b.initial*(length<b.initial?.62:1.29)*.75+b.rest*.25):b.rest
 let alpha=1/(k*h*h),gamma=e.c*Math.sqrt(1+(e.layers||0))*(spring&&length>b.previous?1.32:1)/(k*h)
 let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y)+diff.z*(v.p.z-v.old.z-a.p.z+a.old.z)
@@ -1905,6 +1906,11 @@ obj.bolt??=0;list(num('bolt','Bolt diameter · mm (0 off)',0,100))
 obj.fasteners??=1;list(num('fasteners','Bolt count',0,100))
 obj.gradeMPa??=640;list(num('gradeMPa','Bolt strength · MPa',0,2000))
 list(['shear','Bolt in shear','checkbox'])
+if(obj.type==='Spring'){
+ obj.springKind??='Coil'
+ list(['springKind','Spring type',['Coil','Leaf']])
+ if(obj.springKind==='Leaf'){obj.leaves??=4;list(num('leaves','Leaves per pack',1,12))}
+}
 obj.stroke??=0;list(num('stroke','Hydraulic travel ± m · U / I',0,3))
 obj.ramSpeed??=0.25;list(num('ramSpeed','Ram speed · m/s',0,5))
 obj.ramForce??=80;list(num('ramForce','Ram limit · kN',0,2000))
@@ -2090,6 +2096,9 @@ let a={z:existing.length?Math.max(...existing.map(q=>q.z))+2.6:-1.3,track:1.96,r
 elem('h3',p,'Add axle')
 const layout=elem('select',elem('label',p,'Suspension layout'))
 layout.id='axleLayout'
+const kind=elem('select',elem('label',p,'Spring type'))
+kind.id='springKind'
+for(const value of ['Coil','Leaf'])kind.add(new Option(value,value))
 for(const name of ['Independent','Solid axle','Double wishbone','MacPherson strut','Four-link'])elem('option',layout,name).value=name
 layout.onchange=()=>a.solid=['Solid axle','Four-link'].includes(layout.value)
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
@@ -2129,7 +2138,7 @@ if(layout.value==='MacPherson strut'){
   addLink(top,f[side],'Brace')
  }
  addLink(h,top,'Spring')
- Object.assign(plan.beams.at(-1),{k:a.spring,c:a.damping,upright:true,staticTilt:Math.atan2(n.x-tower.x,a.travel)})
+ Object.assign(plan.beams.at(-1),{springKind:kind.value,k:a.spring,c:a.damping,upright:true,staticTilt:Math.atan2(n.x-tower.x,a.travel)})
  continue
 }
 if(layout.value==='Double wishbone'){
@@ -2141,7 +2150,7 @@ if(layout.value==='Double wishbone'){
  plan.beams.at(-1).upright=true
  for(const f of frames)addLink(upper,f[side+2],'Arm')
 }
-for(let f of frames){if(!a.solid)addLink(h,f[side],'Arm');addLink(h,f[side+2],'Spring');Object.assign(plan.beams.at(-1),{k:a.spring*.5,c:a.damping*.5})}}
+for(let f of frames){if(!a.solid)addLink(h,f[side],'Arm');addLink(h,f[side+2],'Spring');Object.assign(plan.beams.at(-1),{springKind:kind.value,k:a.spring*.5,c:a.damping*.5})}}
 if(a.solid){
  // A tetrahedral housing resists track changes but can roll as one unsprung assembly.
  const carrier=[[-.14,.14],[.14,.14],[0,-.09]].map(([dz,dy])=>{
