@@ -284,6 +284,7 @@ export function crack(a){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(a.o.kind==='Glass'?web9(a.i):pts,3))
  a.cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:a.o.kind==='Glass'?0xffffff:0x292c30}))
+ a.cracks.name="Impact9"
  a.m.add(a.cracks)
 }
 
@@ -369,4 +370,20 @@ export function fireTick(actors,dt,burst,destroy){
    }
   }
  }
+}
+
+export function damaged(objects,actors){
+ return objects.flatMap((o,i)=>{
+  const a=actors[i]
+  if(!a||o.role==='Player')return [o]
+  if(a.broken)return []
+  if(!a.bent&&a.health==null)return [o]
+  return [{...o,dent:a.bent,remainingHP:a.health}]
+ })
+}
+export function restoreDamage(m,o,i){
+ const a={m,o,i}
+ if(o.dent)bend(a,{z:m.position.z-o.dent},{[i]:new T.Box3()})
+ if(o.remainingHP!=null)crack(a)
+ return a
 }

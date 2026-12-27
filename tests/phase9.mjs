@@ -95,5 +95,9 @@ set[3].m.position.x=6
 for(let i=0;i<25;i++)W.fireTick(set,.2,()=>{},a=>a.broken=true)
 assert.ok(set[1].broken);assert.ok(!set[2].burning&&!set[3].burning)
 }
+{
+const list=W.damaged([{kind:'Concrete'},{kind:'Brick'},{kind:'Guardrail'}],[{health:8},{broken:true},{bent:1}])
+assert.equal(list.length,2);assert.ok(W.restoreDamage(new T.Mesh(),list[0],0).cracks);assert.equal(W.restoreDamage(new T.Mesh(),list[1],1).bent,1)
+}
 // next
 console.log('World construction and destruction tests passed')

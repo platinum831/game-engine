@@ -40,7 +40,7 @@ if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=tr
 for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();graphics.release(root);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
 meshes=g.objects.map((o,i)=>{
 let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
-surfaceMaterial(m,o);if(o.kind==='Glass'){m.material.transparent=true;m.material.opacity=.42;m.material.depthWrite=false}m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
+surfaceMaterial(m,o);if(o.kind==='Glass'){m.material.transparent=true;m.material.opacity=.42;m.material.depthWrite=false}m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);worlds.restoreDamage(m,o,i);root.add(m);return m})
 liveReflection=graphics.reflections(T,g.objects,meshes)
 scene.background=new T.Color(g.sky);if(!running)select(idx)
 }
@@ -950,6 +950,12 @@ for(let [id,t] of tiles)if(!want.has(id)){if(t.rb)sim.removeBody(t.rb);release(t
 }
 function release(m){m.removeFromParent();if(!Object.values(geo).includes(m.geometry))m.geometry?.dispose();m.material?.dispose()}
 function clearRuntime(){
+for(const a of actors){
+ if(a.dormant)a.home?.add(a.m)
+ if(a.cracks&&a.o.remainingHP==null)release(a.cracks)
+ if(a.bent&&!a.o.dent){a.m.geometry.dispose();a.m.geometry=geo.Box}
+}
+document.getElementById('damageSave')?.remove()
 for(let m of [...worldGroup.children]){if(m.userData.attachment)m.traverse(n=>{n.geometry?.dispose();n.material?.dispose()});release(m)}
 for(let m of objectsWorld){m.visible=true}
 objectsWorld=[];effects=[];fragments=[];tiles.clear();actors=[];lastTile=lastClimate='';liquid=cloud=null;going=false
@@ -1049,10 +1055,25 @@ if(g.water==='Lake'||g.water==='River'){liquid=new T.Mesh(new T.PlaneGeometry(g.
 actors=g.objects.map((o,i)=>{
 let m=meshes[i],rb=car?sim.bodies.find(b=>b.relay===i):null
 if(o.role==='Traffic'||o.npc==='Traffic'){if(car&&!rb){let s=boxes[i].getSize(new V()).multiplyScalar(.5);rb=new C.Body({type:C.Body.KINEMATIC,shape:new C.Box(new C.Vec3(...s.toArray()))});rb.position.copy(m.position);sim.addBody(rb)}}
-return {o,m,i,rb,dir:1,done:[],last:[],start:m.position.clone(),broken:false}
+return {o,m,i,rb,bent:o.dent,health:o.remainingHP,cracks:m.children.find(n=>n.isLineSegments&&n.name==="Impact9"),dir:1,done:[],last:[],start:m.position.clone(),broken:false}
 })
 worlds.streamSites(actors,player.position,g,boxes)
 if(car)initMotor()
+if(!standalone){
+ const save=document.createElement('button')
+ save.id='damageSave';save.textContent='Save damaged scene'
+ save.style.cssText='position:fixed;right:18px;bottom:56px;z-index:1000'
+ save.onclick=()=>{
+  if(!running||!initialGame)return
+  const levels=scenes(initialGame)
+  levels[stage]={...levels[stage],objects:worlds.damaged(levels[stage].objects,actors)}
+  if(changed){levels[stage].edits={...diffs};levels[stage].packing={...packing}}
+  const updated=unpack(levels,stage)
+  stop();checkpoint();g=updated;idx=Math.min(idx,g.objects.length-1);world();build()
+  download(JSON.stringify(g),'json')
+ }
+ document.body.append(save)
+}
 }
 let slopeTime=0,slopeRow=1
 function slopeTick(dt){
