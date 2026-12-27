@@ -1039,6 +1039,7 @@ function initRuntime(){
   }
  }
 fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;stream()
+if(car){tune.hydrolocked=false;tune.ingestion=0}
 if(g.water==='Lake'||g.water==='River'){liquid=new T.Mesh(new T.PlaneGeometry(g.water==='River'?(g.riverWidth??15):150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
 actors=g.objects.map((o,i)=>{
 let m=meshes[i],rb=car?sim.bodies.find(b=>b.relay===i):null
@@ -1090,7 +1091,8 @@ if(car&&tune.fire)burst(p.clone().add(new V(0,.6,-1.45).applyQuaternion(player.q
 let inv=Object.entries(bag).filter(([k,v])=>v>0).map(([k,v],i)=>(i===selectedItem?'› ':'')+k+' ×'+v)
 let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')]
 if(rig)text.push(rig.shaftBroken?'DRIVESHAFT BROKEN · R reset':'Shaft twist '+((rig.twist||0)/rad).toFixed(2)+'°')
-if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune).ingestion*100)+'%')
+if((rig||tune)?.hydrolocked)text.push('HYDROLOCK · R to reset')
+else if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune).ingestion*100)+'%')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
@@ -1501,7 +1503,7 @@ let old=s.gear
 if(s.rpm>Math.min((r.redline??6900)*.9,r.redline===6900||!r.redline?5600:r.redline*.85))s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<Math.min(2400,(r.redline??6900)*.42))s.gear=Math.max(0,s.gear-1)
 if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
-const open=s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
+const open=s.hydrolocked||s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
 const idle=r.idle??900,redline=r.redline??6900
 const free=idle+Math.abs(s.gas)*(redline-idle-100)
 const coupled=Math.max(idle+Math.abs(s.gas)*700,rpm*ratio)

@@ -145,5 +145,9 @@ export function intake(s,g,depth,dt){
  const over=depth-(g.intakeHeight??.65)
  const rate=over>0?Math.min(2,.35+over)*(1+Math.abs(s.gas||0)):-.25
  s.ingestion=clamp((s.ingestion||0)+rate*dt,0,1)
+ if(s.ingestion>=1)s.hydrolocked=true
+ if(s.hydrolocked){s.rpm=0;return 0}
  return 1-.75*s.ingestion
 }
+
+

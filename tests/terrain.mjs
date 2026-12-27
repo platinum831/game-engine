@@ -82,5 +82,11 @@ assert.ok(W.intake(s,{},1,.3)<1)
 assert.equal(W.intake(s,{},0,5),1)
 assert.equal(W.intake(s,{intakeHeight:2},1,.1),1)
 }
+{
+const s={}
+assert.equal(W.intake(s,{},2,2),0)
+assert.equal(W.intake(s,{},-1,30),0)
+assert.ok(s.hydrolocked)
+}
 // next
 console.log('Phase 6 simulation tests passed')
