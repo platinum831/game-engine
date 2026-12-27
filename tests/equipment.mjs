@@ -61,5 +61,13 @@ assert.equal(s.ptoRPM,900)
 s.hydrolocked=true
 assert.equal(E.takeOff(s,400),0);assert.equal(s.pumpScale,0)
 }
+{
+const s={def:{machine:'Winch'},mass:1000,vel:new T.Vector3(),forward:new T.Vector3(0,0,-1),mesh:new T.Group(),rotation:new T.Quaternion(),nodes:[{v:new T.Vector3(),active:true}]}
+const other={nodes:[{active:true,p:new T.Vector3(0,0,-9),v:new T.Vector3(),w:.001}]}
+E.operate(s,{KeyI:true},.1,new T.Group(),null,[s,other])
+assert.ok(s.nodes[0].v.z<0&&other.nodes[0].v.z>0)
+assert.equal(E.tension('Cable',-.1,0),0)
+E.operate(s,{KeyN:true},.1,null,null,[s,other]);assert.ok(s.machine.parted)
+}
 // next
 console.log('Equipment solver checks passed')

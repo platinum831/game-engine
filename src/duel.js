@@ -1497,7 +1497,7 @@ let y=new V().crossVectors(z,x)
 if(y.lengthSq()>.00001&&z.lengthSq()>.00001){
 z.normalize();y.normalize();x.crossVectors(y,z).normalize()
 rig.rotation.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));rig.forward.copy(z).negate();rig.up.copy(y);rig.side.copy(x);heading=Math.atan2(z.x,z.z)}
-player.position.copy(pos);rig.speed=vel.length()
+player.position.copy(pos);rig.vel=vel;rig.speed=vel.length()
 }
 function power(dt,s){
 let r=s.def
@@ -2852,7 +2852,7 @@ if(s.fresh)components(s)
 rigBasis(s);s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
 if(!Number.isFinite(s.mesh.position.x)){reset();fault='Unstable frame. Check the beam settings.';return}
 }
-for(const car of fleet){equipment.operate(car,car===rig?keys:{},dt,worldGroup,equipmentGround());if(car.machine&&changed&&g.land)upload();traceLoad(car)}
+for(const car of fleet){equipment.operate(car,car===rig?keys:{},dt,worldGroup,equipmentGround(),fleet);if(car.machine&&changed&&g.land)upload();traceLoad(car)}
 recordTape();heading=own.yaw
 if(freezeAt&&elapsed>=freezeAt){freezeAt=0;pausedRig=true}
 }

@@ -71,7 +71,7 @@ export function pump(s,keys,h){
  }
 }
 
-export const tools=['None','Dump bed','Excavator','Loader']
+export const tools=['None','Winch','Dump bed','Excavator','Loader']
 export function lab(plan,apply){
  const draft=structuredClone(plan)
  const d=document.createElement('dialog')
@@ -109,6 +109,9 @@ export function lab(plan,apply){
  bind(pump,draft,'bedLoad','Initial dump load · m³',.5,0,3.3)
  bind(pump,draft,'pumpDrive','Pump drive',['Independent','Mechanical'])
  bind(pump,draft,'ptoRatio','PTO speed ratio',.6,.1,2)
+ bind(pump,draft,'cableLength','Line length · m',15,1,80)
+ bind(pump,draft,'pullKN','Reel pull · kN',30,1,300)
+ bind(pump,draft,'breakKN','Line failure · kN',95,1,500)
  // attachments
  const picker=document.createElement('select')
  picker.id='cylinderBeam'
@@ -207,10 +210,11 @@ export function makeMachine(tool,parent){
  m.root.userData.attachment=true
  if(['Loader','Excavator'].includes(tool))loader(m)
  if(tool==='Dump bed')bed(m)
+ if(tool==='Winch')winch(m)
  // make
  return m
 }
-export function operate(s,keys,dt,parent,ground){
+export function operate(s,keys,dt,parent,ground,fleet=[]){
  const tool=s.def.machine
  if(!tool||tool==='None')return
  const m=s.machine??=makeMachine(tool,parent)
@@ -238,6 +242,7 @@ export function operate(s,keys,dt,parent,ground){
   scoop(m,ground,dt,s.def.bucketVolume??1)
  }
  if(m.bed)tipBed(m,s,dx(0),dt,speed,ground)
+ if(m.socket)tow(m,s,keys,dt,speed,fleet)
  // operate
 }
 
@@ -303,4 +308,43 @@ export function takeOff(s,torque){
  s.ptoKW=Math.min(demand,available)
  s.pumpScale=Math.min(1.5,s.ptoRPM/900)*(demand?Math.min(1,available/demand):1)
  return rpm?Math.max(0,torque-s.ptoKW*9550/rpm):0
+}
+
+function winch(m){
+ m.socket=pivot(m.root,0,.12,-2.2)
+ part(m.socket,[.72,.32,.36],yellow)
+ m.line=rod(m.root,.024,dark)
+ m.hook=part(m.root,[.2,.2,.2],0xe05c25)
+}
+export function tension(type,extension,separating){
+ if(extension<=0)return 0
+ return Math.max(0,extension*55000+separating*1600)
+}
+function tow(m,s,keys,dt,speed,fleet){
+ const from=m.socket.getWorldPosition(new T.Vector3())
+ if(!m.anchor){
+  let closest=s.def.cableLength??15
+  for(const other of fleet)if(other!==s)for(const n of other.nodes){
+   const distance=n.p.distanceTo(from)
+   if(n.active&&distance<closest){closest=distance;m.target=n}
+  }
+  m.anchor=m.target?.p||from.clone().addScaledVector(s.forward,closest)
+  m.length=closest
+ }
+ if(keys.KeyN)m.parted=true
+ const dir=m.anchor.clone().sub(from),distance=dir.length()
+ dir.normalize()
+ m.length=clamp(m.length-axis(keys,0)*speed*1.8,.4,s.def.cableLength??15)
+ const relative=(m.target?m.target.v.dot(dir):0)-s.vel.dot(dir)
+ const force=tension('Cable',distance-m.length,relative)
+ if(force>1000*(s.def.breakKN??95))m.parted=true
+ m.line.visible=m.hook.visible=!m.parted
+ if(m.parted){m.label='Line released · R reset';return}
+ const impulse=Math.min(force,1000*(s.def.pullKN??30))*dt
+ for(const u of s.nodes)if(u.active)u.v.addScaledVector(dir,impulse/s.mass)
+ if(m.target)m.target.v.addScaledVector(dir,-impulse*m.target.w)
+ const end=m.root.worldToLocal(m.anchor.clone())
+ m.hook.position.copy(end)
+ span(m.line,m.socket.position,end)
+ m.label='Winch · U pay out · I reel · N release · '+m.length.toFixed(1)+' m · '+(impulse/dt/1000).toFixed(1)+' kN'
 }
