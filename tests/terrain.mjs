@@ -32,5 +32,10 @@ assert.equal(W.snowStep(0,'Snow',.01,5),.05)
 assert.ok(W.snowStep(.1,'Rain',.01,1)<.1)
 assert.equal(W.snowStep(0,'Clear',0,1),0)
 }
+{
+const s=new Float32Array(66049);s[300]=1
+assert.ok(W.transport(s,300,.25,false,'Slide')[1]>0)
+assert.equal(W.transport(s,300,2,false,'Slide'),null)
+}
 // next
 console.log('Phase 6 simulation tests passed')

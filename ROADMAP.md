@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **152** ・ 🟡 Partial **6** ・ 🔵 Planned **64** ・ ⚪ Later **3**
+🟢 Available **153** ・ 🟡 Partial **6** ・ 🔵 Planned **63** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -167,7 +167,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Snow accumulation | Terrain | 🟢 Available |
 | Breakable ice | Terrain | 🔵 Planned |
 | Rockslides | Terrain | 🔵 Planned |
-| Landslides | Terrain | 🔵 Planned |
+| Landslides | Terrain | 🟢 Available |
 | Dynamic erosion | Terrain | 🔵 Planned |
 | Weight-based compaction | Terrain | 🟢 Available |
 | Ground material layers | Terrain | 🟢 Available |

@@ -16,6 +16,8 @@ export function controls(parent,g,input){
  input(parent,g,'layerDepth','Top layer thickness · m','number',.01,5)
  g.snowRate??=.008
  input(parent,g,'snowRate','Snowfall · m/s','number',0,.1)
+ g.slides??='Off'
+ input(parent,g,'slides','Landslides',['Off','On'])
  // terrain fields
 }
 
@@ -48,4 +50,17 @@ export function layer(g,cut){
 
 export function snowStep(depth,weather,rate,dt){
  return clamp(depth+dt*(weather==='Snow'?rate:weather==='Rain'?-.012:-.002),0,.65)
+}
+
+export function downhill(surface,k){
+ let low=k
+ for(const n of [k-257,k+257,k-1,k+1])if(surface[n]<surface[low])low=n
+ return low
+}
+export function transport(surface,k,step,rain,mode){
+ const low=downhill(surface,k),drop=surface[k]-surface[low]
+ if(!drop)return null
+ const repose=(rain?.52:.88)*step
+ const amount=mode==='Slide'?Math.max(0,drop-repose)*.23:0
+ return amount>1e-6?[low,amount]:null
 }

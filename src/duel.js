@@ -972,7 +972,28 @@ return {o,m,i,rb,dir:1,done:[],last:[],start:m.position.clone(),broken:false}
 })
 if(car)initMotor()
 }
+let slopeTime=0,slopeRow=1
+function slopeTick(dt){
+ if(!canDig()||g.slides!=='On'||(slopeTime+=dt)<.1)return
+ slopeTime=0
+ for(let pass=0;pass<32;pass++){
+  const row=slopeRow;slopeRow=slopeRow%255+1
+  for(let i=1;i<256;i++){
+   const k=i+257*row
+   if(earth.layer(g,-(diffs[k]||0))==='Rigid')continue
+   const move=earth.transport(surface,k,1/scaleLand,lastClimate==='Rain','Slide')
+   if(!move)continue
+   const [to,want]=move,amount=Math.min(want,6+(diffs[k]||0),6-(diffs[to]||0))
+   if(amount<=0)continue
+   writeVertex(k,diffs[k]=(diffs[k]||0)-amount)
+   writeVertex(to,diffs[to]=(diffs[to]||0)+amount)
+   peak=Math.max(peak,Math.abs(diffs[k]));changed=true
+  }
+ }
+ if(changed)upload()
+}
 function updateVisuals(dt){
+ slopeTick(dt)
 let hour=weather(),p=player.position
 if(g.land&&(lastClimate==='Snow'||hasSnow)&&(snowTimer+=dt)>=.5){
  hasSnow=false
