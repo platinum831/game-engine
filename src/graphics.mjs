@@ -125,3 +125,49 @@ export function preview(T,parent,o,dialog){
  }
  draw()
 }
+
+// Share a local environment capture across reflective objects, centered on the nearest.
+export function reflections(T,objects,meshes){
+ const targets=[]
+ for(const [i,o] of objects.entries()){
+  if(o.reflections!=='Live')continue
+  const materials=new Set()
+  meshes[i].traverse(m=>{
+   if(m.isMesh)for(const mat of [m.material].flat())if(mat.isMeshStandardMaterial)materials.add(mat)
+  })
+  if(materials.size)targets.push({object:meshes[i],materials,intensity:o.reflectionGain??1})
+ }
+ if(!targets.length)return null
+ const buffer=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const probe=new T.CubeCamera(.08,250,buffer),center=new T.Vector3()
+ let last=-Infinity,count=0
+ return {
+  update(renderer,scene,camera,time){
+   if(time-last<100)return
+   let owner,distance=Infinity
+   for(const target of targets){
+    if(!target.object.visible)continue
+    const d=target.object.getWorldPosition(center).distanceToSquared(camera.position)
+    if(d<distance){distance=d;owner=target.object}
+   }
+   if(!owner)return
+   last=time
+   owner.getWorldPosition(probe.position)
+   owner.visible=false
+   const background=scene.background
+   // Avoid sampling the active render target while capturing other reflective surfaces.
+   for(const t of targets)for(const m of t.materials)m.envMap=null
+   try{
+    probe.update(renderer,scene)
+    renderer.domElement.dataset.reflectionFrames=String(++count)
+   }finally{
+    owner.visible=true;scene.background=background
+    for(const t of targets)for(const m of t.materials){
+     m.envMap=buffer.texture;m.envMapIntensity=t.intensity
+     if(count===1)m.needsUpdate=true
+    }
+   }
+  },
+  dispose(){buffer.dispose()}
+ }
+}

@@ -26,7 +26,9 @@ a.push(item('Box','Solid',-2,.45,0,[4,.9,3],'#87a6ad','Step 01'),item('Box','Sol
 for(let p of [[0,.9,3],[-2,1.8,0],[1,2.9,-3.3]])a.push(item('Crystal','Pickup',...p,[.7,.98,.7],'#ffd345'))
 const geo={Box:new T.BoxGeometry(),Sphere:new T.SphereGeometry(.5,32,20),Cylinder:new T.CylinderGeometry(.5,.5,1,32),Cone:new T.ConeGeometry(.5,1,12),Capsule:new T.CapsuleGeometry(.5,1,8,20).scale(1,.5,1),Crystal:new T.OctahedronGeometry(.5),Ring:new T.TorusGeometry(.42,.08,12,48).scale(1,1,6.25)}
 function apply(m,o){m.position.fromArray(o.p);m.rotation.set(...o.r.map(v=>v*rad));m.scale.fromArray(o.s)}
+var liveReflection
 function build(){
+liveReflection?.dispose();liveReflection=null
 fill(g,options);if(g.extent==="Endless"&&!g.land)g.land=Array(4225).fill(0)
 settings()
 if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=true;$('terrain').classList.remove('active')}landMesh()
@@ -34,6 +36,7 @@ for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId
 meshes=g.objects.map((o,i)=>{
 let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
 surfaceMaterial(m,o);m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
+liveReflection=graphics.reflections(T,g.objects,meshes)
 scene.background=new T.Color(g.sky);if(!running)select(idx)
 }
 function historyLabels(){ $('undo').title='Undo · '+past.length; $('redo').title='Redo · '+future.length }
@@ -795,6 +798,8 @@ else if(tab==='Materials'){
 let b=block('Surface • '+o.name)
 o.normalStrength??=1;o.occlusion??=1;o.emitColor??=o.color
 fields(b,o,[['color','Base color','color'],['emitColor','Emission color','color'],['normalStrength','Normal strength','number',0,4],['occlusion','Occlusion strength','number',0,2]])
+o.reflections??='Off';o.reflectionGain??=1
+fields(b,o,[['reflections','Scene reflections',['Off','Live']],['reflectionGain','Reflection intensity','number',0,4]])
 graphics.preview(T,b,o,setup)
 graphics.mapInputs(b,o,drawStudio)
 fields(b,o,[['rough','Roughness','number',0,1],['metal','Metalness','number',0,1],['alpha','Opacity','number',.05,1],['glow','Emission','number',0,4],['repeat','Texture tiling','number',1,32],['fx','Particles',['Off','Smoke','Fire','Sparks','Fountain']]])
@@ -2844,6 +2849,7 @@ const orthoViews=['Top','Front','Side'].map((name,i)=>{
 })
 function renderViews(){
  const count=running?0:Number($('layoutView').value)
+ liveReflection?.update(renderer,scene,camera,performance.now())
  renderer.info.autoReset=false
  renderer.info.reset()
  renderer.render(scene,camera)

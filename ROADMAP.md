@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **118** ・ 🟡 Partial **11** ・ 🔵 Planned **93** ・ ⚪ Later **3**
+🟢 Available **119** ・ 🟡 Partial **11** ・ 🔵 Planned **92** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -194,7 +194,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Feature | Area | Status |
 | --- | --- | --- |
 | Physically based material editor | Rendering | 🟢 Available |
-| Real-time reflections | Rendering | 🔵 Planned |
+| Real-time reflections | Rendering | 🟢 Available |
 | Screen-space ambient occlusion | Rendering | 🔵 Planned |
 | Volumetric lighting | Rendering | 🔵 Planned |
 | Volumetric clouds | Rendering | 🔵 Planned |
