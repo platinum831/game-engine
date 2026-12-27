@@ -23,6 +23,8 @@ mix.g.pipePitch=1.25;voice.tick(rig)
 check(voice.loops.exhaust.hz===pitch*.625&&S.exhaust('Open')[0]>S.exhaust('Quiet')[0],'exhaust')
 voice.tick(rig);const oldHz=voice.loops.transmission.hz
 rig.gear++;voice.tick(rig);check(voice.loops.transmission.hz>oldHz,'gear mesh')
+rig.hubs=[{load:0,slip:1}];check(!S.skid(rig),'unloaded tire')
+rig.hubs[0].load=3000;voice.tick(rig);check(voice.loops.tires.level>0,'slip')
 // checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)

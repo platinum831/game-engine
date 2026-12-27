@@ -46,6 +46,9 @@ class Voice{
   this.tone('exhaust',fundamental*.5*(this.mix.g.pipePitch??1),running*volume*(.32+load),wave)
   const meshHz=Math.min(6500,Math.max(90,(s.rpm||0)*(14+2*(s.gear||0))/60))
   this.tone('transmission',meshHz,Math.min(1,s.speed/5)*(.009+.027*load))
+  const slip=skid(s)
+  this.tone('tires',580+slip*390+Math.min(240,s.speed*4),slip*.085,'triangle')
+  this.tone('rubber',930+slip*110,slip*.024,'sawtooth')
   // sources
  }
  stop(){
@@ -109,3 +112,9 @@ export function exhaust(config){
 }
 
 
+
+export function skid(s){
+ let slip=0
+ for(const h of s.hubs)if(h.load>100)slip=Math.max(slip,Math.hypot(h.slip||0,h.alpha||0))
+ return Math.min(1,Math.max(0,slip-.1)*2)*Math.min(1,s.speed/6)
+}
