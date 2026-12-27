@@ -19,6 +19,8 @@ const {chromium}=require('playwright')
 const pitch=voice.loops.engine.hz
 rig.rpm*=2;voice.tick(rig);check(voice.loops.engine.hz===2*pitch,'engine pitch')
 rig.rpm/=2
+mix.g.pipePitch=1.25;voice.tick(rig)
+check(voice.loops.exhaust.hz===pitch*.625&&S.exhaust('Open')[0]>S.exhaust('Quiet')[0],'exhaust')
 // checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)

@@ -42,6 +42,8 @@ class Voice{
   const fundamental=firing(s),load=Math.abs(s.gas||0),running=s.lostMount||s.engineDamage>=1?0:1
   this.tone('engine',fundamental,.12*running*(.5+load),'triangle')
   this.tone('harmonic',fundamental*2,.028*running*(.4+load))
+  const [volume,wave]=exhaust(this.mix.g.exhaust)
+  this.tone('exhaust',fundamental*.5*(this.mix.g.pipePitch??1),running*volume*(.32+load),wave)
   // sources
  }
  stop(){
@@ -90,9 +92,16 @@ export function update(g,camera,fleet){
 }
 export function settings(b,g,input){
  g.sound??='On';input(b,g,'sound','Vehicle sound',['On','Off'])
+ g.exhaust??='Stock';g.pipePitch??=1
+ input(b,g,'exhaust','Exhaust',['Stock','Quiet','Sport','Open'])
+ input(b,g,'pipePitch','Pipe resonance','number',.5,2)
  // fields
 }
 
 export function firing(s){
  return Math.max(22,Math.min(1250,(s.rpm||0)*(s.def.cylinders||4)/120))
+}
+
+export function exhaust(config){
+ return ({Stock:[.07,'triangle'],Sport:[.13,'sawtooth'],Open:[.22,'square'],Quiet:[.025,'sine']})[config]||[.07,'triangle']
 }
