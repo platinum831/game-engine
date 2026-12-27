@@ -1156,6 +1156,7 @@ let b=a[j],f=a[Math.max(0,j-1)],n=clamp((t-f.time)/(b.time-f.time||1),0,1),v=k=>
 m.position.set(v('x'),v('y'),v('z'));m.rotation.set(v('rx')*rad,v('ry')*rad,v('rz')*rad)
 }
 function actorsTick(dt,box){
+worlds.falling(worldGroup,dt)
 worlds.streamSites(actors,player.position,g,boxes)
 stream()
 for(let f of fragments)if(!f.b){f.v.y-=9.81*dt;f.m.position.addScaledVector(f.v,dt);let h=Math.max(groundSample(f.m.position.x,f.m.position.z),0);if(f.m.position.y<h){f.m.position.y=h;f.v.multiplyScalar(.15)}}

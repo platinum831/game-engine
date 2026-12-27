@@ -179,7 +179,7 @@ export function grove(g,x,z,w,seed){
   const [u,,v]=o.p,y=elevation(g,u,v),h=o.s[0]*4
   if(i%4===3)return [box('Shrub',[u,y+.4,v],[1.2,.9,1.2],'#53773b','Decor',{shape:'Sphere'})]
   const id='tree/'+u+'/'+v
-  return [box('Trunk',[u,y+h/2,v],[.38,h,.38],'#68452e','Building',{siteId:id,shape:'Cylinder',hp:12}),
+  return [box('Trunk',[u,y+h/2,v],[.38,h,.38],'#68452e','Building',{kind:'Tree',siteId:id,shape:'Cylinder',hp:12}),
    box('Crown',[u,y+h,v],[h*.72,h*.9,h*.72],'#2f7049','Decor',{shape:'Sphere',siteParent:id})]
  })
 }
@@ -256,6 +256,13 @@ export function fracture(a,chunk,world){
   }
   return true
  }
+ if(o.kind==='Tree'){
+  const pivot=new T.Group(),log=m.clone(false)
+  pivot.userData.fall=true;pivot.position.copy(p);pivot.position.y-=s.y/2-.16
+  log.visible=true;log.position.set(0,s.y/2,0);pivot.add(log);world.add(pivot)
+  for(let i=0;i<6;i++)chunk(p.clone(),new T.Vector3(.06,.4,.08),o.color)
+  return true
+ }
  // materials
  return false
 }
@@ -298,4 +305,10 @@ export function fence(x,y,z,w){
   if(i+1<=w)for(const h of [.55,1.2])out.push(part('Wood',[u+.5,y+h,z],[.98,.18,.11],'#b99764',6))
  }
  return out
+}
+
+export function falling(world,dt){
+ for(const m of world.children)if(m.userData.fall){
+  m.rotation.z=Math.min(Math.PI/2,m.rotation.z+dt*(.7+2*m.rotation.z))
+ }
 }

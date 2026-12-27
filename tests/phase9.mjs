@@ -73,5 +73,10 @@ assert.ok(W.bend(a,{z:1},[new T.Box3()]));assert.equal(a.bent,-1);assert.ok(a.m.
 {
 const f=W.fence(0,0,0,3);assert.equal(f.length,10);assert.equal(f.filter(q=>q.hp===6).length,6)
 }
+{
+const o=W.grove({},0,0,5,1)[0],world=new T.Group()
+W.fracture({o,m:new T.Mesh()},()=>{},world);W.falling(world,2);W.falling(world,1)
+assert.equal(world.children[0].rotation.z,Math.PI/2)
+}
 // next
 console.log('World construction and destruction tests passed')
