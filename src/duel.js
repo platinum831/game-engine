@@ -808,6 +808,8 @@ fields(b,o,[['color','Base color','color'],['emitColor','Emission color','color'
 o.reflections??='Off';o.reflectionGain??=1
 fields(b,o,[['reflections','Scene reflections',['Off','Live']],['reflectionGain','Reflection intensity','number',0,4]])
 graphics.preview(T,b,o,setup)
+o.surfaceSound??='Concrete'
+input(b,o,'surfaceSound','Impact sound',['Concrete','Metal','Wood','Glass','Rubber','Dirt'])
 graphics.mapInputs(b,o,drawStudio)
 fields(b,o,[['rough','Roughness','number',0,1],['metal','Metalness','number',0,1],['alpha','Opacity','number',.05,1],['glow','Emission','number',0,4],['repeat','Texture tiling','number',1,32],['fx','Particles',['Off','Smoke','Fire','Sparks','Fountain']]])
 let file=elem('input',b);file.type='file';file.accept='image/png,image/jpeg,image/webp'
@@ -1377,9 +1379,10 @@ u.kick=(u.kick||0)*Math.exp(-dt*12)
 u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
 }
 const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=new V(),vtmp=new V(),diff=new V()
-function contact(u,normal,depth,h,ground){
+function contact(u,normal,depth,h,ground,material){
 let r=u.own,d=r.def,n=u.n,normalSpeed=u.v.dot(normal)-(ground?u.postSpeed||0:0),closing=-normalSpeed
 if(!ground&&closing>3&&firstTouch<0&&autoFreeze){firstTouch=elapsed;freezeAt=elapsed+.28}
+if(!n.hub||closing>5)sound7.impact(r,material||(ground?(g.soil?'Dirt':'Concrete'):'Metal'),closing)
 if(g.finish==='On')stage7.mark(u,closing,u.v.length())
 if(closing>3&&u.active)r.impact=Math.max(r.impact,closing)
 if(n.hub&&normal.dot(r.up)>.38){
@@ -1417,7 +1420,7 @@ for(let a of u.own.colliders){
 let b=a.box
 if(a.m.shape==='Box'&&u.old.distanceToSquared(p)>r*r&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){
  const hit=sweepBox(u.old,p,meshes[a.i].position,a.inv,a.half,r)
- if(hit){p.lerpVectors(u.old,p,hit.t);contact(u,hit.n.applyQuaternion(a.q),.0001,h,false);continue}
+ if(hit){p.lerpVectors(u.old,p,hit.t);contact(u,hit.n.applyQuaternion(a.q),.0001,h,false,a.m.surfaceSound);continue}
 }
 if(p.x+r<b.min.x||p.x-r>b.max.x||p.y+r<b.min.y||p.y-r>b.max.y||p.z+r<b.min.z||p.z-r>b.max.z)continue
 let rotated=a.m.shape==='Box',q=localPoint
@@ -1430,7 +1433,7 @@ for(let k of ['x','y','z'])for(let s of [-1,1]){let sep=rotated?a.half[k]-s*q[k]
 norm.setScalar(0);norm[axis]=sign;dist=-best}
 if(rotated)norm.applyQuaternion(a.q)
 if(a.m.role==='Building'&&-norm.dot(u.v)*u.own.mass/450>(a.m.hp||20)){destroy(actors[a.i]);continue}
-contact(u,norm,r-dist,h,false)}
+contact(u,norm,r-dist,h,false,a.m.surfaceSound)}
 }
 function integrate(s,h){let r=s.def
 if(s.obj.wind){s.dragN=windBalance(s);return}
@@ -2535,6 +2538,7 @@ if(a.own!==b.own){
 let one=a.own,two=b.own
 if(firstTouch<0&&closing>.3){firstTouch=elapsed;if(autoFreeze)freezeAt=elapsed+.28}
 if(g.finish==='On'){stage7.mark(a,closing,0);for(const node of [b,c,d])stage7.mark(node,closing,0)}
+sound7.impact(one,'Metal',closing);sound7.impact(two,'Metal',closing)
 one.touches++;two.touches++
 one.impact=Math.max(one.impact,closing);two.impact=Math.max(two.impact,closing)
 }else a.own.fold++

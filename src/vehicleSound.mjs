@@ -56,6 +56,16 @@ class Voice{
    if(Math.abs(b-frame)>.003&&t>=(this.frameAt||0)){this.pulse('chassis',105+frame*400,.09,.23);this.frameAt=t+.19}
   }
   this.previous=[spring,frame]
+  if(s.soundHit){
+   const {material,speed}=s.soundHit
+   s.soundHit=null
+   if(this.c.currentTime>=(this.hitAt||0)){
+    const [hz,duration]=resonance(material)
+    this.pulse('impact',hz,Math.min(.6,speed*.022),duration)
+    this.pulse('impact',hz*.41,Math.min(.28,speed*.012),duration*.7)
+    this.hitAt=this.c.currentTime+.065
+   }
+  }
   // sources
  }
  stop(){
@@ -134,4 +144,12 @@ export function flex(s){
   else frame=Math.max(frame,strain)
  }
  return [spring,frame]
+}
+
+export function impact(s,material,speed){
+ if(speed<2.5||speed<=(s.soundHit?.speed||0))return
+ s.soundHit={material,speed}
+}
+export function resonance(material){
+ return ({Metal:[1180,.44],Wood:[380,.13],Glass:[2150,.28],Rubber:[118,.08],Dirt:[82,.14]})[material]||[215,.2]
 }

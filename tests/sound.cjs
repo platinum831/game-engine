@@ -27,6 +27,9 @@ rig.hubs=[{load:0,slip:1}];check(!S.skid(rig),'unloaded tire')
 rig.hubs[0].load=3000;voice.tick(rig);check(voice.loops.tires.level>0,'slip')
 rig.beams=[{strain:.04,e:{type:'Spring'}},{strain:.01,e:{type:'Arm'}}]
 voice.tick(rig);check(voice.springAt>0&&voice.frameAt>0,'flex transients')
+S.impact(rig,'Metal',15);S.impact(rig,'Wood',3)
+check(rig.soundHit.material==='Metal'&&S.resonance('Metal')[0]>S.resonance('Wood')[0],'material')
+voice.tick(rig);check(voice.hitAt>0,'impact voice')
 // checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)
