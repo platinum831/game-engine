@@ -2851,6 +2851,7 @@ const orthoViews=['Top','Front','Side'].map((name,i)=>{
 })
 function renderViews(){
  const count=running?0:Number($('layoutView').value)
+ canvas.dataset.lamps=stage7.headlights(scene,g,player,rig,running&&!!(rig||car))
  liveReflection?.update(renderer,scene,camera,performance.now())
  renderer.info.autoReset=false
  renderer.info.reset()

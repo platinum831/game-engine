@@ -16,6 +16,7 @@ await set('ssao','On')
 await set('shafts','On')
 await set('clouds','On')
 await set('lens','On')
+await set('lamps','On')
 // settings
 await click('accept')
 await click('play')
@@ -23,6 +24,7 @@ await p.waitForFunction(()=>document.querySelector('[data-pass]')?.dataset.pass.
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('shafts'))
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('clouds'))
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('lens'))
+await p.waitForFunction(()=>document.querySelector('[data-lamps="2"]'))
 // verify
 await click('play')
 assert.deepEqual(errors,[])

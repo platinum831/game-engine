@@ -6,6 +6,7 @@ export function settings(b,g,input){
  toggle('shafts','Volumetric sunlight')
  toggle('clouds','Moving cloud layer')
  toggle('lens','Bloom and camera motion blur')
+ toggle('lamps','Vehicle headlights')
  // fields
 }
 const switches=['lens','clouds','shafts','ssao']
@@ -132,3 +133,32 @@ export function render(r,scene,camera,sun,g){
 
 
 
+
+const forward=new T.Vector3(),side=new T.Vector3(),up=new T.Vector3()
+function basis(player,rig){
+ if(rig){forward.copy(rig.forward);side.copy(rig.side);up.copy(rig.up)}
+ else{
+  forward.set(0,0,-1).applyQuaternion(player.quaternion)
+  side.set(1,0,0).applyQuaternion(player.quaternion)
+  up.set(0,1,0).applyQuaternion(player.quaternion)
+ }
+}
+let lamps=[]
+export function headlights(scene,g,player,rig,active){
+ if(!active||g.lamps!=='On'){
+  for(const l of lamps){l.removeFromParent();l.target.removeFromParent();l.dispose()}
+  lamps=[];return 0
+ }
+ basis(player,rig)
+ if(!lamps.length)for(const sign of [-1,1]){
+  const spot=new T.SpotLight(0xfff1ce,520,65,.39,.62,1.6)
+  spot.userData.sign=sign
+  scene.add(spot,spot.target);lamps.push(spot)
+ }
+ for(const l of lamps){
+  l.position.copy(player.position).addScaledVector(side,l.userData.sign*.69).addScaledVector(forward,1.9)
+  l.target.position.copy(l.position).addScaledVector(forward,22).addScaledVector(up,-1.8)
+  l.target.updateMatrixWorld()
+ }
+ return lamps.length
+}
