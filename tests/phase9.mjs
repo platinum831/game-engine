@@ -44,5 +44,13 @@ const g={};W.brush(g,[[0,0]],1,'Grass');assert.ok(g.paintTiles[33024]);assert.eq
 {
 assert.ok(Math.abs(W.heights(new Uint8Array(16900).fill(255),9)[4224]-9)<1e-6)
 }
+{
+const root=new T.Group(),a={i:0,o:{sector:[4,0]},m:new T.Mesh(),rb:{}},b=[new T.Box3()]
+root.add(a.m)
+for(const x of [0,256]){
+ W.streamSites([a],{x,z:0},{extent:'Endless'},b)
+ assert.equal(a.m.parent,x?root:null);assert.equal(a.rb.collisionResponse,!!x)
+}
+}
 // next
 console.log('World construction and destruction tests passed')

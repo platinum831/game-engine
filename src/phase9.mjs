@@ -5,8 +5,9 @@ const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,r
 export function elevation(g,x,z){
  if(!g.land)return 0
  const scale=64/Number(g.width||64)
+ const u=x*scale,v=z*scale,t=Math.min(1,Math.max(0,(Math.max(Math.abs(u),Math.abs(v))-32)/22))
  const i=Math.max(0,Math.min(64,Math.round(x*scale+32))),j=Math.max(0,Math.min(64,Math.round(z*scale+32)))
- return g.land[i+j*65]||0
+ return (g.land[i+j*65]||0)*(1-t)+t*(g.hills||0)*(Math.sin(u*.053)*Math.cos(v*.081)+.42*Math.sin((u+v)*.142))
 }
 export function road(g,points,w){
  if(points.length<2)throw Error('Place at least two road points.')
@@ -35,14 +36,17 @@ export function generate(g,tool,points,w,seed,source){
  return []
 }
 export function buildPanel(parent,g,selected){
- parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><label>Texture<select id="tex9"><option>Grass</option><option>Gravel</option><option>Sand</option><option>Erase</option></select></label><label>Height range (m)<input id="height9" type="number" min="1" max="200" value="10"></label><label>Import heightmap (replaces terrain heights)<input id="map9" type="file" accept="image/png,image/jpeg,image/webp"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
+ parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><label>Texture<select id="tex9"><option>Grass</option><option>Gravel</option><option>Sand</option><option>Erase</option></select></label><label>Height range (m)<input id="height9" type="number" min="1" max="200" value="10"></label><label>Import heightmap (replaces terrain heights)<input id="map9" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Sector X<input id="sx9" type="number" value="0"></label><label>Sector Z<input id="sz9" type="number" value="0"></label><button id="clear9">Remove generated objects in sector</button><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
  const el=id=>parent.querySelector('#'+id),canvas=el('siteMap'),ctx=canvas.getContext('2d')
  canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:512px;cursor:crosshair;margin:12px 0'
  const points=[],report=el('siteReport')
  for(const mode of modes)el('worldTool').add(new Option(mode,mode))
  el('worldTool').value='Road'
  const width=()=>Number(g.width||64)
- const center=()=>[0,0]
+ const sector=()=>['sx9','sz9'].map(id=>Math.round(+el(id).value))
+ const center=()=>sector().map(n=>n*width())
+ el('sx9').onchange=el('sz9').onchange=()=>{points.length=0;draw()}
+ el('clear9').onclick=()=>{g.objects=g.objects.filter(o=>String(o.sector)!==String(sector()));draw()}
  function draw(){
   const [cx,cz]=center(),scale=512/width()
   ctx.fillStyle='#122732';ctx.fillRect(0,0,512,512)
@@ -75,6 +79,8 @@ export function buildPanel(parent,g,selected){
     report.textContent='Texture applied';points.length=0;draw();return
    }
    const items=generate(g,el('worldTool').value,points,Math.max(1,Math.min(16,+el('siteWidth').value)),+el('siteSeed').value,selected?.role==='Decor'&&!selected.rig?selected:null)
+   if(sector().some(Boolean)){g.extent='Endless';g.land??=Array(4225).fill(0)}
+   for(const o of items)o.sector=sector()
    g.objects.push(...items)
    report.textContent=items.length+' objects added'
    points.length=0;draw()
@@ -211,4 +217,18 @@ export function brush(g,points,w,style){
 
 export function heights(bytes,h){
  return Array.from({length:4225},(_,i)=>h*(.2126*bytes[i*4]+.7152*bytes[i*4+1]+.0722*bytes[i*4+2])/255)
+}
+
+export function streamSites(actors,p,g,boxes){
+ if(g.extent!=='Endless')return
+ const x=Math.round(p.x/(g.width||64)),z=Math.round(p.z/(g.width||64))
+ for(const a of actors){
+  if(!a.o.sector||a.broken)continue
+  const off=Math.max(Math.abs(x-a.o.sector[0]),Math.abs(z-a.o.sector[1]))>2
+  if(off===!!a.dormant)continue
+  a.dormant=off
+  if(a.rb)a.rb.collisionResponse=!off
+  if(off){a.home=a.m.parent;a.m.removeFromParent();boxes[a.i].makeEmpty()}
+  else{a.home?.add(a.m);boxes[a.i].setFromObject(a.m)}
+ }
 }

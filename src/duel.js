@@ -1051,6 +1051,7 @@ let m=meshes[i],rb=car?sim.bodies.find(b=>b.relay===i):null
 if(o.role==='Traffic'||o.npc==='Traffic'){if(car&&!rb){let s=boxes[i].getSize(new V()).multiplyScalar(.5);rb=new C.Body({type:C.Body.KINEMATIC,shape:new C.Box(new C.Vec3(...s.toArray()))});rb.position.copy(m.position);sim.addBody(rb)}}
 return {o,m,i,rb,dir:1,done:[],last:[],start:m.position.clone(),broken:false}
 })
+worlds.streamSites(actors,player.position,g,boxes)
 if(car)initMotor()
 }
 let slopeTime=0,slopeRow=1
@@ -1145,10 +1146,11 @@ let b=a[j],f=a[Math.max(0,j-1)],n=clamp((t-f.time)/(b.time-f.time||1),0,1),v=k=>
 m.position.set(v('x'),v('y'),v('z'));m.rotation.set(v('rx')*rad,v('ry')*rad,v('rz')*rad)
 }
 function actorsTick(dt,box){
+worlds.streamSites(actors,player.position,g,boxes)
 stream()
 for(let f of fragments)if(!f.b){f.v.y-=9.81*dt;f.m.position.addScaledVector(f.v,dt);let h=Math.max(groundSample(f.m.position.x,f.m.position.z),0);if(f.m.position.y<h){f.m.position.y=h;f.v.multiplyScalar(.15)}}
 for(let a of actors){
-let {o,m,i,rb}=a;if(a.broken)continue
+let {o,m,i,rb}=a;if(a.broken||a.dormant)continue
 if(m!==player&&!(rig&&o.rig)){
 animateTrack(m,o)
 if(o.npc&&o.npc!=='Still'){
@@ -1602,6 +1604,7 @@ if(!n.hub){let left=groundSample(p.x-.08,p.z),right=groundSample(p.x+.08,p.z),fr
 norm.set(Number.isFinite(left-right)?left-right:0,.16,Number.isFinite(front-back)?front-back:0).normalize()}
 contact(u,norm,(surfaceY+r-p.y)*norm.y,h,true)}
 for(let a of u.own.colliders){
+if(actors[a.i]?.dormant||actors[a.i]?.broken)continue
 let b=a.box
 if(a.m.shape==='Box'&&u.old.distanceToSquared(p)>r*r&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){
  const hit=sweepBox(u.old,p,meshes[a.i].position,a.inv,a.half,r)
