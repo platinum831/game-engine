@@ -39,3 +39,12 @@ assert.match(F.alignmentReport(hub),/toe Δ 0.57/)
 hub.camber=.1
 assert.match(F.alignmentReport(hub),/\[-5.7,0.0\]/)
 }
+
+{
+const u={n:{r:.4},pressure:30,angle:0,squash:.06}
+for(let i=0;i<90;i++)F.ringStep(u,1/720)
+assert.ok(u.ring[24]>.04&&u.ring[25]>0&&u.ring[0]<.001)
+u.squash=0
+for(let i=0;i<150;i++)F.ringStep(u,1/720)
+assert.ok(Math.abs(u.ring[24])<.0001)
+}

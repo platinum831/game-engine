@@ -46,3 +46,21 @@ export function alignmentReport(u){
  record.lo=Math.min(record.lo,camber);record.hi=Math.max(record.hi,camber)
  return 'steer '+(u.steer/rad).toFixed(1)+'° · toe Δ '+toe.toFixed(2)+'° · camber '+camber.toFixed(2)+'° ['+record.lo.toFixed(1)+','+record.hi.toFixed(1)+'] · caster set '+(n.caster||0)+'°'
 }
+
+export function sector(angle){
+ return ((Math.round((Math.PI-angle)*24/Math.PI)%48)+48)%48
+}
+// Radial spring ring. Neighboring segments share strain through the belt.
+export function ringStep(u,h){
+ const ring=u.ring??=new Float64Array(48),v=u.ringSpeed??=new Float64Array(48)
+ const k=9000+Math.min(18000,u.pressure*300)+(u.n.sidewall??54250)*.08
+ const i=sector(u.angle),r=u.n.r
+ for(let j=0;j<48;j++){
+  const gap=Math.min(Math.abs(j-i),48-Math.abs(j-i))
+  const goal=Math.max(0,(u.squash||0)-r*(1-Math.cos(gap*Math.PI/24)))
+  const bend=ring[(j+47)%48]+ring[(j+1)%48]-2*ring[j]
+  v[j]+=h*(k*(goal-ring[j])+5500*bend-165*v[j])
+ }
+ for(let j=0;j<48;j++)ring[j]=Math.min(.32*r,Math.max(-r*.03,ring[j]+v[j]*h))
+ return ring[i]
+}

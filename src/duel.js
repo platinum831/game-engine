@@ -1409,6 +1409,7 @@ if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.
 if(g.water==='Lake'&&u.p.y<wave(u.p.x,u.p.z)){u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
+u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
@@ -2530,7 +2531,7 @@ let r=u.own,d=r.def,n=u.n
 let radius=n.r*(u.flat?.61:1)
 let pressure=u.flat?.15:clamp(u.pressure/32,.28,2.5),width=clamp(n.width/.25,.45,2.5)
 let k=tireRate(n,pressure,width)
-let load=clamp(k*depth*(1+2.4*depth/radius)-.74*Math.sqrt(k*n.m)*normalSpeed,0,Math.max(30000,n.m*1800))
+let load=clamp(k*(depth+.16*(depth-(u.flexDepth||0)))*(1+2.4*depth/radius)-.74*Math.sqrt(k*n.m)*normalSpeed,0,Math.max(30000,n.m*1800))
 u.load+=load;u.squash=clamp(depth,0,radius*.28)
 u.v.addScaledVector(normal,load*h*u.w)
 tangent.copy(u.axis).addScaledVector(normal,-normal.dot(u.axis)).normalize()
@@ -2604,8 +2605,11 @@ let pos=g.attributes.position,cs=Math.cos(u.angle),sn=Math.sin(u.angle),t=u.flat
 let floor=-n.r*t+(u.squash||0)
 for(let i=0;i<pos.count;i++){
 let x=v[i*3],y=v[i*3+1],z=v[i*3+2],vertical=(y*cs-z*sn)*t
-let push=Math.max(0,floor-vertical)
-pos.setXYZ(i,x*(1+push/n.r*.7),y+push*cs/t,z-push*sn/t)}
+const segment=Math.floor(i/count),weight=(profile[i%count][1]-.56)/.44
+const flex=(u.ring?.[segment]||0)*weight
+const shrink=1-flex/n.r
+let push=Math.max(0,floor-vertical*shrink)
+pos.setXYZ(i,x*(1+(push+flex)/n.r*.7),y*shrink+push*cs/t,z*shrink-push*sn/t)}
 pos.needsUpdate=true
 }
 }
