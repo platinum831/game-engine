@@ -114,6 +114,19 @@ const [csv]=await Promise.all([p.waitForEvent('download'),p.getByText('Export CS
 assert.match(require('fs').readFileSync(await csv.path(),'utf8'),/^rpm,torqueNm,powerKW/)
 await p.keyboard.press('Escape')
 }
+{
+const rig={...base,final:3,ratios:'3,1',mu:1,psi:32,nodes:[{m:1000},{m:30,hub:true,drive:true,r:.3}]}
+const run=E.chassisSweep(rig,2)
+assert.equal(run.length,61)
+assert.ok(run[20].powerKW>0&&run[20].powerKW<E.engineSweep(base)[20].powerKW)
+assert.equal(E.chassisSweep({...rig,shaftLimit:100})[30].shaftBroken,1)
+assert.throws(()=>E.chassisSweep({...rig,nodes:[]}))
+await click('engineLabBtn')
+await p.selectOption('#rollerGear','2')
+await p.getByText('Run chassis dyno',{exact:true}).click()
+assert.match(await p.innerText('#dynoResults'),/rollerKmh/)
+await p.keyboard.press('Escape')
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)

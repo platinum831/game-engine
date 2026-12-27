@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **144** ・ 🟡 Partial **8** ・ 🔵 Planned **70** ・ ⚪ Later **3**
+🟢 Available **145** ・ 🟡 Partial **8** ・ 🔵 Planned **69** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -151,7 +151,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Dynamometer and tuning graphs | Engine & drivetrain | 🔵 Planned |
 | Engine Lab | Dedicated editors | 🟢 Available |
 | Engine dynamometer | Test equipment | 🟢 Available |
-| Chassis dynamometer | Test equipment | 🔵 Planned |
+| Chassis dynamometer | Test equipment | 🟢 Available |
 | Powertrain tuning | Rig tools | 🟢 Available |
 
 </details>

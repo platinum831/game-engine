@@ -183,6 +183,15 @@ export function engineLab(plan,apply){
  const results=document.createElement('section')
  results.id='dynoResults'
  button('Run engine dyno',()=>{if(valid())report(results,engineSweep(draft),'Engine')})
+ const gears=document.createElement('select')
+ gears.id='rollerGear'
+ draft.ratios.split(',').forEach((ratio,i)=>gears.add(new Option('Gear '+(i+1)+' · '+ratio,i+1)))
+ d.append(gears)
+ button('Run chassis dyno',()=>{
+  if(!valid())return
+  try{report(results,chassisSweep(draft,+gears.value),'Wheels')}
+  catch(error){results.textContent=error.message}
+ })
  // tools
  d.append(results)
  d.onclose=()=>d.remove()
@@ -231,4 +240,44 @@ function report(parent,rows,label){
   for(const value of Object.values(row))tr.insertCell().textContent=value.toFixed(2)
  }
  scroll.append(table);parent.append(scroll)
+}
+
+// Speed-controlled rollers, a fixed gear, and longitudinal tire forces.
+// The dynamometer imposes roller speed and measures torque transmitted by the driven tires.
+export function chassisSweep(r,gear=1){
+ const driven=r.nodes.filter(n=>n.hub&&n.drive)
+ if(!driven.length)throw Error('Add at least one driven wheel.')
+ const ratio=Number(r.ratios.split(',')[gear-1]),final=r.final
+ if(!(ratio>0&&final>0))throw Error('Choose a valid gear and final drive.')
+ const mass=r.nodes.reduce((sum,n)=>sum+n.m,0)
+ const load=mass*9.81/r.nodes.filter(n=>n.hub).length
+ const weights=driven.reduce((sum,n)=>sum+(n.split??1),0)
+ const radius=driven.reduce((sum,n)=>sum+n.r,0)/driven.length
+ const wheels=driven.map(n=>({n,omega:0}))
+ const state={rpm:r.idle??900,gas:1,speed:0,engagement:1}
+ const rows=[],h=1/600
+ for(let i=0;i<=7200;i++){
+  const low=r.idle??900,high=r.redline??6900
+  const target=low+(high-low)*i/7200
+  const speed=target*Math.PI/30/(ratio*final)*radius
+  state.speed=speed
+  if(!i)for(const w of wheels)w.omega=speed/w.n.r
+  const rpm=wheels.reduce((sum,w)=>sum+w.omega*(w.n.split??1),0)/weights*ratio*final*30/Math.PI
+  state.rpm=Math.max(low,rpm)
+  const torque=protectionStep(r,state,h,inductionStep(r,state,h))
+  const drive=shaft(r,state,clutch(r,state,state.rpm>high?0:torque,rpm,false,h)*ratio,h)*final*.9
+  let force=0,wheelTorque=0
+  for(const w of wheels){
+   const n=w.n,I=.56*n.m*n.r*n.r
+   const applied=drive*(n.split??1)/weights
+   const grip=load*r.mu*Math.max(.65,1-.005*Math.abs((n.psi||r.psi)-32))
+   const stiffness=grip/(.12*Math.max(2,speed))
+   // Implicit longitudinal compliance keeps low speed contact stable.
+   const f=Math.max(-grip,Math.min(grip,stiffness*((w.omega+h*applied/I)*n.r-speed)/(1+h*stiffness*n.r*n.r/I)))
+   force+=f;wheelTorque+=f*n.r
+   w.omega+=h*(applied-f*n.r)/I
+  }
+  if(i%120===0)rows.push({rpm:Math.round(state.rpm),torqueNm:wheelTorque,powerKW:force*speed/1000,rollerKmh:speed*3.6,shaftBroken:Number(!!state.shaftBroken)})
+ }
+ return rows
 }
