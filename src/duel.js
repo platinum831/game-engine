@@ -1915,6 +1915,7 @@ obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
 toggle.onchange=()=>{saveLab();obj.hub=toggle.checked;obj.r=obj.hub?.37:.065;renderFields();paintLab()}
 if(obj.hub){
+ obj.film??=4;list(num('film','Rain test film · mm',0,15))
  obj.caster??=0;obj.kpi??=0;obj.scrub??=0
  list(num('caster','Caster · °',-15,25),num('kpi','Kingpin inclination · °',-20,35),num('scrub','Scrub radius · mm',-150,150))
  obj.sidewall??=54250;list(num('sidewall','Sidewall · N/m',10000,200000));obj.psi??=0;obj.toe??=0;list(num('psi','PSI · 0 inherits',0,80),num('toe','Toe-in · °',-6,6))}if(obj.hub)list(num('width','Tire width · m',.03,1.5),['drive','Driven','checkbox'],['turn','Steered','checkbox'],num('brake','Brake multiplier',0,2))
@@ -2544,13 +2545,14 @@ let relax=clamp((reference+2)*h/(.23*width),.016,.85)
 u.sx+=(u.slip-u.sx)*relax;u.sy+=(u.alpha-u.sy)*Math.min(.85,relax*Math.sqrt((n.sidewall??54250)/54250))
 let rain=lastClimate==='Rain',snow=lastClimate==='Snow',sport=d.compound==='Sport',dirt=d.compound==='All terrain',cargo=d.compound==='Commercial'
 let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[g.soil]||.94):1
+u.lift=P4.waterLift(u,vx,rain?(n.film??4):0)
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)
 let loadFactor=clamp((3300*width/Math.max(700,load))**.105,.68,1.15)
 P4.skid(u,vx,load,h)
 P4.beadStep(u,vy,load,h)
 const footprint=(P4.coverage(n,(P4.sector(u.angle)+47)%48)+2*P4.coverage(n,(P4.sector(u.angle)+0)%48)+P4.coverage(n,(P4.sector(u.angle)+1)%48))/4
-let grip=(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
+let grip=(1-u.lift)*(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
 let peakX=dirt?.17:.118,peakY=(sport?.104:.135)/Math.sqrt(width)
 let sx=u.sx/peakX,sy=-u.sy/peakY,combined=Math.hypot(sx,sy)
 let force=load*grip*h*Math.sin(1.48*Math.atan(1.83*combined))

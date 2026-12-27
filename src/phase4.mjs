@@ -111,3 +111,10 @@ export function skid(u,speed,load,h){
   spots[i]=Math.min(.025,spots[i]+Math.abs(speed)*load*h*(j?2e-8:5e-8))
  }
 }
+
+export function waterLift(u,speed,depth){
+ if(depth<=0||u.flat)return 0
+ const drainage=(1-coverage(u.n,sector(u.angle)))*(1-u.wear)
+ const onset=4.6*Math.sqrt(Math.max(4,u.pressure))*(1+.25*drainage-.22*u.wear)
+ return Math.min(.96,Math.max(0,(Math.abs(speed)/onset-.7)*1.8)*Math.min(1,depth/4))
+}

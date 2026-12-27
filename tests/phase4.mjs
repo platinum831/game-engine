@@ -68,3 +68,10 @@ const u={n:{r:.3},omega:0,angle:0}
 F.skid(u,20,4000,1);assert.ok(u.spots[24]>.003&&u.spots[1]===0)
 const saved=u.spots[24];u.omega=60;F.skid(u,20,4000,1);assert.equal(u.spots[24],saved)
 }
+
+{
+const tire={n:{},pressure:32,angle:0,wear:0}
+assert.equal(F.waterLift(tire,50,0),0);assert.equal(F.waterLift(tire,5,5),0)
+assert.ok(F.waterLift(tire,35,5)>.8)
+assert.ok(F.waterLift({...tire,pressure:15},20,5)>F.waterLift(tire,20,5))
+}
