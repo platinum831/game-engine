@@ -5,9 +5,10 @@ export function settings(b,g,input){
  toggle('ssao','Ambient occlusion')
  toggle('shafts','Volumetric sunlight')
  toggle('clouds','Moving cloud layer')
+ toggle('lens','Bloom and camera motion blur')
  // fields
 }
-const switches=['clouds','shafts','ssao']
+const switches=['lens','clouds','shafts','ssao']
 const fragmentShader=`
 varying vec2 v;
 uniform sampler2D colorTex,depthTex;
@@ -25,6 +26,8 @@ float noise3(vec3 p){
  return mix(mix(mix(hash1(n),hash1(n+1.),f.x),mix(hash1(n+57.),hash1(n+58.),f.x),f.y),
  mix(mix(hash1(n+113.),hash1(n+114.),f.x),mix(hash1(n+170.),hash1(n+171.),f.x),f.y),f.z);
 }
+uniform bool lens;
+
 uniform bool ssao;
 vec3 pointAt(vec2 p){
  vec4 q=invVP*vec4(p*2.-1.,texture2D(depthTex,p).r*2.-1.,1.);
@@ -78,6 +81,19 @@ void main(){
    col=col*trans+sky;
   }
  }
+ if(lens){
+  vec4 prior=oldVP*vec4(pos,1.);
+  vec2 drift=clamp(v-(prior.xy/prior.w*.5+.5),vec2(-.035),vec2(.035));
+  vec3 glow=vec3(0.),blur=vec3(0.);
+  for(int i=0;i<12;i++){
+   float j=float(i);
+   vec2 dir=vec2(cos(j*2.4),sin(j*2.4));
+   vec3 c=texture2D(colorTex,v+dir*pixel*(2.+j*1.6)).rgb;
+   glow+=max(vec3(0.),c-.95);
+   blur+=texture2D(colorTex,v-drift*(j/12.)).rgb;
+  }
+  col+=glow*.04+(blur/12.-texture2D(colorTex,v).rgb)*.65;
+ }
  // effects
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -110,6 +126,8 @@ export function render(r,scene,camera,sun,g){
  r.render(p.quad,p.cam)
  r.domElement.dataset.pass=enabled.join(',')
 }
+
+
 
 
 

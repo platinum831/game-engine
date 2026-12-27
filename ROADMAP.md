@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **122** ・ 🟡 Partial **11** ・ 🔵 Planned **89** ・ ⚪ Later **3**
+🟢 Available **123** ・ 🟡 Partial **11** ・ 🔵 Planned **88** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -198,7 +198,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Screen-space ambient occlusion | Rendering | 🟢 Available |
 | Volumetric lighting | Rendering | 🟢 Available |
 | Volumetric clouds | Rendering | 🟢 Available |
-| Bloom and motion blur | Rendering | 🔵 Planned |
+| Bloom and motion blur | Rendering | 🟢 Available |
 | Dynamic headlights | Rendering | 🔵 Planned |
 | Functional mirrors | Rendering | 🔵 Planned |
 | Paint scratches, dents and dirt | Rendering | 🟡 Partial |

@@ -15,12 +15,14 @@ const set=async(key,value)=>p.locator('[data-field='+key+']').selectOption(value
 await set('ssao','On')
 await set('shafts','On')
 await set('clouds','On')
+await set('lens','On')
 // settings
 await click('accept')
 await click('play')
 await p.waitForFunction(()=>document.querySelector('[data-pass]')?.dataset.pass.includes('ssao'),null,{timeout:15000})
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('shafts'))
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('clouds'))
+assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('lens'))
 // verify
 await click('play')
 assert.deepEqual(errors,[])
