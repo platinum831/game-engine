@@ -278,8 +278,10 @@ let h=baseSurface[k]+d;surface[k]=h
 let a=terrainMesh.geometry.attributes
 a.position.setY(k,h)
 paint.copy(meadow).lerp(sand,T.MathUtils.clamp(h/4,0,1)).lerp(stone,T.MathUtils.clamp(-h/3,0,1))
-if(g.soil==='Sand')paint.set('#d6b678')
+const soil=earth.layer(g,-d)
+if(soil==='Sand')paint.set('#d6b678')
 paint.lerp(d<-.11?deep:clay,Math.min(.96,Math.abs(d)*13))
+if(soil!==g.soil)paint.set(({Mud:'#523323',Sand:'#c89951',Loam:'#67442a','Packed dirt':'#9a7948',Rigid:'#666877'})[soil]||'#986847')
 a.color.setXYZ(k,paint.r,paint.g,paint.b)
 if(collider)collider.setHeightValueAtIndex(k%N,N-1-Math.floor(k/N),h)
 }
@@ -317,7 +319,7 @@ return surface[k]*(1-Math.max(u,v))+surface[k+N+1]*Math.min(u,v)+(u>=v?surface[k
 function groundInfo(x,z){
  const k=earth.index(x,z,scaleLand),cut=-(diffs[k]||0)
  const mud=earth.mudDepth(g,k,cut,lastClimate)
- return {k,mud,material:g.soil,grip:earth.mudGrip(mud)}
+ return {k,mud,material:earth.layer(g,cut),grip:earth.mudGrip(mud)}
 }
 function canDig(){return !!g.land&&g.soil!=='Rigid'}
 function stamp(x,z,r,amount,rut=false){
@@ -328,6 +330,7 @@ let cx=x*scaleLand+128,cz=z*scaleLand+128,rr=Math.max(1.08,r*scaleLand)
 for(let j=Math.max(0,Math.ceil(cz-rr));j<=Math.min(N-1,cz+rr);j++)for(let i=Math.max(0,Math.ceil(cx-rr));i<=Math.min(N-1,cx+rr);i++){
 let f=((i-cx)**2+(j-cz)**2)/(rr*rr);if(f>=1)continue
 let k=i+j*N,old=diffs[k]||0,falloff=(1-f)**2,delta=amount*falloff
+if(earth.layer(g,-old)==='Rigid'&&delta<0)continue
 if(rut){delta*=1-.8*(packing[k]||0);let floor=(g.edits?.[k]||0)-g.depth;delta*=T.MathUtils.clamp((old-floor)/g.depth,0,1);delta=Math.max(Math.min(0,floor-old),delta)}
 let d=T.MathUtils.clamp(old+delta,-6,6)
 if(Math.abs(d-old)<.0000001)continue
@@ -343,6 +346,7 @@ if(changed)upload()
 function softness(){return {'Packed dirt':.32,Loam:1,Mud:1.85,Sand:1.35}[g.soil]||0}
 function compactAt(x,z,load,h){
  if(!canDig())return
+ if(groundInfo(x,z).material==='Rigid')return
  const k=earth.index(x,z,scaleLand),amount=earth.compact(packing,k,load,h)
  if(amount>0){
   const d=diffs[k]=Math.max(-6,(diffs[k]||0)-amount*.045)
@@ -2667,7 +2671,7 @@ let loadFactor=clamp((3300*width/Math.max(700,load))**.105,.68,1.15)
 P4.skid(u,vx,load,h)
 P4.beadStep(u,vy,load,h)
 const footprint=(P4.coverage(n,(P4.sector(u.angle)+47)%48)+2*P4.coverage(n,(P4.sector(u.angle)+0)%48)+P4.coverage(n,(P4.sector(u.angle)+1)%48))/4
-const packed=P4.packMud(u,ground&&g.soil==='Mud',vx,h)
+const packed=P4.packMud(u,ground&&local.material==='Mud',vx,h)
 let grip=(1-.38*packed)*(1-u.lift)*(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
 let peakX=dirt?.17:.118,peakY=(sport?.104:.135)/Math.sqrt(width)
 let sx=u.sx/peakX,sy=-u.sy/peakY,combined=Math.hypot(sx,sy)

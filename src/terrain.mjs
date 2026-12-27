@@ -5,12 +5,15 @@ export function index(x,z,scale){
  return i<0||j<0||i>256||j>256?-1:i+257*j
 }
 export function mudDepth(g,k,cut,weather){
- if(k<0||g.soil!=='Mud')return 0
+ if(k<0||layer(g,cut)!=='Mud')return 0
  const moisture=weather==='Rain'?1:.72
  return clamp(g.depth*moisture+cut*.55,0,1.5)
 }
 export function mudGrip(depth){return 1/(1+1.6*depth)}
 export function controls(parent,g,input){
+ g.subsoil??='Same';g.layerDepth??=.18
+ input(parent,g,'subsoil','Underlying material',['Same','Packed dirt','Loam','Mud','Sand','Rigid'])
+ input(parent,g,'layerDepth','Top layer thickness · m','number',.01,5)
  // terrain fields
 }
 
@@ -34,4 +37,9 @@ export function compact(map,k,load,h){
  const next=1-(1-old)*Math.exp(-load*h/18000)
  map[k]=next
  return next-old
+}
+
+export function layer(g,cut){
+ if(!g.subsoil||g.subsoil==='Same'||cut<(g.layerDepth??.18))return g.soil
+ return g.subsoil
 }
