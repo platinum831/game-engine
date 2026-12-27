@@ -1,3 +1,4 @@
+import * as equipment from './equipment.mjs'
 import * as earth from './terrain.mjs'
 import * as sound7 from './vehicleSound.mjs'
 import * as stage7 from './stage7.mjs'
@@ -1417,6 +1418,7 @@ for(const [i,n] of r.nodes.entries())if(n.mount){
 }
 const skin=r.binding?workshop.bindMesh(T,r,cache.get(r.binding.src),group):null
 let trim=r.binding?.replace?()=>{}:trimVehicle(r,group);let pos=r.nodes.map(n=>new V().copy(n)),tint=new T.Color(),delta=new V()
+const pistons=equipment.pistons(group,r)
 group.userData.draw=(state,wire=false)=>{
 if(state)for(let i=0;i<pos.length;i++)pos[i].copy(state.nodes[i].p).sub(group.position)
 for(let [i,n] of r.nodes.entries()){
@@ -1425,7 +1427,7 @@ let w=wheelModels[i];if(w){w.position.copy(pos[i]);w.quaternion.identity()
 if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateZ(u.camber||0);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
 }
 for(const {i,block} of mountBlocks){block.visible=!wire;block.position.copy(pos[i]);if(state)block.quaternion.copy(state.rotation)}
-trim(pos,state,wire);markers.visible=wire||!r.faces.length
+pistons(pos,state);trim(pos,state,wire);markers.visible=wire||!r.faces.length
 let count=0
 for(let [i,e] of r.beams.entries()){
 let b=state?.beams[i];if(b?.broken&&!(wire&&state.heatMap)&&!(wire&&i===state.highlight))continue
@@ -1623,7 +1625,7 @@ u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(
 }
 u.p.addScaledVector(u.v,h)}
 for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.PageUp)-Number(!!keys.PageDown):0,h)
-if(b.e.stroke)ramStep(b,s===rig?(Number(!!keys.KeyI)-Number(!!keys.KeyU)):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
+if(b.e.stroke)equipment.cylinder(b,s===rig?equipment.axis(keys,b.e.valve??0):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
 for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
@@ -1671,10 +1673,7 @@ function jointFailure(b){
  if(e.weld>0&&b.force>e.weld*(e.weldMPa??240))return 'Weld rupture'
 }
 
-function ramStep(b,input,h){
- const travel=Math.min(b.e.stroke,b.initial*.8)
- b.rest=clamp(b.rest+input*(b.e.ramSpeed??.25)*h,b.initial-travel,b.initial+travel)
-}
+
 function mixGrip(a,b,c,d,x,y,z,speed){
  const face=Math.max(0,x*(b.n.friction??.4)+y*(c.n.friction??.4)+z*(d.n.friction??.4))
  return Math.sqrt((a.n.friction??.4)*face)*(speed<.15?1.18:1)
@@ -2151,6 +2150,8 @@ if(obj.type==='Spring'){
 }
 obj.stroke??=0;list(num('stroke','Hydraulic travel ± m · U / I',0,3))
 obj.ramSpeed??=0.25;list(num('ramSpeed','Ram speed · m/s',0,5))
+obj.boreMM??=80;obj.rodMM??=40;obj.valve??=0
+list(num('boreMM','Cylinder bore · mm',10,300),num('rodMM','Rod · mm',1,250),['valve','Valve 0 U/I · 1 O/L · 2 [/] · 3 ,//','number',0,3,1])
 obj.ramForce??=80;list(num('ramForce','Ram limit · kN',0,2000))
 obj.tear??=0;list(num('tear','Seam tensile strain · 0 off',0,2))
 obj.torsion??=0;list(num('torsion','Twist rigidity · Nm/rad',0,200000))
