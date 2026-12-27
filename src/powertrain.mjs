@@ -1,4 +1,7 @@
 export const dimensions=[
+ ['capacity','Clutch capacity · Nm',20,12000,650,1],
+ ['biteTime','Engagement · seconds',.03,1,.14,.01],
+ ['clutchLife','Clutch life · MJ',1,500,80,1],
  ['cylinders','Cylinders',1,16,4,1],
  ['bore','Bore · mm',40,160,86,.1],
  ['strokeMM','Piston stroke · mm',35,180,86,.1],
@@ -62,4 +65,17 @@ export function protectionStep(r,s,dt,torque){
  const dry=Math.max(0,1-s.oilBar/Math.min(1.5,.65+rpm/4000))
  s.engineDamage=Math.min(1,(s.engineDamage??0)+dt*(dry*(.025+.15*load)+Math.max(0,hot-.55)*.09))
  return torque*(1-.75*hot)*(1-.55*dry)*(1-s.engineDamage)
+}
+
+// Integrate slip work at the clutch, before the gearbox.
+export function clutch(r,s,requested,inputRPM,open,dt){
+ const target=open?0:1
+ s.engagement=(s.engagement??0)+(target-(s.engagement??0))*(1-Math.exp(-dt/(open?.025:(r.biteTime??.14))))
+ if(s.engagement<.001)s.engagement=0
+ const capacity=(r.capacity??650)*s.engagement*(1-(s.clutchWear||0))
+ const transmitted=Math.sign(requested)*Math.min(capacity,Math.abs(requested))
+ s.slipRPM=Math.abs(s.rpm-inputRPM)
+ const joules=Math.abs(transmitted)*s.slipRPM*Math.PI/30*dt
+ s.clutchWear=Math.min(1,(s.clutchWear||0)+joules/((r.clutchLife??80)*1e6))
+ return transmitted
 }

@@ -56,9 +56,19 @@ inverted.up.y=1
 E.protectionStep({},inverted,2,250)
 assert.ok(inverted.oilBar>4&&inverted.engineDamage>.1)
 await set('radiator',120);await set('oilFill',95)
+{
+const s={rpm:4000},r={capacity:300}
+assert.equal(E.clutch(r,s,500,0,true,.1),0)
+assert.ok(E.clutch(r,s,500,0,false,.05)<150)
+for(let i=0;i<100;i++)E.clutch(r,s,500,0,false,.01)
+assert.ok(s.clutchWear>0&&s.engagement>.99)
+s.clutchWear=1;assert.equal(E.clutch(r,s,500,0,false,.1),0)
+await set('capacity',800)
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)
+assert.equal(data.capacity,800)
 assert.equal(data.cylinders,6)
 assert.equal(data.induction,'Turbo')
 assert.equal(data.boostLimit,1.25)

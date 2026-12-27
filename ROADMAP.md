@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **138** ・ 🟡 Partial **10** ・ 🔵 Planned **74** ・ ⚪ Later **3**
+🟢 Available **139** ・ 🟡 Partial **10** ・ 🔵 Planned **73** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -145,7 +145,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Turbo lag and boost control | Engine & drivetrain | 🟢 Available |
 | Engine overheating | Engine & drivetrain | 🟢 Available |
 | Oil pressure and starvation | Engine & drivetrain | 🟢 Available |
-| Clutch engagement and wear | Engine & drivetrain | 🔵 Planned |
+| Clutch engagement and wear | Engine & drivetrain | 🟢 Available |
 | Driveshaft twisting and snapping | Engine & drivetrain | 🔵 Planned |
 | Differential locking | Engine & drivetrain | 🟡 Partial |
 | Dynamometer and tuning graphs | Engine & drivetrain | 🔵 Planned |
