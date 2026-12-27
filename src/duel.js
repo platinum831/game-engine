@@ -257,6 +257,7 @@ import * as C from './cannon/package/dist/cannon-es.js'
 let brush=false,painting=false,terrainMesh,marker=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xffdf6a,side:T.DoubleSide,depthTest:false,transparent:true}))
 marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=10;scene.add(marker)
 let sizeFactor=1,scaleLand=4;const N=257,baseSurface=new Float32Array(N*N),surface=new Float32Array(N*N)
+let packing={}
 let collider=null,groundBody=null,diffs={},lastWheel=[],changed=false,peak=0,extraCalls=0
 const meadow=new T.Color('#639775'),sand=new T.Color('#ae935b'),stone=new T.Color('#456877'),clay=new T.Color('#704128'),deep=new T.Color('#402d27'),paint=new T.Color()
 function settings(){
@@ -270,7 +271,7 @@ field(w,'Maximum rut depth (m)',g,'depth','number',.03,1.5)
 field(w,'Landing strength',g,'impact','number',0,4)
 field(w,'J / K earthmoving',g,'dig',['Enabled','Disabled'])
 let tip=document.createElement('small');tip.textContent='Works on terrain. J digs, K builds up. Keep ground stops play and saves the changes to this scene.';w.append(tip)
-button(w,'Clear saved deformation',()=>{if(g.edits){checkpoint();delete g.edits;build()}})
+button(w,'Clear saved deformation',()=>{if(g.edits){checkpoint();delete g.edits;delete g.packing;build()}})
 }
 function writeVertex(k,d){
 let h=baseSurface[k]+d;surface[k]=h
@@ -288,7 +289,7 @@ a.position.needsUpdate=a.color.needsUpdate=true
 }
 function refreshLand(){
 if(!g.land)return
-collider=groundBody=null;diffs={...g.edits};changed=false;peak=0;lastWheel=[]
+collider=groundBody=null;packing={...g.packing};diffs={...g.edits};changed=false;peak=0;lastWheel=[]
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){
 let k=i+j*N;baseSurface[k]=baseHeight(i/4-32,j/4-32);writeVertex(k,diffs[k]||0)}
 upload()
@@ -327,7 +328,7 @@ let cx=x*scaleLand+128,cz=z*scaleLand+128,rr=Math.max(1.08,r*scaleLand)
 for(let j=Math.max(0,Math.ceil(cz-rr));j<=Math.min(N-1,cz+rr);j++)for(let i=Math.max(0,Math.ceil(cx-rr));i<=Math.min(N-1,cx+rr);i++){
 let f=((i-cx)**2+(j-cz)**2)/(rr*rr);if(f>=1)continue
 let k=i+j*N,old=diffs[k]||0,falloff=(1-f)**2,delta=amount*falloff
-if(rut){let floor=(g.edits?.[k]||0)-g.depth;delta*=T.MathUtils.clamp((old-floor)/g.depth,0,1);delta=Math.max(Math.min(0,floor-old),delta)}
+if(rut){delta*=1-.8*(packing[k]||0);let floor=(g.edits?.[k]||0)-g.depth;delta*=T.MathUtils.clamp((old-floor)/g.depth,0,1);delta=Math.max(Math.min(0,floor-old),delta)}
 let d=T.MathUtils.clamp(old+delta,-6,6)
 if(Math.abs(d-old)<.0000001)continue
 removed+=Math.max(0,old-d)
@@ -340,12 +341,21 @@ if(removed>0)earth.pile(cx,cz,rr,removed*(rut?.65:1),(k,v)=>{
 if(changed)upload()
 }
 function softness(){return {'Packed dirt':.32,Loam:1,Mud:1.85,Sand:1.35}[g.soil]||0}
+function compactAt(x,z,load,h){
+ if(!canDig())return
+ const k=earth.index(x,z,scaleLand),amount=earth.compact(packing,k,load,h)
+ if(amount>0){
+  const d=diffs[k]=Math.max(-6,(diffs[k]||0)-amount*.045)
+  writeVertex(k,d);changed=true;upload()
+ }
+}
 function tracks(dt,drop){
 if(!canDig())return
 car.wheelInfos.forEach((w,i)=>{
 let hit=w.raycastResult
 if(hit.body!==groundBody){lastWheel[i]=null;return}
 let {x,z}=hit.hitPointWorld,prev=lastWheel[i],travel=prev?Math.hypot(x-prev.x,z-prev.z):0
+compactAt(x,z,w.suspensionForce,dt)
 if(!prev&&drop>3.8)stamp(x,z,.85,-Math.min(.38,(drop-3.8)*.05)*g.impact*softness(),true)
 if(travel>.0006){
 let load=T.MathUtils.clamp(w.suspensionForce/(950*9.81/4),.15,2.5)
@@ -372,7 +382,7 @@ $('keep').hidden=!show||!!standalone
 $('keep').disabled=!changed
 if(show)$('groundStats').textContent=g.soil+' · '+Math.round(groundInfo(player.position.x,player.position.z).mud*100)+' cm mud · '+Math.round(peak*100)+' cm max change'+(g.dig==='Enabled'?'  ·  J dig  /  K raise':'')
 }
-click('keep',()=>{if(running&&changed){checkpoint();g.edits={...diffs};if(initialGame){let levels=scenes(initialGame);levels[stage].edits=g.edits;initialGame=unpack(levels,stage)}stop();$('status').textContent='Ground kept · Save project to write to disk'}})
+click('keep',()=>{if(running&&changed){checkpoint();g.packing={...packing};g.edits={...diffs};if(initialGame){let levels=scenes(initialGame);levels[stage].edits=g.edits;levels[stage].packing=g.packing;initialGame=unpack(levels,stage)}stop();$('status').textContent='Ground kept · Save project to write to disk'}})
 function bindGround(vm){
 L.lua_pushjsfunction(vm,v=>{
 if(extraCalls++>=8)return 0
@@ -803,7 +813,7 @@ elem('p',b,'Choose a Relay project above to append its active scene.')
 let b=block('Atmosphere')
 fields(b,draft,[['weather','Weather',['Clear','Fog','Rain','Snow','Changing']],['hour','Start hour','number',0,24],['day','Seconds per day • 0 freezes time','number',0,3600],['water','Water',['Off','Lake']],['sea','Water level'],['waves','Wave height','number',0,3]])
 b=block('Landscape');earth.controls(b,draft,input);fields(b,draft,[['extent','Terrain',['Local','Endless']],['width','Editable width (m)',['64','128','256','512']],['hills','Outer hill amplitude','number',0,25]])
-button(b,'Create flat editable terrain',()=>{draft.land=Array(4225).fill(0);delete draft.edits;drawStudio()})
+button(b,'Create flat editable terrain',()=>{draft.land=Array(4225).fill(0);delete draft.edits;delete draft.packing;drawStudio()})
 elem('p',b,'Endless streams seeded hills around the player. Width stretches the editable height grid, including saved tracks. Larger areas have coarser ground samples. Delete solid floors that cover it.')
 }else if(tab==='Input'){
 let b=block('Controller and steering wheel')
@@ -2636,6 +2646,7 @@ let radius=n.r*(u.flat?.61:1)
 let pressure=u.flat?.15:clamp(u.pressure/32,.28,2.5),width=clamp(n.width/.25,.45,2.5)
 let k=tireRate(n,pressure,width)
 let load=clamp(k*(depth+.16*(depth-(u.flexDepth||0)))*(1+2.4*depth/radius)-.74*Math.sqrt(k*n.m)*normalSpeed,0,Math.max(30000,n.m*1800))
+if(ground)compactAt(u.p.x,u.p.z,load,h)
 u.load+=load;u.squash=clamp(depth,0,radius*.28)
 u.v.addScaledVector(normal,load*h*u.w)
 tangent.copy(u.axis).addScaledVector(normal,-normal.dot(u.axis)).normalize()

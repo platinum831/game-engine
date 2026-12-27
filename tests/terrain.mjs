@@ -17,5 +17,11 @@ for(const center of [0,128]){
 {
 assert.ok(W.sandSlip(.9,3000)>W.sandSlip(.1,3000))
 }
+{
+const a={},b={}
+W.compact(a,1,8000,.5);W.compact(b,1,1200,.5)
+assert.ok(a[1]>b[1])
+assert.ok(W.compact(a,1,8000,.5)<a[1]/2)
+}
 // next
 console.log('Phase 6 simulation tests passed')

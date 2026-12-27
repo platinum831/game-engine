@@ -27,3 +27,11 @@ export function pile(cx,cz,r,volume,deposit){
 }
 
 export function sandSlip(slip,load){return clamp(.7+Math.abs(slip)*1.6,.7,2.8)*clamp(load/2400,.2,2)}
+
+export function compact(map,k,load,h){
+ if(k<0||load<=0)return 0
+ const old=map[k]||0
+ const next=1-(1-old)*Math.exp(-load*h/18000)
+ map[k]=next
+ return next-old
+}
