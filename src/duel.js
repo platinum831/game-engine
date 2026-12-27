@@ -1242,6 +1242,8 @@ let geom=new T.BufferGeometry()
 for(let id of ['position','color'])geom.setAttribute(id,new T.Float32BufferAttribute(new Float32Array(r.faces.length*9),3))
 let panels=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.52}))
 group.add(bars,markers,panels)
+stage7.paint(geom,panels.material,r.faces.length*3)
+geom.setAttribute('restPos',new T.Float32BufferAttribute(r.faces.flatMap(f=>[f.a,f.b,f.c].flatMap(i=>[r.nodes[i].x,r.nodes[i].y,r.nodes[i].z])),3))
 for(let [i,n] of r.nodes.entries())if(n.hub){
 let w=new T.Group();group.add(w);wheelModels[i]=w
 function cylinder(radius,len,color){let m=new T.Mesh(new T.CylinderGeometry(radius,radius,len,24),new T.MeshStandardMaterial({color}));m.rotation.z=Math.PI/2;w.add(m)}
@@ -1280,8 +1282,10 @@ for(let m of [bars,markers]){m.instanceMatrix.needsUpdate=true;if(m.instanceColo
 let a=geom.attributes
 r.faces.forEach((f,i)=>{let indices=[f.a,f.b,f.c];tint.set(f.color)
 if(state&&indices.some((id,j)=>state.broken.has(edgeId(id,indices[(j+1)%3]))))indices.fill(f.a)
-indices.forEach((id,j)=>{a.position.setXYZ(3*i+j,...pos[id].toArray());a.color.setXYZ(3*i+j,tint.r,tint.g,tint.b)})})
-a.position.needsUpdate=a.color.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingBox();geom.computeBoundingSphere();panels.visible=!wire&&!r.binding?.replace;skin?.(pos,state,wire)
+indices.forEach((id,j)=>{const u=state?.nodes[id]
+a.wearMask.setXY(3*i+j,u?.scuff||0,(state?.grime||0)*Math.max(.15,Math.min(1,1.5-r.nodes[id].y)))
+a.position.setXYZ(3*i+j,...pos[id].toArray());a.color.setXYZ(3*i+j,tint.r,tint.g,tint.b)})})
+a.wearMask.needsUpdate=a.position.needsUpdate=a.color.needsUpdate=true;geom.computeVertexNormals();geom.computeBoundingBox();geom.computeBoundingSphere();panels.visible=!wire&&!r.binding?.replace;skin?.(pos,state,wire)
 }
 group.userData.draw(null)
 return group
@@ -1371,6 +1375,7 @@ const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=n
 function contact(u,normal,depth,h,ground){
 let r=u.own,d=r.def,n=u.n,normalSpeed=u.v.dot(normal)-(ground?u.postSpeed||0:0),closing=-normalSpeed
 if(!ground&&closing>3&&firstTouch<0&&autoFreeze){firstTouch=elapsed;freezeAt=elapsed+.28}
+if(g.finish==='On')stage7.mark(u,closing,u.v.length())
 if(closing>3&&u.active)r.impact=Math.max(r.impact,closing)
 if(n.hub&&normal.dot(r.up)>.38){
 let radius=wheelPatch(u,normal,depth,h,ground,normalSpeed)
@@ -2634,7 +2639,7 @@ return radius
 }
 function solveRig(dt){
 let own=rig,h=dt/6
-for(let s of fleet){power(dt,s);s.fresh=false}
+for(let s of fleet){if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
 for(let sub=0;sub<6;sub++){
 for(let s of fleet){integrate(s,h);s.testTime=(s.testTime||0)+h}
 meet()

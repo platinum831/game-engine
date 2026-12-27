@@ -18,6 +18,7 @@ await set('clouds','On')
 await set('lens','On')
 await set('lamps','On')
 await set('mirror','On')
+await set('finish','On')
 // settings
 await click('accept')
 await click('play')
@@ -27,6 +28,10 @@ assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('c
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('lens'))
 await p.waitForFunction(()=>document.querySelector('[data-lamps="2"]'))
 await p.waitForFunction(()=>document.querySelector('[data-mirror=live]'))
+const {mark}=await import('../src/stage7.mjs')
+const u={n:{}}
+mark(u,12,1);assert.ok(u.scuff>.5)
+mark(u,80,5);assert.equal(u.scuff,1)
 // verify
 await click('play')
 assert.deepEqual(errors,[])

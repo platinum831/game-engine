@@ -8,6 +8,7 @@ export function settings(b,g,input){
  toggle('lens','Bloom and camera motion blur')
  toggle('lamps','Vehicle headlights')
  toggle('mirror','Rear-view mirror')
+ toggle('finish','Rig paint wear and dirt')
  // fields
 }
 const switches=['lens','clouds','shafts','ssao']
@@ -178,4 +179,20 @@ export function mirror(r,scene,player,rig,width,height){
  r.setScissorTest(true);r.setViewport(x,y,w,h);r.setScissor(x,y,w,h)
  try{r.render(scene,rear);r.domElement.dataset.mirror='live'}
  finally{player.visible=visible;r.setScissorTest(false);r.setViewport(0,0,width,height)}
+}
+
+export function paint(geometry,material,positions){
+ geometry.setAttribute('wearMask',new T.Float32BufferAttribute(new Float32Array(positions*2),2))
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute vec2 wearMask;varying vec2 wear;varying vec3 rest;attribute vec3 restPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwear=wearMask;rest=restPos;')
+  shader.fragmentShader='varying vec2 wear;varying vec3 rest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float fleck=fract(sin(dot(floor(rest*47.),vec3(13.,57.,113.)))*4375.);
+   float scratch=smoothstep(.87,.99,sin(rest.y*280.+rest.z*22.+rest.x*18.+fleck*.4));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.47,.48),wear.x*scratch);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.105,.046),wear.y*(.45+.55*fleck));`)
+ }
+}
+export function mark(u,speed,sliding){
+ if(u.n.hub||speed<1)return
+ u.scuff=Math.min(1,(u.scuff||0)+.045*speed+.005*sliding)
 }
