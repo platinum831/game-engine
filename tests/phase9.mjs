@@ -52,5 +52,11 @@ for(const x of [0,256]){
  assert.equal(a.m.parent,x?root:null);assert.equal(a.rb.collisionResponse,!!x)
 }
 }
+{
+const list=W.bricks(0,0,0,4),calls=[]
+assert.equal(list.length,24)
+assert.ok(W.fracture({o:list[0],m:new T.Group()},(...a)=>calls.push(a)))
+assert.equal(calls.length,1);assert.equal(list[1].hp,6)
+}
 // next
 console.log('World construction and destruction tests passed')

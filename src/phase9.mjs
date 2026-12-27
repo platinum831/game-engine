@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -32,6 +32,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Forest brush')return points.flatMap(([u,v],i)=>grove(g,u,v,w,seed+i))
  if(tool==='Bridge')return crossingKit(g,points,w,false)
  if(tool==='Tunnel')return crossingKit(g,points,w,true)
+ if(tool==='Brick wall')return bricks(x,y,z,w)
  // generate
  return []
 }
@@ -231,4 +232,18 @@ export function streamSites(actors,p,g,boxes){
   if(off){a.home=a.m.parent;a.m.removeFromParent();boxes[a.i].makeEmpty()}
   else{a.home?.add(a.m);boxes[a.i].setFromObject(a.m)}
  }
+}
+
+const part=(kind,p,s,color,hp,props={})=>box(kind,p,s,color,'Building',{kind,hp,...props})
+export function bricks(x,y,z,w){
+ const out=[]
+ for(let j=0;j<6;j++)for(let i=0;i<w;i++)
+  out.push(part('Brick',[x+(i-w/2+.25+.5*(j%2))*.65,y+.15+j*.3,z],[.64,.29,.33],(i+j)%2?'#994535':'#ad5b41',6))
+ return out
+}
+export function fracture(a,chunk,world){
+ const {o,m}=a,p=m.position.clone(),s=new T.Vector3(...o.s)
+ if(o.kind==='Brick'){chunk(p,s,o.color);return true}
+ // materials
+ return false
 }

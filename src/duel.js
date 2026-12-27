@@ -1131,6 +1131,7 @@ function destroy(a){
 if(a.broken)return
 if(a.o.siteId)for(const child of actors)if(child.o.siteParent===a.o.siteId){child.m.visible=false;child.broken=true;objectsWorld.push(child.m)}
 a.broken=true;a.m.visible=false;objectsWorld.push(a.m);if(a.rb)sim.removeBody(a.rb)
+if(worlds.fracture(a,chunk,worldGroup)){boxes[a.i].makeEmpty();return}
 let size=boxes[a.i].getSize(new V()),lo=boxes[a.i].min
 for(let x=0;x<4;x++)for(let y=0;y<4;y++)for(let z=0;z<2;z++){
 let s=new V(size.x/4,size.y/4,size.z/2);chunk(new V(x+.5,y+.5,z+.5).multiply(s).add(lo),s.multiplyScalar(.94),a.o.color,5)}
