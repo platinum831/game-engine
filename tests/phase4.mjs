@@ -32,3 +32,10 @@ assert.ok(F.alignment({x:1,caster:8},.4).camber>0)
 assert.ok(F.alignment({x:1,kpi:12},.4).camber<0)
 assert.equal(F.steeringMoment({x:1,r:.3,scrub:40},1000,0),40)
 }
+
+{
+const hub={n:{x:1,caster:4},command:.2,steer:.21,camber:0}
+assert.match(F.alignmentReport(hub),/toe Δ 0.57/)
+hub.camber=.1
+assert.match(F.alignmentReport(hub),/\[-5.7,0.0\]/)
+}

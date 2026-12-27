@@ -37,3 +37,12 @@ export function alignment(n,angle){
 export function steeringMoment(n,fx,fy){
  return (n.scrub||0)*.001*Math.sign(n.x)*fx-n.r*Math.tan((n.caster||0)*rad)*fy
 }
+
+export function alignmentReport(u){
+ const n=u.n,side=Math.sign(n.x)||1
+ const toe=side*(u.steer-(u.command||0))/rad
+ const camber=-side*(u.camber||0)/rad
+ const record=u.alignment??={lo:camber,hi:camber}
+ record.lo=Math.min(record.lo,camber);record.hi=Math.max(record.hi,camber)
+ return 'steer '+(u.steer/rad).toFixed(1)+'° · toe Δ '+toe.toFixed(2)+'° · camber '+camber.toFixed(2)+'° ['+record.lo.toFixed(1)+','+record.hi.toFixed(1)+'] · caster set '+(n.caster||0)+'°'
+}

@@ -36,7 +36,7 @@ for(const mode of ['Barrier','Drop test','Rollover','Articulation ramp','Crash s
  assert.deepEqual(errors,[])
  if(mode==='Articulation ramp'){
   await p.waitForFunction(()=>/peak [1-9]\d+ mm/.test(document.getElementById('carsNow').textContent))
-  assert.match(await p.innerText('#carsNow'),/steer .*camber/)
+  assert.match(await p.innerText('#carsNow'),/steer .*toe Δ .*camber .*caster set/)
  }
  if(mode==='Wind tunnel')await p.waitForFunction(()=>document.getElementById('carsNow').textContent.includes('Drag'))
  if(mode==='Rigidity bench')await p.waitForFunction(()=>document.getElementById('carsNow').textContent.includes('Twist'))

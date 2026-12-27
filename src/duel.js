@@ -1346,6 +1346,7 @@ for(let u of s.hubs){let n=u.n
   u.camber=joint&&!joint.broken?wheelTilt(joint.b.p.clone().sub(u.p),s)-(joint.e.staticTilt||0):0
  }
 u.steer=n.turn&&u.active?Math.atan(Math.tan(s.steer)/(1+n.x*Math.tan(s.steer)/s.base)):0
+u.command=u.steer
 const aligned=P4.alignment(n,u.steer)
 u.camber=(u.upright||n.layout==='Independent'?u.camber||0:0)+aligned.camber
 u.steer=aligned.yaw+Math.sign(n.x)*(+n.toe||0)*rad+(u.kick||0)
@@ -2433,7 +2434,7 @@ if(rig.obj.articulation){
  const split=heights.length?Math.max(...heights)-Math.min(...heights):0
  rig.maxSplit=Math.max(rig.maxSplit||0,split)
  $('carsNow').textContent+='\nWheel height spread '+Math.round(split*1000)+' mm · peak '+Math.round(rig.maxSplit*1000)+' mm'
- for(const u of wheels)$('carsNow').textContent+='\nHub '+u.id+' · '+Math.round(u.load||0)+' N · steer '+(u.steer/rad).toFixed(1)+'° · camber '+(u.upright?((u.camber||0)/rad).toFixed(1)+'°':'n/a')
+ for(const u of wheels)$('carsNow').textContent+='\nHub '+u.id+' · '+Math.round(u.load||0)+' N · '+P4.alignmentReport(u)
 }
 if(rig.obj.benchNm)$('carsNow').textContent+=rig.fixture?'\nTwist '+(rig.twistDeg||0).toFixed(3)+'° · '+(Math.abs(rig.twistDeg)>.0001?Math.round(rig.obj.benchNm/Math.abs(rig.twistDeg))+' Nm/°':'settling'):' · Insufficient fixture span'
 if(rig.lostMount)$('carsNow').textContent+='\nDrive disconnected · '+rig.lostMount
