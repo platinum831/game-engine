@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Scatter','City','Building','Road']
+const modes=['Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -28,6 +28,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Building')return building(x,y,z,Math.max(3,w),seed)
  if(tool==='City')return city(g,x,z,w,seed)
  if(tool==='Scatter')return scatter(g,x,z,w,seed,source)
+ if(tool==='Forest brush')return points.flatMap(([u,v],i)=>grove(g,u,v,w,seed+i))
  // generate
  return []
 }
@@ -57,6 +58,11 @@ export function buildPanel(parent,g,selected){
   const [cx,cz]=center()
   points.push([cx+(e.offsetX/canvas.clientWidth-.5)*width(),cz+(e.offsetY/canvas.clientHeight-.5)*width()])
   draw()
+ }
+ canvas.onpointermove=e=>{
+  if(!e.buttons||el('worldTool').value!=='Forest brush')return
+  const [cx,cz]=center(),x=cx+(e.offsetX/canvas.clientWidth-.5)*width(),z=cz+(e.offsetY/canvas.clientHeight-.5)*width()
+  if(points.length<32&&points.every(p=>Math.hypot(x-p[0],z-p[1])>Math.max(1,+el('siteWidth').value)))canvas.onclick(e)
  }
  el('clearSite').onclick=()=>{points.length=0;draw()}
  el('placeSite').onclick=()=>{
@@ -140,4 +146,14 @@ export function scatter(g,x,z,w,seed,source){
   out.push(q)
  }
  return out
+}
+
+export function grove(g,x,z,w,seed){
+ return scatter(g,x,z,w,seed).flatMap((o,i)=>{
+  const [u,,v]=o.p,y=elevation(g,u,v),h=o.s[0]*4
+  if(i%4===3)return [box('Shrub',[u,y+.4,v],[1.2,.9,1.2],'#53773b','Decor',{shape:'Sphere'})]
+  const id='tree/'+u+'/'+v
+  return [box('Trunk',[u,y+h/2,v],[.38,h,.38],'#68452e','Building',{siteId:id,shape:'Cylinder',hp:12}),
+   box('Crown',[u,y+h,v],[h*.72,h*.9,h*.72],'#2f7049','Decor',{shape:'Sphere',siteParent:id})]
+ })
 }

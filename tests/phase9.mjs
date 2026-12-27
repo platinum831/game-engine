@@ -27,5 +27,9 @@ const a=W.scatter({},1,2,6,42)
 assert.ok(a.length>3&&a.every(o=>Math.hypot(o.p[0]-1,o.p[2]-2)<=6))
 assert.deepEqual(a,W.scatter({},1,2,6,42))
 }
+{
+const trees=W.grove({},0,0,8,1)
+assert.ok(trees.some(o=>o.name==='Shrub')&&trees.some(o=>o.name==='Crown'))
+}
 // next
 console.log('World construction and destruction tests passed')
