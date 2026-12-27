@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **102** ・ 🟡 Partial **16** ・ 🔵 Planned **104** ・ ⚪ Later **3**
+🟢 Available **103** ・ 🟡 Partial **15** ・ 🔵 Planned **104** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -105,7 +105,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Feature | Area | Status |
 | --- | --- | --- |
 | Solid axles | Suspension & steering | 🟢 Available |
-| Independent suspension | Suspension & steering | 🟡 Partial |
+| Independent suspension | Suspension & steering | 🟢 Available |
 | Double wishbones | Suspension & steering | 🟢 Available |
 | MacPherson struts | Suspension & steering | 🟢 Available |
 | Four-link suspension | Suspension & steering | 🟢 Available |

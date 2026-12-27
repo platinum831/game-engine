@@ -17,3 +17,11 @@ for(let i=0;i<500;i++)F.airHeight(b,-1,.01)
 assert.ok(b.rest<.76&&b.rest>=.75)
 assert.ok(F.springFactor({springKind:'Air'},.7,1)>F.springFactor({springKind:'Air'},1,1))
 }
+
+{
+const hub={p:{distanceTo:p=>p.y}},links=[{initial:.6,b:{p:{y:.5}}}]
+assert.ok(Math.abs(F.independentTravel(hub,links)-.1)<1e-6)
+assert.equal(F.travelLimit({bump:.07},.6,.1),.07)
+assert.equal(F.travelLimit({droop:.05},.6,-.2),-.05)
+links[0].broken=true;assert.equal(F.independentTravel(hub,links),0)
+}

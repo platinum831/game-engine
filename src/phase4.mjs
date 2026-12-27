@@ -14,3 +14,14 @@ export function airHeight(b,input,dt){
  b.height=setting
  b.rest+=(b.initial*setting-b.rest)*(1-Math.exp(-dt*3))
 }
+
+export function independentTravel(hub,links){
+ let sum=0,count=0
+ for(const b of links)if(!b.broken){
+  sum+=b.initial-hub.p.distanceTo(b.b.p);count++
+ }
+ return count?sum/count:0
+}
+export function travelLimit(n,initial,delta){
+ return Math.max(-(n.droop??initial*.29),Math.min(n.bump??initial*.38,delta))
+}

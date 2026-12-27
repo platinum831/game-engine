@@ -1336,6 +1336,11 @@ let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 s.perWheel=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque*ratio*.9/sum*(elapsed<s.shift?.28:1)
 for(let u of s.hubs){let n=u.n
+ if(n.layout==='Independent'){
+  u.links??=s.beams.filter(b=>b.e.type==='Spring'&&b.a===u)
+  u.travel=P4.independentTravel(u,u.links)
+  u.camber=Math.sign(n.x)*u.travel*(n.gain??0)*rad
+ }
  if(n.layout==='Double wishbone'||n.layout==='MacPherson strut'){
   const joint=u.upright??=s.beams.find(b=>b.a===u&&b.e.upright)
   u.camber=joint&&!joint.broken?wheelTilt(joint.b.p.clone().sub(u.p),s)-(joint.e.staticTilt||0):0
@@ -1408,7 +1413,7 @@ u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)
 }
 u.p.addScaledVector(u.v,h)}
-for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.KeyK)-Number(!!keys.KeyJ):0,h)
+for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.PageUp)-Number(!!keys.PageDown):0,h)
 if(b.e.stroke)ramStep(b,s===rig?(Number(!!keys.KeyI)-Number(!!keys.KeyU)):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
 for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
@@ -1416,6 +1421,12 @@ let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000
 diff.divideScalar(length)
 let spring=e.type==='Spring',bump=spring&&(length<b.initial*.62||length>b.initial*1.29),k=sectionRate(b)*(spring?P4.springFactor(e,length,b.initial):1)*(bump?4:1)
 let target=bump?(b.initial*(length<b.initial?.62:1.29)*.75+b.rest*.25):b.rest
+if(spring&&a.n.layout==='Independent'){
+ const delta=b.rest-length,limit=P4.travelLimit(a.n,b.initial,delta)
+ k=sectionRate(b)*P4.springFactor(e,length,b.initial)
+ target=b.rest
+ if(limit!==delta){target-=limit*.9;k*=10}
+}
 let alpha=1/(k*h*h),gamma=e.c*Math.sqrt(1+(e.layers||0))*(spring&&length>b.previous?1.32:1)/(k*h)
 let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y)+diff.z*(v.p.z-v.old.z-a.p.z+a.old.z)
 let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
@@ -1889,6 +1900,10 @@ plan.compound??='Street';plan.self??=true;list(['self','Self-collision','checkbo
 elem('h3',p,menu.selectedOptions[0].textContent)
 if(chosen.kind==='nodes'){
 list(['x','X · right'],['y','Y · up'],['z','Z · rear'],num('m','Mass · kg',.5,5000),num('r',obj.hub?'Tire radius · m':'Contact radius · m',.01,2))
+if(obj.hub&&obj.layout==='Independent'){
+ obj.bump??=.2;obj.droop??=.15;obj.gain??=0
+ list(num('bump','Bump travel · m',.01,.6),num('droop','Droop travel · m',.01,.6),num('gain','Camber gain · °/m',-60,60))
+}
 if(obj.bar!=null)list(num('bar','Axle anti-roll · N/m',0,100000))
 obj.friction??=.4;list(num('friction','Component friction',0,2))
 let toggle=spec(p,obj,'hub','Wheel hub','checkbox')
@@ -1912,7 +1927,7 @@ if(obj.type==='Spring'){
  list(['springKind','Spring type',['Coil','Leaf','Air']])
  if(obj.springKind==='Air'){
   obj.ride??=1;obj.airBar??=5
-  list(num('ride','Ride ratio · J down / K up',.75,1.25),num('airBar','Bag pressure · bar',1,12))
+  list(num('ride','Ride ratio · PageDown / PageUp',.75,1.25),num('airBar','Bag pressure · bar',1,12))
  }
  if(obj.springKind==='Leaf'){obj.leaves??=4;list(num('leaves','Leaves per pack',1,12))}
 }
@@ -2132,7 +2147,7 @@ for(let side=0;side<2;side++){
 let n=point((side?1:-1)*a.track/2,y,z,29);Object.assign(n,{hub:true,r:a.radius,turn:a.steer,drive:a.drive})
 let h=plan.nodes.push(n)-1
 hubs.push(h)
-Object.assign(n,{axle:tag,layout:layout.value});if(!side)n.bar=a.bar
+Object.assign(n,{axle:tag,layout:layout.value});if(n.layout==='Independent')Object.assign(n,{bump:.2,droop:.15,gain:0});if(!side)n.bar=a.bar
 if(layout.value==='MacPherson strut'){
  const tower=point(n.x-(side?1:-1)*.12,y+a.travel,z,8)
  tower.axle=tag
