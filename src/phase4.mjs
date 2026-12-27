@@ -251,3 +251,12 @@ export function posts(nodes){
  if(wheels.length<4)return []
  return [...wheels.slice(0,2),...wheels.slice(-2)]
 }
+
+export function frictionSample(run,u,load,fx,h){
+ if(load<100||run.speed<2||run.testTime<.25)return
+ const samples=run.friction??={}
+ const slip=Math.min(1,Math.abs(u.slip)),bin=Math.round(slip*20)
+ const bucket=samples[bin]??={slip:bin/20,impulse:0,normalImpulse:0,mu:0}
+ bucket.impulse+=Math.abs(fx);bucket.normalImpulse+=load*h
+ bucket.mu=bucket.impulse/bucket.normalImpulse
+}

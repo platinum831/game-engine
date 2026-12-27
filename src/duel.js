@@ -1424,6 +1424,7 @@ tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
 u.omega+=(powered?s.perWheel*(n.split??1):0)*tc*h/I
+if(s.obj.ramp)brake=clamp(((s.testTime||0)-.25)/s.obj.ramp,0,1)*n.brake
 if(r.abs&&!s.lock&&Math.abs(u.slip)>.2&&u.slip*u.v.dot(u.axis)<0&&s.speed>3)brake*=.14
 u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&&!s.gas?24:1))*h/I)
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)
@@ -1661,7 +1662,7 @@ function loadCurve(e,length,end){
 function crashReport(){
  return {scenario:g.scenario||g.title,seconds:elapsed,vehicles:fleet.map(s=>({
   name:s.obj.name,launchKmh:s.obj.launch,peakImpactMps:s.impact,permanentStrain:s.damage,
-  looseNodes:s.detached,dragN:s.dragN,twistDegrees:s.twistDeg,
+  tireFriction:s.friction?Object.values(s.friction):undefined,looseNodes:s.detached,dragN:s.dragN,twistDegrees:s.twistDeg,
   failures:s.beams.flatMap((b,i)=>b.broken?[{beam:i,ends:[b.e.a,b.e.b],seconds:b.failedAt,cause:b.reason,peakStrain:b.peak}]:[])
  }))}
 }
@@ -2316,6 +2317,13 @@ if(layout==='Drop test'){
  car.p[1]=clamp(+settings.heightM||5,.2,50)-Math.min(...car.rig.nodes.map(n=>n.x*Math.sin(angle)+n.y*Math.cos(angle)-n.r))
  box('Landing pad',[0,-.1,12],[12,.2,12],'#b66c35','Solid')
 }
+if(layout==='Tire friction tester'){
+ g.objects.splice(1,1)
+ const car=g.objects[0]
+ car.ramp=clamp(+settings.ramp||1.4,.3,5)
+ car.rig.abs=false
+ car.launch=Math.max(20,v1)
+}
 if(layout==='Four-post shaker'){
  g.objects.splice(1,1)
  const car=g.objects[0],a=clamp(+settings.mm||45,5,120)/1000
@@ -2393,7 +2401,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{mm:$('postMM').value,hz:$('postHz').value,width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,torque:$('benchNm').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{ramp:$('brakeRamp').value,mm:$('postMM').value,hz:$('postHz').value,width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,torque:$('benchNm').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{
@@ -2457,6 +2465,11 @@ if(!rig)return
 for(let s of fleet)s.mesh.userData.draw(s,showBeams)
 $('carsNow').textContent=fleet.map((s,j)=>(s===rig?'▶ ':'')+(j+1)+'  '+s.obj.name+'   '+Math.round(s.speed*3.6)+' km/h   •   '+s.broken.size+' broken   •   '+Math.round(s.damage*100)+'% strain').join('\n')
 if(rig.obj.wind)$('carsNow').textContent+='\nDrag '+(rig.dragN||0).toFixed(1)+' N · '+(rig.windPa||0).toFixed(1)+' Pa'
+if(rig.obj.ramp){
+ const bins=Object.values(rig.friction||{})
+ const peak=bins.reduce((a,b)=>a.mu>b.mu?a:b,{mu:0,slip:0})
+ $('carsNow').textContent+='\nBrake sweep · ABS off · '+bins.length+' bins · peak μ '+peak.mu.toFixed(3)+' at '+Math.round(peak.slip*100)+'% slip'
+}
 if(rig.obj.shaker){
  const {pads,a,hz}=rig.obj.shaker
  pads.forEach((q,i)=>{meshes[q.index].position.y=P4.postMotion(rig.testTime||0,i,a,hz).height-.04})
@@ -2594,6 +2607,7 @@ let low=clamp((3-Math.abs(vx))/2,0,1)
 fx=T.MathUtils.lerp(fx,long/(u.w+rr*rr/inertia),low);fy=T.MathUtils.lerp(fy,-vy/u.w,low)
 let scale=Math.min(1,load*grip*h/(Math.hypot(fx,fy)+1e-9))
 fx*=scale;fy*=scale
+if(r.obj.ramp&&normal.y>.9)P4.frictionSample(r,u,load,fx,h)
 if(n.turn)u.kick=clamp((u.kick||0)+P4.steeringMoment(n,fx,fy)*.004,-.09,.09)
 u.traction=load>.1?Math.hypot(fx,fy)/(load*h):0
 u.v.addScaledVector(tangent,fx*u.w).addScaledVector(across,fy*u.w)
@@ -2684,7 +2698,7 @@ return (middle*4+a+b+l+rr)/8
 click('reportTest',()=>download(JSON.stringify(crashReport(),null,2),'report.json'))
 function fixtureUI(){
  const mode=$('layoutD').value
- const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],'Four-post shaker':['postMM','postHz'],'Articulation ramp':['rollRise'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
+ const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],'Tire friction tester':['brakeRamp'],'Four-post shaker':['postMM','postHz'],'Articulation ramp':['rollRise'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
  for(const input of $('fixture').querySelectorAll('input'))input.parentElement.hidden=!fields?.includes(input.id)
  $('fixture').hidden=!fields;$('fixture').open=!!fields
  $('betaCar').closest('section').hidden=!!fields

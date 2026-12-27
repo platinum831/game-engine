@@ -26,7 +26,7 @@ assert.match(await p.innerText('#sampleResult'),/kN/)
 await click('acceptK')
 await p.keyboard.press('Escape')
 await p.reload()
-for(const mode of ['Barrier','Drop test','Rollover','Four-post shaker','Articulation ramp','Crash sled','Wind tunnel','Rigidity bench']){
+for(const mode of ['Barrier','Drop test','Rollover','Tire friction tester','Four-post shaker','Articulation ramp','Crash sled','Wind tunnel','Rigidity bench']){
  await click('range')
  await p.selectOption('#layoutD',mode)
  assert.ok(await p.isVisible('#fixture'))
@@ -34,6 +34,12 @@ for(const mode of ['Barrier','Drop test','Rollover','Four-post shaker','Articula
  await click('play')
  await p.waitForTimeout(300)
  assert.deepEqual(errors,[])
+ if(mode==='Tire friction tester'){
+  await p.waitForFunction(()=>/([2-9]|[1-9]\d+) bins/.test(document.getElementById('carsNow').textContent))
+  const [report]=await Promise.all([p.waitForEvent('download'),click('reportTest')])
+  const result=JSON.parse(require('fs').readFileSync(await report.path(),'utf8'))
+  assert.ok(result.vehicles[0].tireFriction.some(row=>row.mu>0))
+ }
  if(mode==='Four-post shaker'){
   await p.waitForFunction(()=>/Four posts .*Hz/.test(document.getElementById('carsNow').textContent))
   assert.match(await p.innerText('#carsNow'),/Wheel height spread/)

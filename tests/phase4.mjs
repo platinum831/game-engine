@@ -103,3 +103,11 @@ assert.equal(F.postMotion(0,3,.05,1).height,0)
 assert.ok(F.postMotion(0,0,.04,1).speed>0)
 assert.equal(F.posts(Array.from({length:6},(_,z)=>({hub:true,z})))[2].z,4)
 }
+
+{
+const run={speed:12,testTime:1}
+F.frictionSample(run,{slip:-.12},4000,-3,.001)
+assert.equal(run.friction[2].mu,.75)
+F.frictionSample(run,{slip:.1},2000,1,.001)
+assert.equal(run.friction[2].mu,4/6)
+}
