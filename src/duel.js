@@ -1140,6 +1140,16 @@ function destroy(a){
 if(a.broken)return
 if(a.o.siteId)for(const child of actors)if(child.o.siteParent===a.o.siteId){child.m.visible=false;child.broken=true;objectsWorld.push(child.m)}
 a.broken=true;a.m.visible=false;objectsWorld.push(a.m);if(a.rb)sim.removeBody(a.rb)
+if(a.o.kind==='Explosive'){
+ const p=a.m.position,kick=worlds.pressure(p,player.position)
+ burst(p,'Fire',65)
+ if(car){body.velocity.x+=kick.x;body.velocity.y+=kick.y;body.velocity.z+=kick.z}
+ else if(!rig)velocity+=kick.y
+ worlds.blast(a,actors,fleet,(target,power)=>{
+  // ignite
+  strike9(target,power)
+ })
+}
 if(a.o.kind==='Glass')burst(a.m.position,'Glass',42)
 if(worlds.fracture(a,chunk,worldGroup)){boxes[a.i].makeEmpty();return}
 let size=boxes[a.i].getSize(new V()),lo=boxes[a.i].min
@@ -1620,7 +1630,11 @@ if(actors[a.i]?.dormant||actors[a.i]?.broken)continue
 let b=a.box
 if(a.m.shape==='Box'&&u.old.distanceToSquared(p)>r*r&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){
  const hit=sweepBox(u.old,p,meshes[a.i].position,a.inv,a.half,r)
- if(hit){p.lerpVectors(u.old,p,hit.t);contact(u,hit.n.applyQuaternion(a.q),.0001,h,false,a.m.surfaceSound);continue}
+ if(hit){
+ const normal=hit.n.applyQuaternion(a.q)
+ if(a.m.role==='Building'){strike9(actors[a.i],-normal.dot(u.v)*u.own.mass/450);if(actors[a.i]?.broken)continue}
+ p.lerpVectors(u.old,p,hit.t);contact(u,normal,.0001,h,false,a.m.surfaceSound);continue
+}
 }
 if(p.x+r<b.min.x||p.x-r>b.max.x||p.y+r<b.min.y||p.y-r>b.max.y||p.z+r<b.min.z||p.z-r>b.max.z)continue
 let rotated=a.m.shape==='Box',q=localPoint

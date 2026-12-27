@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Glass','Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Explosive barrel','Glass','Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -38,6 +38,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Guardrail')return [part('Guardrail',[x,y+.8,z],[w,.52,.19],'#acb6be',40),...[-1,1].map(sign=>part('Post',[x+sign*w*.44,y+.43,z],[.13,.86,.14],'#7b8893',16))]
  if(tool==='Fence')return fence(x,y,z,Math.round(w))
  if(tool==='Glass')return [part('Glass',[x,y+1,z],[w,2,.08],'#8bc3d9',10,{surfaceSound:'Glass'})]
+ if(tool==='Explosive barrel')return [part('Explosive',[x,y+.65,z],[.92,1.3,.92],'#c0402b',6,{shape:'Cylinder'})]
  // generate
  return []
 }
@@ -327,4 +328,19 @@ export function web9(seed){
   }
  }
  return pts
+}
+
+export function pressure(center,p){
+ const dir=new T.Vector3().subVectors(p,center),strength=32*Math.max(0,1-dir.length()/10)**2
+ dir.y+=.5
+ return dir.normalize().multiplyScalar(strength)
+}
+export function blast(source,actors,fleet,hit){
+ const p=source.m.position
+ for(const car of fleet)for(const n of car.nodes)n.v.add(pressure(p,n.p))
+ for(const a of actors){
+  if(a===source||a.broken||a.dormant||a.o.role!=='Building')continue
+  const power=pressure(p,a.m.position).length()
+  if(power>0)hit(a,power)
+ }
 }

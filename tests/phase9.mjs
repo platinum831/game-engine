@@ -82,5 +82,12 @@ assert.equal(world.children[0].rotation.z,Math.PI/2)
 const a={i:3,o:W.generate({},'Glass',[[0,0]],3)[0],m:new T.Mesh()}
 W.crack(a);assert.equal(a.cracks.geometry.attributes.position.count,280);assert.notDeepEqual(W.web9(1),W.web9(2))
 }
+{
+const origin=new T.Vector3(),near=origin.clone().setX(2)
+assert.ok(W.pressure(origin,near).x>15);assert.equal(W.pressure(origin,new T.Vector3(12,0,0)).length(),0)
+const n={p:near,v:origin.clone()},a={o:{role:'Building'},m:{position:near}}
+W.blast({m:{position:origin}},[a],[{nodes:[n]}],(_,p)=>a.power=p)
+assert.ok(a.power>15&&n.v.x>15)
+}
 // next
 console.log('World construction and destruction tests passed')
