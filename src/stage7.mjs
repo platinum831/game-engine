@@ -3,9 +3,10 @@ import * as T from '../src/package/build/three.module.js'
 export function settings(b,g,input){
  const toggle=(key,title)=>{g[key]??='Off';input(b,g,key,title,['Off','On'])}
  toggle('ssao','Ambient occlusion')
+ toggle('shafts','Volumetric sunlight')
  // fields
 }
-const switches=['ssao']
+const switches=['shafts','ssao']
 const fragmentShader=`
 varying vec2 v;
 uniform sampler2D colorTex,depthTex;
@@ -13,6 +14,8 @@ uniform mat4 invVP,oldVP;
 uniform vec2 pixel;
 uniform vec3 eye,sunDir;
 uniform float clock,light;
+uniform bool shafts;
+uniform mat4 vpNow;
 uniform bool ssao;
 vec3 pointAt(vec2 p){
  vec4 q=invVP*vec4(p*2.-1.,texture2D(depthTex,p).r*2.-1.,1.);
@@ -33,6 +36,21 @@ void main(){
   }
   col*=1.-min(.62,ao*.14);
  }
+ if(shafts){
+  float optical=min(dist,90.);
+  float scatter=0.;
+  for(int j=0;j<12;j++){
+   vec3 probe=eye+ray*optical*(float(j)+.5)/12.+sunDir*4.;
+   vec4 projected=vpNow*vec4(probe,1.);
+   vec3 uvz=projected.xyz/projected.w*.5+.5;
+   float lit=1.;
+   if(projected.w>0.&&all(greaterThan(uvz.xy,vec2(0.)))&&all(lessThan(uvz.xy,vec2(1.))))
+    lit=step(uvz.z-.00005,texture2D(depthTex,uvz.xy).x);
+   scatter+=lit;
+  }
+  float phase=.22+pow(max(0.,dot(ray,sunDir)),10.);
+  col+=vec3(1.,.87,.65)*phase*light*scatter/12.*(1.-exp(-optical*.009));
+ }
  // effects
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -41,7 +59,7 @@ let pass
 function create(){
  const target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1),type:T.HalfFloatType})
  const uniforms={}
- for(const k of [...switches,'invVP','oldVP','colorTex','depthTex','pixel','clock','eye','sunDir','light'])uniforms[k]={value:null}
+ for(const k of [...switches,'vpNow','invVP','oldVP','colorTex','depthTex','pixel','clock','eye','sunDir','light'])uniforms[k]={value:null}
  const material=new T.ShaderMaterial({uniforms,fragmentShader,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'})
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material)
  quad.frustumCulled=false
@@ -57,7 +75,7 @@ export function render(r,scene,camera,sun,g){
  const vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
  const u=p.uniforms
  for(const k of switches)u[k].value=enabled.includes(k)
- const props={colorTex:p.target.texture,depthTex:p.target.depthTexture,eye:camera.position,
+ const props={vpNow:vp,colorTex:p.target.texture,depthTex:p.target.depthTexture,eye:camera.position,
   invVP:vp.clone().invert(),oldVP:p.previous||vp,pixel:new T.Vector2(1/size.x,1/size.y),
   sunDir:sun.position.clone().normalize(),clock:performance.now()/1000,light:sun.intensity}
  for(const k in props)u[k].value=props[k]
@@ -65,3 +83,5 @@ export function render(r,scene,camera,sun,g){
  r.render(p.quad,p.cam)
  r.domElement.dataset.pass=enabled.join(',')
 }
+
+
