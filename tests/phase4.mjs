@@ -62,3 +62,9 @@ const low={pressure:6},full={pressure:38}
 for(let i=0;i<300;i++){F.beadStep(low,-4,4500,1/720);F.beadStep(full,-4,4500,1/720)}
 assert.equal(low.unseated,-1);assert.ok(low.flat&&!full.flat)
 }
+
+{
+const u={n:{r:.3},omega:0,angle:0}
+F.skid(u,20,4000,1);assert.ok(u.spots[24]>.003&&u.spots[1]===0)
+const saved=u.spots[24];u.omega=60;F.skid(u,20,4000,1);assert.equal(u.spots[24],saved)
+}

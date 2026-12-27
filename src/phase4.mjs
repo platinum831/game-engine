@@ -81,7 +81,7 @@ export function blockMesh(T,w,n){
   let count=0
   for(let i=0;i<48;i++){
    const a=i*Math.PI/24,mask=tread(n,i)
-   const radius=n.r*.988-(u.ring?.[i]||0)
+   const radius=n.r*.988-(u.ring?.[i]||0)-(u.spots?.[i]||0)
    for(let lane=0;lane<3;lane++)if(mask&(1<<lane)){
     pose.position.set((lane-1)*n.width*.27+(u.unseated||0)*n.width*.36,radius*Math.cos(a),radius*Math.sin(a))
     pose.rotation.x=a;pose.updateMatrix()
@@ -100,5 +100,14 @@ export function beadStep(u,lateral,load,dt){
  if(u.beadStress>.32){
   u.unseated=Math.sign(lateral)
   u.flat=true;u.failure='Debeaded';u.pressure=0
+ }
+}
+
+export function skid(u,speed,load,h){
+ if(u.flat||Math.abs(speed)<4||Math.abs(u.omega*u.n.r)>Math.abs(speed)*.08)return
+ const spots=u.spots??=new Float32Array(48)
+ for(let j=-1;j<=1;j++){
+  const i=(sector(u.angle)+j+48)%48
+  spots[i]=Math.min(.025,spots[i]+Math.abs(speed)*load*h*(j?2e-8:5e-8))
  }
 }
