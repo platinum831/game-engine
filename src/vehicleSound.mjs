@@ -49,6 +49,13 @@ class Voice{
   const slip=skid(s)
   this.tone('tires',580+slip*390+Math.min(240,s.speed*4),slip*.085,'triangle')
   this.tone('rubber',930+slip*110,slip*.024,'sawtooth')
+  const [spring,frame]=flex(s)
+  if(this.previous){
+   const [a,b]=this.previous,t=this.c.currentTime
+   if(Math.abs(a-spring)>.012&&t>=(this.springAt||0)){this.pulse('spring',210+spring*200,.09,.16);this.springAt=t+.12}
+   if(Math.abs(b-frame)>.003&&t>=(this.frameAt||0)){this.pulse('chassis',105+frame*400,.09,.23);this.frameAt=t+.19}
+  }
+  this.previous=[spring,frame]
   // sources
  }
  stop(){
@@ -117,4 +124,14 @@ export function skid(s){
  let slip=0
  for(const h of s.hubs)if(h.load>100)slip=Math.max(slip,Math.hypot(h.slip||0,h.alpha||0))
  return Math.min(1,Math.max(0,slip-.1)*2)*Math.min(1,s.speed/6)
+}
+
+export function flex(s){
+ let spring=0,frame=0
+ for(const b of s.beams)if(!b.broken){
+  const strain=Math.abs(b.strain||0)
+  if(b.e.type==='Spring')spring=Math.max(strain,spring)
+  else frame=Math.max(frame,strain)
+ }
+ return [spring,frame]
 }
