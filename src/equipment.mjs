@@ -71,7 +71,7 @@ export function pump(s,keys,h){
  }
 }
 
-export const tools=['None','Winch','Dump bed','Excavator','Loader']
+export const tools=['None','Crane','Winch','Dump bed','Excavator','Loader']
 export function lab(plan,apply){
  const draft=structuredClone(plan)
  const d=document.createElement('dialog')
@@ -113,6 +113,7 @@ export function lab(plan,apply){
  bind(pump,draft,'pullKN','Reel pull · kN',30,1,300)
  bind(pump,draft,'breakKN','Line failure · kN',95,1,500)
  bind(pump,draft,'line','Towing and hoist line',['Cable','Chain','Rope'])
+ bind(pump,draft,'payload','Crane load · kg',300,100,12000)
  // attachments
  const picker=document.createElement('select')
  picker.id='cylinderBeam'
@@ -212,6 +213,7 @@ export function makeMachine(tool,parent){
  if(['Loader','Excavator'].includes(tool))loader(m)
  if(tool==='Dump bed')bed(m)
  if(tool==='Winch')winch(m)
+ if(tool==='Crane')crane(m)
  // make
  return m
 }
@@ -244,6 +246,7 @@ export function operate(s,keys,dt,parent,ground,fleet=[]){
  }
  if(m.bed)tipBed(m,s,dx(0),dt,speed,ground)
  if(m.socket)tow(m,s,keys,dt,speed,fleet)
+ if(m.jib)lift(m,s,keys,dt,speed,ground)
  // operate
 }
 
@@ -372,4 +375,46 @@ function drawLine(m,start,end,length,type){
   }
   a=b
  })
+}
+
+function crane(m){
+ m.turret=pivot(m.root,0,.9,0)
+ m.jib=pivot(m.turret,0,0,0)
+ part(m.jib,[.32,.36,5],yellow,0,0,-2.5)
+ m.head=pivot(m.jib,0,0,-5)
+ m.line=rod(m.root,.025,dark)
+ m.load=part(m.root,[1,1,1],0xb06732)
+ m.pitch=.72;m.turn=0;m.length=2.6
+ m.velocity=new T.Vector3()
+}
+function lift(m,s,keys,dt,speed,ground){
+ const kg=s.def.payload??300,limit=(s.def.pullKN??30)*1000
+ const old=m.length
+ m.turn+=axis(keys,2)*speed
+ m.pitch=clamp(m.pitch+axis(keys,1)*speed*.5,.05,1.48)
+ m.turret.rotation.y=m.turn;m.jib.rotation.x=m.pitch
+ if(kg*9.81<limit||axis(keys,0)<0)m.length=clamp(m.length-axis(keys,0)*speed,.65,12)
+ const head=m.head.getWorldPosition(new T.Vector3())
+ m.payload??=head.clone().add(new T.Vector3(0,-old,0))
+ const dir=m.payload.clone().sub(head)
+ const stretch=dir.length()-m.length
+ dir.normalize()
+ const relative=m.velocity.dot(dir)-(m.length-old)/dt
+ const force=tension(s.def.line,stretch,relative)
+ if(keys.KeyN||force>(s.def.breakKN??95)*1000)m.parted=true
+ const impulse=m.parted?0:Math.min(force,limit*2)*dt
+ m.velocity.y-=9.81*dt
+ m.velocity.addScaledVector(dir,-impulse/kg).multiplyScalar(1-.15*dt)
+ m.payload.addScaledVector(m.velocity,dt)
+ const floor=ground?.sample?.(m.payload.x,m.payload.z)
+ const y=(Number.isFinite(floor)?floor:0)+.5
+ if(m.payload.y<y){m.payload.y=y;m.velocity.y=Math.max(0,m.velocity.y)}
+ for(const u of s.nodes)if(u.active)u.v.addScaledVector(dir,impulse/s.mass)
+ m.load.position.copy(m.root.worldToLocal(m.payload.clone()))
+ if(m.parted){
+  m.line.visible=false;for(const link of m.links||[])link.visible=false
+  m.label='Load released · R reset';return
+ }
+ drawLine(m,m.root.worldToLocal(head),m.load.position,m.length,s.def.line??'Cable')
+ m.label='Crane · U/I hoist · O/L boom · [ ] slew · N release · '+kg+' kg · '+(force/1000).toFixed(1)+' kN'
 }

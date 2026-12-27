@@ -78,5 +78,14 @@ for(const line of ['Chain','Rope']){
  assert.equal(s.machine.links[0].geometry.type,line==='Chain'?'TorusGeometry':'CylinderGeometry')
 }
 }
+{
+const s={def:{machine:'Crane'},mesh:new T.Group(),mass:1200,rotation:new T.Quaternion(),nodes:[]}
+E.operate(s,{},1/120,new T.Group())
+const y=s.machine.payload.y
+for(let i=0;i<240;i++)E.operate(s,{KeyI:true},1/120)
+assert.ok(s.machine.payload.y>y+1)
+for(let i=0;i<150;i++)E.operate(s,{KeyN:true},1/120)
+assert.equal(s.machine.payload.y,.5)
+}
 // next
 console.log('Equipment solver checks passed')
