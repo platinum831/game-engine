@@ -63,5 +63,10 @@ const sources=[{x:0,z:0,depth:1}]
 assert.ok(W.displacement(0,0,sources)<0&&W.displacement(2,0,sources)>0)
 assert.equal(W.displacement(9,0,sources),0)
 }
+{
+const ripples=[{x:0,z:0,strength:.3,age:1}]
+assert.ok(W.wakeHeight(3.4,0,ripples)>.1)
+assert.equal(W.wakeHeight(30,0,ripples),0)
+}
 // next
 console.log('Phase 6 simulation tests passed')

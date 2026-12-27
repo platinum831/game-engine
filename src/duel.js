@@ -946,19 +946,30 @@ objectsWorld=[];effects=[];fragments=[];tiles.clear();actors=[];lastTile=lastCli
 scene.fog=null;sun.intensity=2.3;sun.position.set(9,16,7);ambient.intensity=1.7
 $('telemetry').hidden=true;restoreCar()
 }
-let immersed=[],ripples=[]
+let immersed=[],ripples=[],priorWet=new WeakMap()
 function disturb(dt){
+ for(const s of ripples){s.age+=dt;s.z+=earth.current(g,s.x)*dt}
+ ripples=ripples.filter(s=>s.age<3)
  immersed=[]
  for(const target of (fleet.length?fleet.map(s=>s.mesh):[player])){
   const p=target.position
   if(!earth.wet(g,p.x))continue
   const depth=clamp(g.sea-p.y+.85,0,1.4)
   if(depth>0)immersed.push({x:p.x,z:p.z,depth})
-  // wake
+  const prev=priorWet.get(target)
+  const speed=prev&&dt?Math.hypot(p.x-prev.x,p.z-prev.z)/dt:0
+  let age=(prev?.age||0)+dt
+  if(depth>0&&speed>1&&age>.15){
+   ripples.push({x:p.x,z:p.z,age:0,strength:Math.min(.22,speed*.015)*depth})
+   if(ripples.length>32)ripples.shift()
+   age=0
+  }
+  // splash
+  priorWet.set(target,{x:p.x,z:p.z,y:p.y,depth,age})
  }
 }
 function wave(x,z){
- const displacement=earth.displacement(x,z,immersed);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return g.sea+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
+ const displacement=earth.displacement(x,z,immersed)+earth.wakeHeight(x,z,ripples);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return g.sea+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
 function weather(){
 let sky=g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather
 if(lastClimate!==sky){
@@ -1003,7 +1014,7 @@ function rockslide(dt){
  falling=falling.filter(b=>!b.dead)
 }
 function initRuntime(){
- immersed=[];ripples=[];iceSheet=null
+ immersed=[];ripples=[];priorWet=new WeakMap();iceSheet=null
  if(g.ice==='On'&&g.water==='Lake'){
   iceCells=new Float32Array(1024)
   iceSheet=new T.InstancedMesh(new T.BoxGeometry(1.995,.12,1.995),new T.MeshStandardMaterial({color:0xbce4ed,roughness:.16}),1024)

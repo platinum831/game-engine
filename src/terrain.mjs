@@ -113,3 +113,14 @@ export function displacement(x,z,sources){
  }
  return height
 }
+
+export function wakeHeight(x,z,ripples){
+ let height=0
+ for(const s of ripples){
+  const dx=s.x-x,dz=s.z-z,r=s.age*3.4
+  if(dx*dx+dz*dz>(r+2)**2)continue
+  const d=Math.sqrt(dx*dx+dz*dz)-r
+  height+=s.strength*(1-s.age/3)*Math.cos(d*2.8)*Math.exp(-d*d)
+ }
+ return height
+}
