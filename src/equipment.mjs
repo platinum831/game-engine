@@ -10,10 +10,10 @@ export function axis(keys,i){
  const [neg,pos]=pairs[i]||pairs[0]
  return Number(!!keys[pos])-Number(!!keys[neg])
 }
-export function cylinder(b,input,h){
+export function cylinder(b,input,h,rate){
  if(b.broken)return
  const e=b.e,travel=Math.min(e.stroke,b.initial*.8)
- const speed=e.ramSpeed??.25
+ const speed=rate??e.ramSpeed??.25
  b.rest=clamp(b.rest+input*speed*h,b.initial-travel,b.initial+travel)
 }
 function rod(parent,r,color){
@@ -41,5 +41,30 @@ export function pistons(group,r){
    const mid=a.clone().lerp(v,Math.min(.9,.48*(b?.initial??l)/Math.max(l,.001)))
    span(barrel,a,mid);span(shaft,mid,v)
   }
+ }
+}
+
+// SI internally. User settings are bar, L/min and millimetres.
+export function circuit(cfg,e,input,load,share=1){
+ const a=area(e,input<0),limit=Math.min(cfg.relief??180,(e.ramForce??80)*.01/a)
+ const demand=Math.abs(load)/a/1e5
+ const pressure=Math.min(limit,demand)
+ const fraction=Math.sqrt(Math.max(0,1-(pressure/Math.max(.01,limit))**2))
+ const flow=(cfg.flow??75)*share/60000
+ const speed=Math.min(e.ramSpeed??.25,flow*fraction/a)*input
+ return {pressure,force:limit*a*1e5,speed,litres:Math.abs(speed)*a*60000}
+}
+export function pump(s,keys,h){
+ const list=s.cylinders??=s.beams.filter(b=>b.e.stroke)
+ let count=0
+ for(const b of list)if(!b.broken&&axis(keys,b.e.valve??0))count++
+ s.bar=0;s.flow=0
+ for(const b of list)if(!b.broken){
+  const input=axis(keys,b.e.valve??0)
+  const result=circuit(s.def,b.e,input,b.force||0,1/Math.max(count,1))
+  b.maxForce=result.force
+  s.bar=Math.max(s.bar,result.pressure)
+  s.flow+=result.litres
+  cylinder(b,input,h,Math.abs(result.speed))
  }
 }

@@ -11,5 +11,14 @@ update([new T.Vector3(),new T.Vector3(0,2,0)])
 assert.equal(group.children.length,2)
 assert.equal(group.children[0].scale.y+group.children[1].scale.y,2)
 }
+{
+const r=E.circuit({relief:100,flow:30},{},1,0)
+assert.ok(Math.abs(r.force-50265.48)<1)
+assert.ok(Math.abs(r.litres-30)<.01)
+assert.equal(E.circuit({relief:100},{},1,80000).speed,0)
+assert.ok(E.circuit({relief:100},{},-1,0).force<r.force)
+const state={def:{flow:20},beams:[0,1].map(()=>({rest:1,initial:1,e:{stroke:.2}}))}
+E.pump(state,{KeyI:true},.1);assert.ok(Math.abs(state.flow-20)<.01)
+}
 // next
 console.log('Equipment solver checks passed')

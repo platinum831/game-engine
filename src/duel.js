@@ -1098,6 +1098,7 @@ else if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune
 if((rig||car)&&driver.pump&&driver.pump!=='Off')text.push(driver.pump+' · Tank '+Math.round((rig||tune).tank||0)+' L')
 if((rig||tune)?.bilge>0)text.push('Bilge '+Math.round((rig||tune).bilge)+' L')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
+if(rig?.cylinders?.length)text.push(Math.round(rig.bar)+' bar · '+Math.round(rig.flow)+' L/min')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
 if(rig)text.push((rig.gas<0?'R':(rig.def.auto?'D':'M')+(rig.gear+1))+' · '+Math.round(rig.rpm)+' rpm · '+(rig.boost??0).toFixed(2)+' bar · '+rig.hubs.filter(u=>u.load>0).length+'/'+rig.hubs.length+' loaded · '+Math.round(rig.damage*100)+'% max permanent strain')
@@ -1604,6 +1605,7 @@ contact(u,norm,r-dist,h,false,a.m.surfaceSound)}
 }
 function integrate(s,h){let r=s.def
 if(s.obj.wind){s.dragN=windBalance(s);return}
+equipment.pump(s,s===rig?keys:{},h)
 rollStep(s.rollBars??=barsFor(s.beams),h)
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
@@ -1625,7 +1627,7 @@ u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(
 }
 u.p.addScaledVector(u.v,h)}
 for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.PageUp)-Number(!!keys.PageDown):0,h)
-if(b.e.stroke)equipment.cylinder(b,s===rig?equipment.axis(keys,b.e.valve??0):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
+b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
 for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
@@ -1641,7 +1643,7 @@ if(spring&&a.n.layout==='Independent'){
 let alpha=1/(k*h*h),gamma=e.c*Math.sqrt(1+(e.layers||0))*(spring&&length>b.previous?1.32:1)/(k*h)
 let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y)+diff.z*(v.p.z-v.old.z-a.p.z+a.old.z)
 let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
-if(e.stroke){let max=(e.ramForce??80)*1000*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
+if(e.stroke){let max=(b.maxForce??(e.ramForce??80)*1000)*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
 }
 for(const joint of s.twists)twistStep(joint,h)
 if(s.fixture)readBench(s)
@@ -2097,6 +2099,8 @@ if(!chosen){
 elem('h3',p,'Engine · '+litres(plan).toFixed(3)+' L')
 plan.customCurve??=false
 list(['customCurve','Custom torque curve','checkbox'])
+plan.flow??=75;plan.relief??=180
+list(num('flow','Pump · L/min',0,800),num('relief','Relief · bar',1,500))
 plan.differential??='Open'
 list(['differential','Axle differential',differentials])
 plan.induction??='Natural'
