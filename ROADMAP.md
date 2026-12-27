@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **163** ・ 🟡 Partial **6** ・ 🔵 Planned **53** ・ ⚪ Later **3**
+🟢 Available **164** ・ 🟡 Partial **6** ・ 🔵 Planned **52** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -178,7 +178,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Flooding and drainage | Water | 🟢 Available |
 | Vehicle water ingestion | Water | 🟢 Available |
 | Engine hydrolocking | Water | 🟢 Available |
-| Water in damaged vehicles | Water | 🔵 Planned |
+| Water in damaged vehicles | Water | 🟢 Available |
 | Sealed compartment buoyancy | Water | 🔵 Planned |
 | Pumps and fluid transfer | Water | 🔵 Planned |
 | Terrain sculpting | World tools | 🟢 Available |

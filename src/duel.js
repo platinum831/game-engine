@@ -878,6 +878,7 @@ o.rules.forEach((f,i)=>{let d=row(b);input(d,f,'event','When',['Start','Touch','
 button(b,'+ Add rule',()=>{o.rules.push({event:'Touch',arg:'1',action:'Message',value:'Hello'});drawStudio()})
 elem('p',b,'Interact uses E while touching. Timer repeats. Has item checks the inventory. Use removes one named item.')
 }else if(tab==='Vehicles'){
+if(o.rig||o.shape==='Truck')earth.hullFields(block('Water and buoyancy'),o,input)
 if(o.model){let b=block('Automatic vehicle rig');elem('p',b,'Fits a four-wheel deformable cage to your model. Orient the nose toward −Z. Imported wheels and lights remain part of the skin unless supplied as separate meshes.');button(b,'Convert GLB to player vehicle',()=>{let v=vehicle(...o.p);v.skin=o.model;v.name=o.name;v.p[1]=Math.max(v.p[1],1.2);draft.objects.forEach(q=>{if(q.role==='Player')q.role='Decor'});draft.objects[sourceIdx]=v;drawStudio()});return}
 if(o.rig){let b=block('Node and beam vehicle');elem('p',b,'Use Frame Lab in the main toolbar to edit this vehicle and its drivetrain.');return}
 if(o.shape!=='Truck'){let b=block('Vehicle construction');button(b,'Create player truck',()=>{draft.objects.forEach(q=>{if(q.role==='Player')q.role='Decor'});sourceIdx=draft.objects.push(vehicle(0,1.25,0))-1;drawStudio()});return}
@@ -1039,7 +1040,7 @@ function initRuntime(){
   }
  }
 fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;stream()
-if(car){tune.hydrolocked=false;tune.ingestion=0}
+if(car){tune.bilge=0;tune.hydrolocked=false;tune.ingestion=0}
 if(g.water==='Lake'||g.water==='River'){liquid=new T.Mesh(new T.PlaneGeometry(g.water==='River'?(g.riverWidth??15):150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
 actors=g.objects.map((o,i)=>{
 let m=meshes[i],rb=car?sim.bodies.find(b=>b.relay===i):null
@@ -1093,6 +1094,7 @@ let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+'
 if(rig)text.push(rig.shaftBroken?'DRIVESHAFT BROKEN · R reset':'Shaft twist '+((rig.twist||0)/rad).toFixed(2)+'°')
 if((rig||tune)?.hydrolocked)text.push('HYDROLOCK · R to reset')
 else if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune).ingestion*100)+'%')
+if((rig||tune)?.bilge>0)text.push('Bilge '+Math.round((rig||tune).bilge)+' L')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
@@ -1258,6 +1260,9 @@ let table=t.curve,q=table.findIndex(a=>a[0]>=t.rpm),right=table[q<0?table.length
 let torque=q<0?0:T.MathUtils.lerp(left[1],right[1],clamp((t.rpm-left[0])/(right[0]-left[0]||1),0,1))
 if(t.fire)t.engine=Math.max(0,t.engine-.18*dt)
 t.fuel=Math.max(0,t.fuel-(.00027+.004*Math.abs(gas)*t.rpm/3600)*dt*d.burn)
+const depth=wave(player.position.x,player.position.z)-player.position.y
+earth.ingress(t,driver,depth,crush?.damage||0,dt)
+body.velocity.y-=9.81*dt*t.bilge/body.mass
 t.gas=gas
 torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
 let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft:0
@@ -1511,7 +1516,9 @@ s.rpm+=((open?free:coupled+(free-coupled)*(1-(s.engagement??0)))-s.rpm)*(1-Math.
 let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 const pMotor=s.mesh.position
-torque*=earth.intake(s,g,wave(pMotor.x,pMotor.z)-pMotor.y,dt)
+const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
+earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
+torque*=earth.intake(s,g,hullDepth,dt)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum
@@ -1597,7 +1604,7 @@ rollStep(s.rollBars??=barsFor(s.beams),h)
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
-if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h;else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
+if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+(s.bilge||0)/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active

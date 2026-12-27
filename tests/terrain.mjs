@@ -88,5 +88,12 @@ assert.equal(W.intake(s,{},2,2),0)
 assert.equal(W.intake(s,{},-1,30),0)
 assert.ok(s.hydrolocked)
 }
+{
+const s={}
+assert.equal(W.ingress(s,{},1,0,2),0)
+assert.ok(W.ingress(s,{},1,.12,2)>0)
+assert.equal(W.ingress(s,{hullLitres:60},1,.45,10),60)
+assert.equal(W.ingress(s,{},-2,1,2),60)
+}
 // next
 console.log('Phase 6 simulation tests passed')

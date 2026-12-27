@@ -151,3 +151,20 @@ export function intake(s,g,depth,dt){
 }
 
 
+
+// Litres of retained water correspond to kilograms of extra load.
+export function ingress(s,o,depth,damage,dt){
+ const capacity=o.hullLitres??1600
+ const breach=Math.max(0,Math.min(1,(damage-.015)*5))
+ const head=clamp(depth+.4,0,2)
+ const rate=(o.leakRate??80)*breach*Math.sqrt(head)
+ s.bilge=clamp((s.bilge||0)+rate*dt,0,capacity)
+ // pump step
+ return s.bilge
+}
+export function hullFields(b,o,input){
+ o.hullLitres??=1600;o.leakRate??=80
+ input(b,o,'hullLitres','Compartment capacity · L','number',10,30000)
+ input(b,o,'leakRate','Full breach · L/s','number',0,1000)
+ // hull fields
+}
