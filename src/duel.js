@@ -159,7 +159,7 @@ canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhe
 function step(dt){simulateTick(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
-extraCalls=0;earthTools(dt);elapsed+=dt
+extraCalls=0;if(falling.length)rockslide(dt);earthTools(dt);elapsed+=dt
 let p=player.position,b=rig?rigBounds():new B().setFromObject(player)
 actorsTick(dt,b);if(execute(dt,b)||won||going)return
 if(rig){solveRig(dt);b=rigBounds()}else if(car){drive(dt);b.setFromObject(player)}else{
@@ -962,7 +962,34 @@ scene.background.set(g.sky).multiplyScalar(light*(sky==='Clear'?1:.67))
 scene.fog=new T.FogExp2(scene.background,sky==='Fog'?.069:sky==='Clear'?.006:.019)
 return hour
 }
+let falling=[]
+function rockslide(dt){
+ for(const b of falling){
+  earth.rockStep(b,dt,height)
+  b.mesh.position.set(b.x,b.y,b.z);b.mesh.rotateZ(-dt*b.vx/b.r);b.mesh.rotateX(dt*b.vz/b.r)
+  if(b.dead){release(b.mesh);continue}
+  for(const s of fleet)for(const u of s.nodes){
+   const delta=u.p.clone().sub(b.mesh.position),dist=delta.length()
+   if(dist>=b.r+u.n.r||dist<.0001)continue
+   delta.divideScalar(dist)
+   const kick=Math.max(0,new V(b.vx,b.vy,b.vz).sub(u.v).dot(delta))
+   u.v.addScaledVector(delta,kick*.8);u.p.addScaledVector(delta,(b.r+u.n.r-dist)*.4)
+   b.vx-=delta.x*kick*.2;b.vz-=delta.z*kick*.2
+  }
+ }
+ falling=falling.filter(b=>!b.dead)
+}
 function initRuntime(){
+ falling=[]
+ if(g.land&&g.rocks==='On'){
+  for(let k=258;k<surface.length-258&&falling.length<24;k+=11){
+   if(k%257===0||k%257===256||surface[k]-surface[earth.downhill(surface,k)]<.65/scaleLand)continue
+   const x=(k%257-128)/scaleLand,z=(Math.floor(k/257)-128)/scaleLand
+   if(falling.some(a=>Math.hypot(a.x-x,a.z-z)<1.8))continue
+   const r=.3+(k%5)*.08,mesh=new T.Mesh(new T.IcosahedronGeometry(r),new T.MeshStandardMaterial({color:0x665c52,flatShading:true}))
+   worldGroup.add(mesh);falling.push({mesh,x,z,y:surface[k]+r,r,vx:0,vy:0,vz:0})
+  }
+ }
 fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;stream()
 if(g.water==='Lake'){liquid=new T.Mesh(new T.PlaneGeometry(150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
 actors=g.objects.map((o,i)=>{

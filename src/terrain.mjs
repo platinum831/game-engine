@@ -20,6 +20,8 @@ export function controls(parent,g,input){
  input(parent,g,'slides','Landslides',['Off','On'])
  g.erosion??='Off'
  input(parent,g,'erosion','Rain erosion',['Off','On'])
+ g.rocks??='Off'
+ input(parent,g,'rocks','Rockslides on steep slopes',['Off','On'])
  // terrain fields
 }
 
@@ -68,3 +70,16 @@ export function transport(surface,k,step,rain,mode){
 }
 
 
+
+export function rockStep(b,dt,height){
+ const y=height(b.x,b.z)
+ if(!Number.isFinite(y)){b.dead=true;return}
+ const gradient=(x,z)=>{const h=height(x,z);return Number.isFinite(h)?h:y}
+ if(b.y<=y+b.r+.05){
+  b.vx+=(gradient(b.x-.2,b.z)-gradient(b.x+.2,b.z))*dt*11
+  b.vz+=(gradient(b.x,b.z-.2)-gradient(b.x,b.z+.2))*dt*11
+  b.vx*=1-.52*dt;b.vz*=1-.52*dt
+ }
+ b.vy-=9.81*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt
+ if(b.y<y+b.r){b.y=y+b.r;b.vy=Math.abs(b.vy)*.24}
+}

@@ -42,5 +42,10 @@ const s=new Float32Array(66049);s[300]=.05
 assert.equal(W.transport(s,300,.25,false,'Erode'),null)
 assert.ok(W.transport(s,300,.25,true,'Erode')[1]>0)
 }
+{
+const b={x:0,z:0,y:.3,r:.3,vx:0,vy:0,vz:0}
+for(let i=0;i<60;i++)W.rockStep(b,1/60,(x,z)=>-x)
+assert.ok(b.x>1&&b.vx>0)
+}
 // next
 console.log('Phase 6 simulation tests passed')
