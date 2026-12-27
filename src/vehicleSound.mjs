@@ -79,8 +79,13 @@ export class Mix{
   this.master=c.createGain();this.master.gain.value=.45
   this.limit=c.createDynamicsCompressor()
   this.master.connect(this.limit).connect(c.destination)
+  this.send=c.createGain();this.send.gain.value=0
+  this.delay=c.createDelay();this.delay.delayTime.value=.085
+  this.master.connect(this.send).connect(this.delay).connect(this.limit)
  }
  listener(p,f){
+  this.wet=zoneAt(this.g.zones,p)
+  this.send.gain.setTargetAtTime(this.wet,this.c.currentTime,.09)
   const l=this.c.listener
   position(l,p)
   l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z
@@ -91,7 +96,7 @@ export class Mix{
  }
  stop(){
   for(const v of this.voices.values())v.stop()
-  this.voices.clear();this.master.disconnect();this.limit.disconnect()
+  this.voices.clear();this.send.disconnect();this.delay.disconnect();this.master.disconnect();this.limit.disconnect()
  }
 }
 let context,mix
@@ -117,6 +122,7 @@ export function settings(b,g,input){
  g.exhaust??='Stock';g.pipePitch??=1
  input(b,g,'exhaust','Exhaust',['Stock','Quiet','Sport','Open'])
  input(b,g,'pipePitch','Pipe resonance','number',.5,2)
+ zones(b,g,input)
  // fields
 }
 
@@ -152,4 +158,34 @@ export function impact(s,material,speed){
 }
 export function resonance(material){
  return ({Metal:[1180,.44],Wood:[380,.13],Glass:[2150,.28],Rubber:[118,.08],Dirt:[82,.14]})[material]||[215,.2]
+}
+
+export function zoneAt(zones,p){
+ let wet=0
+ for(const z of zones||[]){
+  const distance=Math.hypot(p.x-z.x,p.y-z.y,p.z-z.z)
+  wet=Math.max(wet,z.echo*Math.max(0,Math.min(1,(1-distance/z.radius)*4)))
+ }
+ return wet
+}
+function zones(b,g,input){
+ const host=document.createElement('div')
+ b.append(host)
+ function draw(){
+  host.innerHTML='<h3>Echo zones</h3>'
+  const add=document.createElement('button')
+  add.textContent='Add audio zone'
+  add.onclick=()=>{(g.zones??=[]).push({x:0,y:1,z:0,radius:12,echo:.4});draw()}
+  host.append(add)
+  for(const [i,z] of (g.zones||[]).entries()){
+   for(const axis of ['x','y','z'])input(host,z,axis,'Center '+axis.toUpperCase())
+   input(host,z,'radius','Radius · m','number',.5,1000)
+   input(host,z,'echo','Echo level','number',0,.85)
+   const del=document.createElement('button')
+   del.textContent='Delete zone '+(i+1)
+   del.onclick=()=>{g.zones.splice(i,1);draw()}
+   host.append(del)
+  }
+ }
+ draw()
 }

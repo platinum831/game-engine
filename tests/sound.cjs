@@ -30,6 +30,9 @@ voice.tick(rig);check(voice.springAt>0&&voice.frameAt>0,'flex transients')
 S.impact(rig,'Metal',15);S.impact(rig,'Wood',3)
 check(rig.soundHit.material==='Metal'&&S.resonance('Metal')[0]>S.resonance('Wood')[0],'material')
 voice.tick(rig);check(voice.hitAt>0,'impact voice')
+mix.g.zones=[{...pos,radius:3,echo:.5}]
+mix.listener(pos,{x:0,y:0,z:-1});check(mix.wet===.5,'inside')
+mix.listener({x:0,y:0,z:0},{x:0,y:0,z:-1});check(mix.wet===0,'outside')
 // checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)
