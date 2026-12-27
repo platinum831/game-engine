@@ -1,0 +1,70 @@
+
+import * as T from '../src/package/build/three.module.js'
+const modes=['Road']
+const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
+export function elevation(g,x,z){
+ if(!g.land)return 0
+ const scale=64/Number(g.width||64)
+ const i=Math.max(0,Math.min(64,Math.round(x*scale+32))),j=Math.max(0,Math.min(64,Math.round(z*scale+32)))
+ return g.land[i+j*65]||0
+}
+export function road(g,points,w){
+ if(points.length<2)throw Error('Place at least two road points.')
+ const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
+ const path=curve.getSpacedPoints(Math.min(200,Math.max(2,Math.ceil(curve.getLength()/2))))
+ const out=[]
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],x=(a.x+b.x)/2,z=(a.z+b.z)/2
+  const o=box('Road',[x,elevation(g,x,z)+.018,z],[w,.04,a.distanceTo(b)+.24],'#414955','Decor',{road:[[a.x,a.z],[b.x,b.z]]})
+  o.r[1]=Math.atan2(b.x-a.x,b.z-a.z)*180/Math.PI
+  out.push(o)
+ }
+ // junctions
+ return out
+}
+export function generate(g,tool,points,w,seed){
+ const [x,z]=points[0],y=elevation(g,x,z)
+ if(tool==='Road')return road(g,points,w)
+ // generate
+ return []
+}
+export function buildPanel(parent,g){
+ parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
+ const el=id=>parent.querySelector('#'+id),canvas=el('siteMap'),ctx=canvas.getContext('2d')
+ canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:512px;cursor:crosshair;margin:12px 0'
+ const points=[],report=el('siteReport')
+ for(const mode of modes)el('worldTool').add(new Option(mode,mode))
+ el('worldTool').value='Road'
+ const width=()=>Number(g.width||64)
+ const center=()=>[0,0]
+ function draw(){
+  const [cx,cz]=center(),scale=512/width()
+  ctx.fillStyle='#122732';ctx.fillRect(0,0,512,512)
+  ctx.fillStyle='#2d4754'
+  for(let i=0;i<512;i+=32){ctx.fillRect(i,0,1,512);ctx.fillRect(0,i,512,1)}
+  for(const o of g.objects){
+   ctx.save();ctx.translate(256+(o.p[0]-cx)*scale,256+(o.p[2]-cz)*scale)
+   ctx.rotate(-o.r[1]*Math.PI/180);ctx.fillStyle=o.color||'#c2c8cc'
+   ctx.fillRect(-o.s[0]*scale/2,-o.s[2]*scale/2,o.s[0]*scale,o.s[2]*scale);ctx.restore()
+  }
+  ctx.fillStyle='#ffae45'
+  for(const [x,z] of points)ctx.fillRect(252+(x-cx)*scale,252+(z-cz)*scale,8,8)
+ }
+ canvas.onclick=e=>{
+  const [cx,cz]=center()
+  points.push([cx+(e.offsetX/canvas.clientWidth-.5)*width(),cz+(e.offsetY/canvas.clientHeight-.5)*width()])
+  draw()
+ }
+ el('clearSite').onclick=()=>{points.length=0;draw()}
+ el('placeSite').onclick=()=>{
+  if(!points.length){report.textContent='Choose a point first.';return}
+  try{
+   const items=generate(g,el('worldTool').value,points,Math.max(1,Math.min(16,+el('siteWidth').value)),+el('siteSeed').value)
+   g.objects.push(...items)
+   report.textContent=items.length+' objects added'
+   points.length=0;draw()
+  }catch(e){report.textContent=e.message}
+ }
+ // more controls
+ draw()
+}

@@ -1,3 +1,4 @@
+import * as worlds from './phase9.mjs'
 import * as equipment from './equipment.mjs'
 import * as earth from './terrain.mjs'
 import * as sound7 from './vehicleSound.mjs'
@@ -802,12 +803,13 @@ if(running)return;draft=structuredClone(g);sourceIdx=idx;tab=t;setup.showModal()
 }
 function drawStudio(){
 content.replaceChildren();$('tabs').replaceChildren()
-for(let v of ['Scenes','World','Graphics','Audio','Materials','Animation','Logic','Vehicles','Input','Plugins'])button($('tabs'),v,()=>{tab=v;drawStudio()}).classList.toggle('active',tab===v)
+for(let v of ['Scenes','World','Build','Graphics','Audio','Materials','Animation','Logic','Vehicles','Input','Plugins'])button($('tabs'),v,()=>{tab=v;drawStudio()}).classList.toggle('active',tab===v)
 let o=draft.objects[sourceIdx];fill(draft,options)
 if(o)fill(o,objDefaults)
 $('pickObject').replaceChildren(...draft.objects.map((m,i)=>new Option(m.name,i)));$('pickObject').value=sourceIdx
 $('pickObject').onchange=()=>{sourceIdx=+$('pickObject').value;drawStudio()}
 if(tab==='Audio'){sound7.settings(block('Audio Studio'),draft,input);sound7.studio(block('Preview'),draft,input);return}
+if(tab==='Build'){worlds.buildPanel(block('Build'),draft);return}
 if(tab==='Graphics'){stage7.settings(block('Rendering'),draft,input);return}
 if(tab==='Scenes'){
 let b=block('Campaign • goals advance to the next scene')
