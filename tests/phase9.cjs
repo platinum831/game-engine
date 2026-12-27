@@ -17,11 +17,13 @@ const draw=async(mode,points)=>{
  await click('placeSite')
 }
 await draw('Road',[[30,30],[120,100],[200,60]])
+await draw('Texture brush',[[65,75]])
 // tools
 await click('accept')
 const [file]=await Promise.all([p.waitForEvent('download'),click('save')])
 const data=JSON.parse(require('fs').readFileSync(await file.path(),'utf8'))
 assert.ok(data.objects.some(o=>o.road))
+assert.ok(Object.keys(data.paintTiles).length)
 await click('play')
 await p.waitForTimeout(450)
 await click('play')

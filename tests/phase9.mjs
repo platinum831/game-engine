@@ -38,5 +38,8 @@ for(const t of [false,true]){
  assert.ok(parts.some(o=>o.name===(t?'Tunnel roof':'Pier')))
 }
 }
+{
+const g={};W.brush(g,[[0,0]],1,'Grass');assert.ok(g.paintTiles[33024]);assert.equal(g.paintTiles[0],undefined);W.brush(g,[[0,0]],1,'Erase');assert.deepEqual(g.paintTiles,{})
+}
 // next
 console.log('World construction and destruction tests passed')

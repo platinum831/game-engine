@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -35,7 +35,7 @@ export function generate(g,tool,points,w,seed,source){
  return []
 }
 export function buildPanel(parent,g,selected){
- parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
+ parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><label>Texture<select id="tex9"><option>Grass</option><option>Gravel</option><option>Sand</option><option>Erase</option></select></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
  const el=id=>parent.querySelector('#'+id),canvas=el('siteMap'),ctx=canvas.getContext('2d')
  canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:512px;cursor:crosshair;margin:12px 0'
  const points=[],report=el('siteReport')
@@ -62,7 +62,7 @@ export function buildPanel(parent,g,selected){
   draw()
  }
  canvas.onpointermove=e=>{
-  if(!e.buttons||el('worldTool').value!=='Forest brush')return
+  if(!e.buttons||!['Forest brush','Texture brush'].includes(el('worldTool').value))return
   const [cx,cz]=center(),x=cx+(e.offsetX/canvas.clientWidth-.5)*width(),z=cz+(e.offsetY/canvas.clientHeight-.5)*width()
   if(points.length<32&&points.every(p=>Math.hypot(x-p[0],z-p[1])>Math.max(1,+el('siteWidth').value)))canvas.onclick(e)
  }
@@ -70,6 +70,10 @@ export function buildPanel(parent,g,selected){
  el('placeSite').onclick=()=>{
   if(!points.length){report.textContent='Choose a point first.';return}
   try{
+   if(el('worldTool').value==='Texture brush'){
+    brush(g,points,Math.max(1,Math.min(16,+el('siteWidth').value)),el('tex9').value)
+    report.textContent='Texture applied';points.length=0;draw();return
+   }
    const items=generate(g,el('worldTool').value,points,Math.max(1,Math.min(16,+el('siteWidth').value)),+el('siteSeed').value,selected?.role==='Decor'&&!selected.rig?selected:null)
    g.objects.push(...items)
    report.textContent=items.length+' objects added'
@@ -179,4 +183,19 @@ export function crossingKit(g,points,w,tunnel){
  }
  if(tunnel)add('Tunnel roof',0,0,h+5,w+.4,.4,span,'#435165')
  return out
+}
+
+export function brush(g,points,w,style){
+ g.land??=Array(4225).fill(0)
+ const map=g.paintTiles??={},scale=256/(g.width||64),r=w*scale
+ for(const [x,z] of points){
+  const u=128+x*scale,v=128+z*scale
+  for(let i=Math.max(0,Math.ceil(u-r));i<=Math.min(256,u+r);i++)
+   for(let j=Math.max(0,Math.ceil(v-r));j<=Math.min(256,v+r);j++){
+    if(Math.hypot(i-u,j-v)>r)continue
+    const k=i+j*257
+    if(style==='Erase')delete map[k]
+    else map[k]=new T.Color({Grass:'#609349',Sand:'#ebce92',Gravel:'#848486'}[style]).multiplyScalar(.62+.75*random(k+1)()).getHex()
+   }
+ }
 }
