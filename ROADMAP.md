@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **137** ・ 🟡 Partial **10** ・ 🔵 Planned **75** ・ ⚪ Later **3**
+🟢 Available **138** ・ 🟡 Partial **10** ・ 🔵 Planned **74** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -214,7 +214,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Interior and exterior filtering | Audio | 🟢 Available |
 | Mixer and sound effect editor | Audio | 🟢 Available |
 | Material Lab | Dedicated editors | 🟢 Available |
-| Audio Studio | Dedicated editors | 🔵 Planned |
+| Audio Studio | Dedicated editors | 🟢 Available |
 | Weather and daylight | World tools | 🟢 Available |
 | Lighting and particles | World tools | 🟢 Available |
 

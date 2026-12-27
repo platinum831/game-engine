@@ -230,3 +230,53 @@ function mixer(b,g,input){
  input(b,g,'hitPitch','Impact pitch','number',.25,3)
  input(b,g,'hitTail','Impact decay','number',.25,4)
 }
+
+export function studio(b,g,input){
+ const host=document.createElement('div')
+ host.innerHTML='<h3>Audition</h3><p>Adjust the simulation controls, then preview your mix for up to 12 seconds.</p>'
+ const demo={rpm:2400,slip:0,gear:2,x:1,material:'Metal'}
+ input(host,demo,'rpm','Engine RPM','number',650,9000)
+ input(host,demo,'gear','Gear','number',1,8)
+ input(host,demo,'slip','Tire slip','number',0,1)
+ input(host,demo,'x','Pan position · m','number',-10,10)
+ input(host,demo,'material','Impact surface',['Metal','Wood','Glass','Rubber','Concrete','Dirt'])
+ const play=document.createElement('button'),strike=document.createElement('button'),meter=document.createElement('meter')
+ play.id='audition';play.textContent='Preview mix'
+ strike.textContent='Test impact';strike.id='strike'
+ meter.style.cssText='width:95%;height:20px';meter.id='audioMeter'
+ host.append(play,strike,meter);b.prepend(host)
+ let session,frame,voice
+ const stop=()=>{
+  cancelAnimationFrame(frame)
+  session?.stop();session=null
+  meter.value=0;play.textContent='Preview mix'
+ }
+ function start(){
+  unlock()
+  if(!context)return
+  session=new Mix(context,g)
+  session.listener({x:0,y:0,z:0},{x:0,y:0,z:-1})
+  const rig={mesh:{position:{x:0,y:0,z:-3}},def:{cylinders:4},speed:15,gas:.6,hubs:[{load:2000}],beams:[]}
+  voice=session.attach(rig)
+  const analyzer=context.createAnalyser(),data=new Float32Array(analyzer.fftSize)
+  session.limit.connect(analyzer)
+  const end=performance.now()+12000
+  play.textContent='Stop preview'
+  function draw(){
+   if(!host.isConnected||!host.closest('dialog')?.open||performance.now()>end)return stop()
+   rig.rpm=demo.rpm;rig.gear=demo.gear;rig.hubs[0].slip=demo.slip;rig.mesh.position.x=demo.x
+   session.master.gain.setTargetAtTime(g.levelsAudio.master,context.currentTime,.03)
+   voice.tick(rig)
+   analyzer.getFloatTimeDomainData(data)
+   meter.value=Math.min(1,Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length)*8)
+   frame=requestAnimationFrame(draw)
+  }
+  draw()
+ }
+ play.onclick=()=>session?stop():start()
+ strike.onclick=()=>{
+  if(!session)start()
+  const [hz,time]=resonance(demo.material)
+  voice?.pulse('impact',hz,.32,time)
+ }
+}
