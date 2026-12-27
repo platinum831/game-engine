@@ -1,3 +1,4 @@
+import * as graphics from './graphics.mjs'
 import * as P4 from './phase4.mjs'
 import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
 import {barsFor,rollStep,wheelTilt,tireRate,tireAir} from './suspension.mjs'
@@ -29,7 +30,7 @@ function build(){
 fill(g,options);if(g.extent==="Endless"&&!g.land)g.land=Array(4225).fill(0)
 settings()
 if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=true;$('terrain').classList.remove('active')}landMesh()
-for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();root.clear();for(let m of meshes)if(m.isMesh){if(m.material.userData.relay)m.material.map?.dispose();m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
+for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();graphics.release(root);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
 meshes=g.objects.map((o,i)=>{
 let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
 surfaceMaterial(m,o);m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
@@ -792,6 +793,9 @@ button(b,'Check syntax',()=>{try{compile(n.value);elem('p',b,'Syntax OK')}catch(
 }else if(!o){elem('p',content,'Choose an object above.')}
 else if(tab==='Materials'){
 let b=block('Surface • '+o.name)
+o.normalStrength??=1;o.occlusion??=1;o.emitColor??=o.color
+fields(b,o,[['color','Base color','color'],['emitColor','Emission color','color'],['normalStrength','Normal strength','number',0,4],['occlusion','Occlusion strength','number',0,2]])
+graphics.mapInputs(b,o,drawStudio)
 fields(b,o,[['rough','Roughness','number',0,1],['metal','Metalness','number',0,1],['alpha','Opacity','number',.05,1],['glow','Emission','number',0,4],['repeat','Texture tiling','number',1,32],['fx','Particles',['Off','Smoke','Fire','Sparks','Fountain']]])
 let file=elem('input',b);file.type='file';file.accept='image/png,image/jpeg,image/webp'
 let c=elem('canvas',b);c.width=c.height=256;c.style.cssText='position:static;width:210px;height:210px;touch-action:none;image-rendering:pixelated'
@@ -861,10 +865,11 @@ return {turn:dead(axis(g.steerAxis)),power:g.pad==='Wheel'?dead((axis(g.brakeAxi
 let pad={turn:0,power:0}
 function surfaceMaterial(m,o){
 if(o.rough===undefined&&!o.tex)return
+const slots=graphics.textures(T,o)
 let tex
-if(o.tex&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)){tex=new T.TextureLoader().load(o.tex);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(o.repeat,o.repeat);tex.colorSpace=T.SRGBColorSpace}
+if(o.tex&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)){tex=new T.TextureLoader().load(o.tex);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(o.repeat,o.repeat);tex.colorSpace=T.SRGBColorSpace;tex.userData.relayMap=true;if(o.model)tex.flipY=false}
 m.traverse(q=>{if(!q.isMesh)return
-let adjust=mat=>{let a=mat.clone();a.userData.relay=true;a.roughness=o.rough;a.metalness=o.metal;a.opacity=o.alpha;a.transparent=o.alpha<1;a.emissive?.set(o.color);a.emissiveIntensity=o.glow;if(tex){a.map=tex;a.color.set(0xffffff)}return a}
+let adjust=mat=>{let a=mat.clone();a.userData.relay=true;a.roughness=o.rough;a.metalness=o.metal;a.opacity=o.alpha;a.transparent=o.alpha<1;a.emissive?.set(o.color);a.emissiveIntensity=o.glow;if(tex){a.map=tex;a.color.set(0xffffff)}return graphics.bind(a,o,slots)}
 q.material=Array.isArray(q.material)?q.material.map(adjust):adjust(q.material)})
 }
 function outer(x,z){
