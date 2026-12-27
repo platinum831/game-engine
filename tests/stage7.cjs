@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+try{
+const p=await browser.newPage({viewport:{width:1280,height:800}}),errors=[]
+p.setDefaultTimeout(6000)
+p.on('pageerror',e=>errors.push(e.message))
+p.on('dialog',d=>d.accept(d.type()==='prompt'?'Test assembly':undefined))
+await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+const click=id=>p.locator('#'+id).click()
+p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))})
+await click('studioBtn')
+await p.getByRole('button',{name:'Graphics',exact:true}).click()
+const set=async(key,value)=>p.locator('[data-field='+key+']').selectOption(value)
+await set('ssao','On')
+// settings
+await click('accept')
+await click('play')
+await p.waitForFunction(()=>document.querySelector('[data-pass]')?.dataset.pass.includes('ssao'),null,{timeout:15000})
+// verify
+await click('play')
+assert.deepEqual(errors,[])
+console.log('Phase 7 runtime passed')
+}finally{await browser.close()}
+})()

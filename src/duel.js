@@ -1,3 +1,4 @@
+import * as stage7 from './stage7.mjs'
 import * as graphics from './graphics.mjs'
 import * as P4 from './phase4.mjs'
 import {dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
@@ -759,11 +760,12 @@ if(running)return;draft=structuredClone(g);sourceIdx=idx;tab=t;setup.showModal()
 }
 function drawStudio(){
 content.replaceChildren();$('tabs').replaceChildren()
-for(let v of ['Scenes','World','Materials','Animation','Logic','Vehicles','Input','Plugins'])button($('tabs'),v,()=>{tab=v;drawStudio()}).classList.toggle('active',tab===v)
+for(let v of ['Scenes','World','Graphics','Materials','Animation','Logic','Vehicles','Input','Plugins'])button($('tabs'),v,()=>{tab=v;drawStudio()}).classList.toggle('active',tab===v)
 let o=draft.objects[sourceIdx];fill(draft,options)
 if(o)fill(o,objDefaults)
 $('pickObject').replaceChildren(...draft.objects.map((m,i)=>new Option(m.name,i)));$('pickObject').value=sourceIdx
 $('pickObject').onchange=()=>{sourceIdx=+$('pickObject').value;drawStudio()}
+if(tab==='Graphics'){stage7.settings(block('Rendering'),draft,input);return}
 if(tab==='Scenes'){
 let b=block('Campaign • goals advance to the next scene')
 input(b,draft,'level','Current scene','text')
@@ -2852,7 +2854,7 @@ function renderViews(){
  liveReflection?.update(renderer,scene,camera,performance.now())
  renderer.info.autoReset=false
  renderer.info.reset()
- renderer.render(scene,camera)
+ stage7.render(renderer,scene,camera,sun,g)
  const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*.31)
  const visible=gizmo.visible
  gizmo.visible=false
