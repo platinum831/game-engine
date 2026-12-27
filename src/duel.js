@@ -40,7 +40,7 @@ if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=tr
 for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();graphics.release(root);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
 meshes=g.objects.map((o,i)=>{
 let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
-surfaceMaterial(m,o);m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
+surfaceMaterial(m,o);if(o.kind==='Glass'){m.material.transparent=true;m.material.opacity=.42;m.material.depthWrite=false}m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);root.add(m);return m})
 liveReflection=graphics.reflections(T,g.objects,meshes)
 scene.background=new T.Color(g.sky);if(!running)select(idx)
 }
@@ -1140,6 +1140,7 @@ function destroy(a){
 if(a.broken)return
 if(a.o.siteId)for(const child of actors)if(child.o.siteParent===a.o.siteId){child.m.visible=false;child.broken=true;objectsWorld.push(child.m)}
 a.broken=true;a.m.visible=false;objectsWorld.push(a.m);if(a.rb)sim.removeBody(a.rb)
+if(a.o.kind==='Glass')burst(a.m.position,'Glass',42)
 if(worlds.fracture(a,chunk,worldGroup)){boxes[a.i].makeEmpty();return}
 let size=boxes[a.i].getSize(new V()),lo=boxes[a.i].min
 for(let x=0;x<4;x++)for(let y=0;y<4;y++)for(let z=0;z<2;z++){

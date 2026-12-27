@@ -78,5 +78,9 @@ const o=W.grove({},0,0,5,1)[0],world=new T.Group()
 W.fracture({o,m:new T.Mesh()},()=>{},world);W.falling(world,2);W.falling(world,1)
 assert.equal(world.children[0].rotation.z,Math.PI/2)
 }
+{
+const a={i:3,o:W.generate({},'Glass',[[0,0]],3)[0],m:new T.Mesh()}
+W.crack(a);assert.equal(a.cracks.geometry.attributes.position.count,280);assert.notDeepEqual(W.web9(1),W.web9(2))
+}
 // next
 console.log('World construction and destruction tests passed')

@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Glass','Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -37,6 +37,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Timber')return [part('Wood',[x,y+.5,z],[w,1,.4],'#b27845',12)]
  if(tool==='Guardrail')return [part('Guardrail',[x,y+.8,z],[w,.52,.19],'#acb6be',40),...[-1,1].map(sign=>part('Post',[x+sign*w*.44,y+.43,z],[.13,.86,.14],'#7b8893',16))]
  if(tool==='Fence')return fence(x,y,z,Math.round(w))
+ if(tool==='Glass')return [part('Glass',[x,y+1,z],[w,2,.08],'#8bc3d9',10,{surfaceSound:'Glass'})]
  // generate
  return []
 }
@@ -268,7 +269,7 @@ export function fracture(a,chunk,world){
 }
 
 export function crack(a){
- if(a.cracks||a.o.kind!=='Concrete')return
+ if(a.cracks||!['Concrete','Glass'].includes(a.o.kind))return
  const pts=[],rng=random(a.i+29)
  for(const side of [-.504,.504])for(let i=0;i<5;i++){
   let x=0,y=0
@@ -279,8 +280,8 @@ export function crack(a){
   }
  }
  const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
- a.cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x292c30}))
+ geo.setAttribute('position',new T.Float32BufferAttribute(a.o.kind==='Glass'?web9(a.i):pts,3))
+ a.cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:a.o.kind==='Glass'?0xffffff:0x292c30}))
  a.m.add(a.cracks)
 }
 
@@ -311,4 +312,19 @@ export function falling(world,dt){
  for(const m of world.children)if(m.userData.fall){
   m.rotation.z=Math.min(Math.PI/2,m.rotation.z+dt*(.7+2*m.rotation.z))
  }
+}
+
+export function web9(seed){
+ const pts=[],rng=random(seed+13)
+ for(const z of [-.51,.51]){
+  const point=(i,r)=>[Math.cos(i*Math.PI/7)*r,Math.sin(i*Math.PI/7)*r,z]
+  for(let i=0;i<14;i++){
+   pts.push(...point(i,0),...point(i,.49))
+   for(let j=1;j<=4;j++){
+    const r=j*.09+.06*rng()
+    pts.push(...point(i,r),...point(i+1,r*.92))
+   }
+  }
+ }
+ return pts
 }
