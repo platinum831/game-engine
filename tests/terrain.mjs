@@ -95,5 +95,11 @@ assert.ok(W.ingress(s,{},1,.12,2)>0)
 assert.equal(W.ingress(s,{hullLitres:60},1,.45,10),60)
 assert.equal(W.ingress(s,{},-2,1,2),60)
 }
+{
+const hull={sealed:'On',hullLitres:1000}
+assert.equal(W.lift(hull,1000,1),9.81)
+assert.equal(W.lift(hull,1000,-1),0)
+assert.ok(W.lift(hull,1200,1)<9.81)
+}
 // next
 console.log('Phase 6 simulation tests passed')

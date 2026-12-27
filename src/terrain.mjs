@@ -166,5 +166,12 @@ export function hullFields(b,o,input){
  o.hullLitres??=1600;o.leakRate??=80
  input(b,o,'hullLitres','Compartment capacity · L','number',10,30000)
  input(b,o,'leakRate','Full breach · L/s','number',0,1000)
+ o.sealed??='Off'
+ input(b,o,'sealed','Sealed hull',['Off','On'])
  // hull fields
+}
+
+export function lift(o,mass,depth,standard=false){
+ if(o.sealed!=='On')return standard?clamp(depth+.2,0,1)*18:13
+ return Math.min(60,9.81*(o.hullLitres??1600)/mass)*clamp(depth+.4,0,1)
 }

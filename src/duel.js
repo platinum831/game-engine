@@ -1178,7 +1178,7 @@ switch(r.action){case 'Score':score+=+v||0;break;case 'Message':notice=v;break;c
 }
 if(earth.wet(g,player.position.x)){
 let depth=wave(player.position.x,player.position.z)-player.position.y
-if(depth>-.2){const flow=earth.current(g,player.position.x);if(car){body.velocity.z+=flow*.85*dt;body.velocity.y+=clamp(depth+.2,0,1)*18*dt;body.velocity.scale(1-.85*dt,body.velocity)}else{if(!rig)player.position.z+=flow*dt;velocity+=(clamp(depth+.2,0,1)*g.gravity*2+(keys.Space?12:0))*dt;velocity*=1-2*dt}}}
+if(depth>-.2){const flow=earth.current(g,player.position.x);if(car){body.velocity.z+=flow*.85*dt;body.velocity.y+=earth.lift(driver,body.mass,depth,true)*dt;body.velocity.scale(1-.85*dt,body.velocity)}else{if(!rig)player.position.z+=flow*dt;velocity+=(clamp(depth+.2,0,1)*g.gravity*2+(keys.Space?12:0))*dt;velocity*=1-2*dt}}}
 bridgeTick(dt)
 }
 function bridgeTick(dt){
@@ -1518,6 +1518,7 @@ s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===
 const pMotor=s.mesh.position
 const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
 earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
+s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
@@ -1605,7 +1606,8 @@ for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
 if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+(s.bilge||0)/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
-if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
+if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
+if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
 u.flexDepth=P4.ringStep(u,h)
