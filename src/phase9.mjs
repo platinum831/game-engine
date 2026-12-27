@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['City','Building','Road']
+const modes=['Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -22,16 +22,17 @@ export function road(g,points,w){
  junctions(g,out)
  return out
 }
-export function generate(g,tool,points,w,seed){
+export function generate(g,tool,points,w,seed,source){
  const [x,z]=points[0],y=elevation(g,x,z)
  if(tool==='Road')return road(g,points,w)
  if(tool==='Building')return building(x,y,z,Math.max(3,w),seed)
  if(tool==='City')return city(g,x,z,w,seed)
+ if(tool==='Scatter')return scatter(g,x,z,w,seed,source)
  // generate
  return []
 }
-export function buildPanel(parent,g){
- parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
+export function buildPanel(parent,g,selected){
+ parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
  const el=id=>parent.querySelector('#'+id),canvas=el('siteMap'),ctx=canvas.getContext('2d')
  canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:512px;cursor:crosshair;margin:12px 0'
  const points=[],report=el('siteReport')
@@ -61,7 +62,7 @@ export function buildPanel(parent,g){
  el('placeSite').onclick=()=>{
   if(!points.length){report.textContent='Choose a point first.';return}
   try{
-   const items=generate(g,el('worldTool').value,points,Math.max(1,Math.min(16,+el('siteWidth').value)),+el('siteSeed').value)
+   const items=generate(g,el('worldTool').value,points,Math.max(1,Math.min(16,+el('siteWidth').value)),+el('siteSeed').value,selected?.role==='Decor'&&!selected.rig?selected:null)
    g.objects.push(...items)
    report.textContent=items.length+' objects added'
    points.length=0;draw()
@@ -122,6 +123,21 @@ export function city(g,x,z,w,seed){
  for(const a of [-.5,.5])for(const b of [-.5,.5]){
   const u=x+a*gap,v=z+b*gap
   add(building(u,elevation(g,u,v),v,7,seed++))
+ }
+ return out
+}
+
+export function scatter(g,x,z,w,seed,source){
+ const rng=random(seed),out=[]
+ for(let i=0;i<Math.ceil(w*1.8);i++){
+  const radius=w*Math.sqrt(rng()),angle=rng()*Math.PI*2
+  const u=x+Math.cos(angle)*radius,v=z+Math.sin(angle)*radius
+  if(out.some(o=>Math.hypot(o.p[0]-u,o.p[2]-v)<.7))continue
+  const q=source?structuredClone(source):box('Rock',[0,0,0],[.8,.6,.73],'#787674','Decor',{shape:'Sphere'})
+  const scale=.65+rng()*.65
+  q.s=q.s.map(a=>a*scale);q.p=[u,elevation(g,u,v)+q.s[1]/2,v];q.r[1]=rng()*360
+  delete q.parentId;delete q.nodeId;delete q.siteId;delete q.siteParent
+  out.push(q)
  }
  return out
 }

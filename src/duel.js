@@ -809,7 +809,7 @@ if(o)fill(o,objDefaults)
 $('pickObject').replaceChildren(...draft.objects.map((m,i)=>new Option(m.name,i)));$('pickObject').value=sourceIdx
 $('pickObject').onchange=()=>{sourceIdx=+$('pickObject').value;drawStudio()}
 if(tab==='Audio'){sound7.settings(block('Audio Studio'),draft,input);sound7.studio(block('Preview'),draft,input);return}
-if(tab==='Build'){worlds.buildPanel(block('Build'),draft);return}
+if(tab==='Build'){worlds.buildPanel(block('Build'),draft,o);return}
 if(tab==='Graphics'){stage7.settings(block('Rendering'),draft,input);return}
 if(tab==='Scenes'){
 let b=block('Campaign • goals advance to the next scene')

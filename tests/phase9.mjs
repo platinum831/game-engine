@@ -22,5 +22,10 @@ const c=W.city({objects:[]},0,0,4,42)
 assert.equal(c.filter(o=>o.siteId).length,4)
 assert.ok(c.filter(o=>o.junction).length===9)
 }
+{
+const a=W.scatter({},1,2,6,42)
+assert.ok(a.length>3&&a.every(o=>Math.hypot(o.p[0]-1,o.p[2]-2)<=6))
+assert.deepEqual(a,W.scatter({},1,2,6,42))
+}
 // next
 console.log('World construction and destruction tests passed')
