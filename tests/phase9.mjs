@@ -17,5 +17,10 @@ const a=W.building(0,1,2,5,17)
 assert.deepEqual(a,W.building(0,1,2,5,17));assert.ok(a.length>=7)
 assert.equal(a[1].siteParent,a[0].siteId)
 }
+{
+const c=W.city({objects:[]},0,0,4,42)
+assert.equal(c.filter(o=>o.siteId).length,4)
+assert.ok(c.filter(o=>o.junction).length===9)
+}
 // next
 console.log('World construction and destruction tests passed')

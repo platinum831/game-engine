@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Building','Road']
+const modes=['City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -26,6 +26,7 @@ export function generate(g,tool,points,w,seed){
  const [x,z]=points[0],y=elevation(g,x,z)
  if(tool==='Road')return road(g,points,w)
  if(tool==='Building')return building(x,y,z,Math.max(3,w),seed)
+ if(tool==='City')return city(g,x,z,w,seed)
  // generate
  return []
 }
@@ -76,7 +77,7 @@ export function crossing([a,b],[c,d]){
  if(Math.abs(det)<.00001)return
  const dx=c[0]-a[0],dz=c[1]-a[1]
  const t=(dx*vz-dz*vx)/det,u=(dx*uz-dz*ux)/det
- if(t>=0&&t<=1&&u>=0&&u<=1)return [a[0]+t*ux,a[1]+t*uz]
+ if(t>=-1e-7&&t<=1+1e-7&&u>=-1e-7&&u<=1+1e-7)return [a[0]+t*ux,a[1]+t*uz]
 }
 function junctions(g,out){
  const existing=(g.objects||[]).filter(o=>o.road)
@@ -108,4 +109,19 @@ export function building(x,y,z,w,seed){
   add('Windows',[x+sign*(w/2+.02),y+i*3.2+2,z],[.04,1.13,w*.81],'#395875')
  }
  return items
+}
+
+export function city(g,x,z,w,seed){
+ const graph={objects:g.objects.slice()},out=[]
+ const add=list=>{out.push(...list);graph.objects.push(...list)}
+ const gap=w+10
+ for(const i of [-1,0,1]){
+  add(road(graph,[[x-gap,z+i*gap],[x+gap,z+i*gap]],w))
+  add(road(graph,[[x+i*gap,z-gap],[x+i*gap,z+gap]],w))
+ }
+ for(const a of [-.5,.5])for(const b of [-.5,.5]){
+  const u=x+a*gap,v=z+b*gap
+  add(building(u,elevation(g,u,v),v,7,seed++))
+ }
+ return out
 }
