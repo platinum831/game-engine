@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Explosive barrel','Glass','Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Burning pile','Explosive barrel','Glass','Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -39,6 +39,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Fence')return fence(x,y,z,Math.round(w))
  if(tool==='Glass')return [part('Glass',[x,y+1,z],[w,2,.08],'#8bc3d9',10,{surfaceSound:'Glass'})]
  if(tool==='Explosive barrel')return [part('Explosive',[x,y+.65,z],[.92,1.3,.92],'#c0402b',6,{shape:'Cylinder'})]
+ if(tool==='Burning pile')return [part('Kindling',[x,y+.25,z],[1,.5,1],'#ad502a',10)]
  // generate
  return []
 }
@@ -342,5 +343,30 @@ export function blast(source,actors,fleet,hit){
   if(a===source||a.broken||a.dormant||a.o.role!=='Building')continue
   const power=pressure(p,a.m.position).length()
   if(power>0)hit(a,power)
+ }
+}
+
+const fuel9={'Wood':3,'Fence post':5,Tree:7,Explosive:1,Kindling:6}
+export function ignite(a){
+ if(fuel9[a.o.kind]&&!a.broken&&!a.burning)a.burning=fuel9[a.o.kind]
+}
+export function fireTick(actors,dt,burst,destroy){
+ for(const a of actors){
+  if(a.broken||a.dormant)continue
+  if(a.o.kind==='Kindling')ignite(a)
+  if(!a.burning)continue
+  a.burning-=dt
+  if(a.burning<=0){destroy(a);continue}
+  a.ember=(a.ember||0)-dt
+  if(a.ember>0)continue
+  a.ember=.22;burst(a.m.position,'Fire',5)
+  for(const b of actors){
+   if(!fuel9[b.o.kind]||b===a||b.dormant||b.broken||b.burning)continue
+   const gap=b.m.position.distanceTo(a.m.position)
+   if(gap<2.8){
+    b.heat=(b.heat||0)+.22*(2.8-gap)
+    if(b.heat>fuel9[b.o.kind]*.24)ignite(b)
+   }
+  }
  }
 }

@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **196** ・ 🟡 Partial **5** ・ 🔵 Planned **21** ・ ⚪ Later **3**
+🟢 Available **197** ・ 🟡 Partial **5** ・ 🔵 Planned **20** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -263,7 +263,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Destructible trees | Destruction | 🟢 Available |
 | Glass fracture patterns | Destruction | 🟢 Available |
 | Explosive pressure waves | Destruction | 🟢 Available |
-| Fire spreading between materials | Destruction | 🔵 Planned |
+| Fire spreading between materials | Destruction | 🟢 Available |
 | Persistent destruction after saving | Destruction | 🔵 Planned |
 | World Editor | Dedicated editors | 🟢 Available |
 | Breakable props | World tools | 🟢 Available |

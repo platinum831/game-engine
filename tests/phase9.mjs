@@ -89,5 +89,11 @@ const n={p:near,v:origin.clone()},a={o:{role:'Building'},m:{position:near}}
 W.blast({m:{position:origin}},[a],[{nodes:[n]}],(_,p)=>a.power=p)
 assert.ok(a.power>15&&n.v.x>15)
 }
+{
+const set=['Kindling','Wood','Concrete','Tree'].map(kind=>({o:{kind},m:new T.Mesh()}))
+set[3].m.position.x=6
+for(let i=0;i<25;i++)W.fireTick(set,.2,()=>{},a=>a.broken=true)
+assert.ok(set[1].broken);assert.ok(!set[2].burning&&!set[3].burning)
+}
 // next
 console.log('World construction and destruction tests passed')

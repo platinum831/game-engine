@@ -1146,7 +1146,7 @@ if(a.o.kind==='Explosive'){
  if(car){body.velocity.x+=kick.x;body.velocity.y+=kick.y;body.velocity.z+=kick.z}
  else if(!rig)velocity+=kick.y
  worlds.blast(a,actors,fleet,(target,power)=>{
-  // ignite
+  if(power>2)worlds.ignite(target)
   strike9(target,power)
  })
 }
@@ -1168,6 +1168,7 @@ m.position.set(v('x'),v('y'),v('z'));m.rotation.set(v('rx')*rad,v('ry')*rad,v('r
 }
 function actorsTick(dt,box){
 worlds.falling(worldGroup,dt)
+worlds.fireTick(actors,dt,burst,destroy)
 worlds.streamSites(actors,player.position,g,boxes)
 stream()
 for(let f of fragments)if(!f.b){f.v.y-=9.81*dt;f.m.position.addScaledVector(f.v,dt);let h=Math.max(groundSample(f.m.position.x,f.m.position.z),0);if(f.m.position.y<h){f.m.position.y=h;f.v.multiplyScalar(.15)}}
