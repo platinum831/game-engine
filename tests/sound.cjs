@@ -15,7 +15,11 @@ const {chromium}=require('playwright')
   voice.move(pos)
   check(voice.pan.positionX.value===3,'source position')
   voice.pulse('test',180,.12,.1)
-  // checks
+  voice.tick(rig)
+const pitch=voice.loops.engine.hz
+rig.rpm*=2;voice.tick(rig);check(voice.loops.engine.hz===2*pitch,'engine pitch')
+rig.rpm/=2
+// checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)
   check(power(1)>power(0)&&power(1)>.001,'spatial stereo energy')

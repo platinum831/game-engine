@@ -23,8 +23,25 @@ class Voice{
   osc.start();osc.stop(t+seconds)
   osc.onended=()=>{osc.disconnect();env.disconnect()}
  }
+ tone(name,hz,level,type='sine'){
+  const c=this.c
+  let v=this.loops[name]
+  if(!v){
+   const osc=c.createOscillator(),gain=c.createGain()
+   gain.gain.value=0;osc.type=type
+   osc.frequency.value=hz
+   osc.connect(gain).connect(this.pan);osc.start()
+   v=this.loops[name]={osc,gain}
+  }
+  v.hz=hz;v.level=level
+  v.osc.frequency.setTargetAtTime(hz,c.currentTime,.025)
+  v.gain.gain.setTargetAtTime(level,c.currentTime,.035)
+ }
  tick(s){
   this.move(s.mesh.position)
+  const fundamental=firing(s),load=Math.abs(s.gas||0),running=s.lostMount||s.engineDamage>=1?0:1
+  this.tone('engine',fundamental,.12*running*(.5+load),'triangle')
+  this.tone('harmonic',fundamental*2,.028*running*(.4+load))
   // sources
  }
  stop(){
@@ -74,4 +91,8 @@ export function update(g,camera,fleet){
 export function settings(b,g,input){
  g.sound??='On';input(b,g,'sound','Vehicle sound',['On','Off'])
  // fields
+}
+
+export function firing(s){
+ return Math.max(22,Math.min(1250,(s.rpm||0)*(s.def.cylinders||4)/120))
 }
