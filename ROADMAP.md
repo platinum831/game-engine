@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
+Browse the 24 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **198** ・ 🟡 Partial **5** ・ 🔵 Planned **19** ・ ⚪ Later **3**
+🟢 Available **198** ・ 🟡 Partial **5** ・ 🔵 Planned **255** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -326,5 +326,337 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Multiplayer | Deferred | ⚪ Later |
 | iOS export | Deferred | ⚪ Later |
 | Android export | Deferred | ⚪ Later |
+
+</details>
+
+<details>
+<summary><strong>13 · Advanced vehicle physics</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Real-time chassis flex under load | Advanced vehicle physics | 🔵 Planned |
+| Structural metal buckling | Advanced vehicle physics | 🔵 Planned |
+| Material-specific deformation curves | Advanced vehicle physics | 🔵 Planned |
+| Sheet metal thickness simulation | Advanced vehicle physics | 🔵 Planned |
+| Structural stress propagation | Advanced vehicle physics | 🔵 Planned |
+| Dynamic center-of-gravity changes | Advanced vehicle physics | 🔵 Planned |
+| Vehicle body panel separation | Advanced vehicle physics | 🔵 Planned |
+| Functional crumple zones | Advanced vehicle physics | 🔵 Planned |
+| Engine and transmission displacement during crashes | Advanced vehicle physics | 🔵 Planned |
+| Suspension mounting point failure | Advanced vehicle physics | 🔵 Planned |
+| Wheel rim bending and cracking | Advanced vehicle physics | 🔵 Planned |
+| Wheel bearing failure | Advanced vehicle physics | 🔵 Planned |
+| Steering linkage deformation | Advanced vehicle physics | 🔵 Planned |
+| Brake fade and brake fluid boiling | Advanced vehicle physics | 🔵 Planned |
+| Brake line rupture | Advanced vehicle physics | 🔵 Planned |
+| Realistic vehicle aerodynamics | Advanced vehicle physics | 🔵 Planned |
+| Ground effect and downforce | Advanced vehicle physics | 🔵 Planned |
+| Vehicle drafting | Advanced vehicle physics | 🔵 Planned |
+| Active aerodynamic components | Advanced vehicle physics | 🔵 Planned |
+| Crash-test dummies with injury simulation | Advanced vehicle physics | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>14 · Advanced mechanical systems</strong> — 21 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Individual engine component simulation | Advanced mechanical systems | 🔵 Planned |
+| Connecting rod failure | Advanced mechanical systems | 🔵 Planned |
+| Piston damage | Advanced mechanical systems | 🔵 Planned |
+| Blown head gaskets | Advanced mechanical systems | 🔵 Planned |
+| Timing belt and chain failure | Advanced mechanical systems | 🔵 Planned |
+| Engine compression loss | Advanced mechanical systems | 🔵 Planned |
+| Radiator damage and coolant leaks | Advanced mechanical systems | 🔵 Planned |
+| Fuel tank deformation and leaks | Advanced mechanical systems | 🔵 Planned |
+| Functional fuel delivery systems | Advanced mechanical systems | 🔵 Planned |
+| Battery and alternator simulation | Advanced mechanical systems | 🔵 Planned |
+| Electrical wiring editor | Advanced mechanical systems | 🔵 Planned |
+| Functional fuse boxes | Advanced mechanical systems | 🔵 Planned |
+| Starter motor simulation | Advanced mechanical systems | 🔵 Planned |
+| ECU programming and tuning | Advanced mechanical systems | 🔵 Planned |
+| Automatic transmission internals | Advanced mechanical systems | 🔵 Planned |
+| Torque converters | Advanced mechanical systems | 🔵 Planned |
+| Transfer cases | Advanced mechanical systems | 🔵 Planned |
+| Portal axles | Advanced mechanical systems | 🔵 Planned |
+| Hybrid and electric powertrains | Advanced mechanical systems | 🔵 Planned |
+| Regenerative braking | Advanced mechanical systems | 🔵 Planned |
+| Mechanical maintenance and service intervals | Advanced mechanical systems | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>15 · Advanced vehicle construction</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| In-engine 3D modeling | Advanced vehicle construction | 🔵 Planned |
+| Sketch-based part creation | Advanced vehicle construction | 🔵 Planned |
+| Tube chassis designer | Advanced vehicle construction | 🔵 Planned |
+| Automatic tube bending | Advanced vehicle construction | 🔵 Planned |
+| Sheet metal fabrication | Advanced vehicle construction | 🔵 Planned |
+| Extrusion and bevel tools | Advanced vehicle construction | 🔵 Planned |
+| Boolean cutting and welding | Advanced vehicle construction | 🔵 Planned |
+| Parametric part dimensions | Advanced vehicle construction | 🔵 Planned |
+| Bolt pattern generator | Advanced vehicle construction | 🔵 Planned |
+| Custom wheel designer | Advanced vehicle construction | 🔵 Planned |
+| Custom suspension geometry designer | Advanced vehicle construction | 🔵 Planned |
+| Automatic node and beam generation from meshes | Advanced vehicle construction | 🔵 Planned |
+| Automatic collision mesh generation | Advanced vehicle construction | 🔵 Planned |
+| Vehicle blueprints and reference image overlays | Advanced vehicle construction | 🔵 Planned |
+| Exploded assembly views | Advanced vehicle construction | 🔵 Planned |
+| Part compatibility checking | Advanced vehicle construction | 🔵 Planned |
+| Real-time structural strength predictions | Advanced vehicle construction | 🔵 Planned |
+| Material and manufacturing cost calculator | Advanced vehicle construction | 🔵 Planned |
+| Custom part libraries | Advanced vehicle construction | 🔵 Planned |
+| STEP, OBJ, STL and FBX importing | Advanced vehicle construction | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>16 · Advanced world simulation</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Fully deformable mesh terrain | Advanced world simulation | 🔵 Planned |
+| Underground tunnels and caves | Advanced world simulation | 🔵 Planned |
+| Soil excavation with realistic volume conservation | Advanced world simulation | 🔵 Planned |
+| Dynamic sand dunes | Advanced world simulation | 🔵 Planned |
+| Dynamic snowbanks | Advanced world simulation | 🔵 Planned |
+| Frozen ground | Advanced world simulation | 🔵 Planned |
+| Temperature-dependent soil behavior | Advanced world simulation | 🔵 Planned |
+| Dynamic seasons | Advanced world simulation | 🔵 Planned |
+| Hurricanes and tornadoes | Advanced world simulation | 🔵 Planned |
+| Dynamic wind damage | Advanced world simulation | 🔵 Planned |
+| Wildfires | Advanced world simulation | 🔵 Planned |
+| Smoke propagation | Advanced world simulation | 🔵 Planned |
+| Fire extinguishing systems | Advanced world simulation | 🔵 Planned |
+| Water pressure simulation | Advanced world simulation | 🔵 Planned |
+| Destructible dams | Advanced world simulation | 🔵 Planned |
+| Dynamic river formation | Advanced world simulation | 🔵 Planned |
+| Ocean waves | Advanced world simulation | 🔵 Planned |
+| Underwater environments | Advanced world simulation | 🔵 Planned |
+| Floating debris | Advanced world simulation | 🔵 Planned |
+| Contaminated ground from spilled fluids | Advanced world simulation | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>17 · Structural engineering &amp; destruction</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Node-and-beam buildings | Structural engineering & destruction | 🔵 Planned |
+| Load-bearing walls | Structural engineering & destruction | 🔵 Planned |
+| Structural foundations | Structural engineering & destruction | 🔵 Planned |
+| Realistic building collapse | Structural engineering & destruction | 🔵 Planned |
+| Reinforced concrete and rebar | Structural engineering & destruction | 🔵 Planned |
+| Dynamic bridge deformation | Structural engineering & destruction | 🔵 Planned |
+| Suspension bridge cables | Structural engineering & destruction | 🔵 Planned |
+| Bridge load limits | Structural engineering & destruction | 🔵 Planned |
+| Metal structure bending | Structural engineering & destruction | 🔵 Planned |
+| Progressive structural failure | Structural engineering & destruction | 🔵 Planned |
+| Demolition tools | Structural engineering & destruction | 🔵 Planned |
+| Cutting torches | Structural engineering & destruction | 🔵 Planned |
+| Functional welding | Structural engineering & destruction | 🔵 Planned |
+| Material fracture editor | Structural engineering & destruction | 🔵 Planned |
+| Deformable collision meshes | Structural engineering & destruction | 🔵 Planned |
+| Debris accumulation | Structural engineering & destruction | 🔵 Planned |
+| Structural inspection tools | Structural engineering & destruction | 🔵 Planned |
+| Building stress visualization | Structural engineering & destruction | 🔵 Planned |
+| Earthquake simulation | Structural engineering & destruction | 🔵 Planned |
+| Structural repair systems | Structural engineering & destruction | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>18 · Advanced graphics</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Physically based global illumination | Advanced graphics | 🔵 Planned |
+| Screen-space reflections | Advanced graphics | 🔵 Planned |
+| Hardware-accelerated ray tracing where supported | Advanced graphics | 🔵 Planned |
+| Temporal anti-aliasing | Advanced graphics | 🔵 Planned |
+| Dynamic resolution scaling | Advanced graphics | 🔵 Planned |
+| GPU particle simulation | Advanced graphics | 🔵 Planned |
+| Virtualized geometry | Advanced graphics | 🔵 Planned |
+| Automatic level-of-detail generation | Advanced graphics | 🔵 Planned |
+| Parallax occlusion mapping | Advanced graphics | 🔵 Planned |
+| Tessellated terrain | Advanced graphics | 🔵 Planned |
+| Advanced automotive paint | Advanced graphics | 🔵 Planned |
+| Metallic flakes and clear coats | Advanced graphics | 🔵 Planned |
+| Realistic windshield refraction | Advanced graphics | 🔵 Planned |
+| Rain droplets on glass | Advanced graphics | 🔵 Planned |
+| Functional windshield wipers | Advanced graphics | 🔵 Planned |
+| Dynamic wet roads | Advanced graphics | 🔵 Planned |
+| Tire smoke simulation | Advanced graphics | 🔵 Planned |
+| Heat distortion | Advanced graphics | 🔵 Planned |
+| Cinematic camera editor | Advanced graphics | 🔵 Planned |
+| Photo mode and video recording | Advanced graphics | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>19 · Performance &amp; engine architecture</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Native C++ physics runtime | Performance & engine architecture | 🔵 Planned |
+| Multithreaded physics | Performance & engine architecture | 🔵 Planned |
+| GPU compute physics | Performance & engine architecture | 🔵 Planned |
+| Physics sleeping and wake-up | Performance & engine architecture | 🔵 Planned |
+| Spatial partitioning | Performance & engine architecture | 🔵 Planned |
+| Adaptive physics substeps | Performance & engine architecture | 🔵 Planned |
+| Independent rendering and physics rates | Performance & engine architecture | 🔵 Planned |
+| Background asset loading | Performance & engine architecture | 🔵 Planned |
+| Disk-based world streaming | Performance & engine architecture | 🔵 Planned |
+| Floating-origin large worlds | Performance & engine architecture | 🔵 Planned |
+| Occlusion culling | Performance & engine architecture | 🔵 Planned |
+| GPU instancing | Performance & engine architecture | 🔵 Planned |
+| Texture streaming | Performance & engine architecture | 🔵 Planned |
+| Automatic mesh batching | Performance & engine architecture | 🔵 Planned |
+| Memory profiler | Performance & engine architecture | 🔵 Planned |
+| Physics bottleneck analyzer | Performance & engine architecture | 🔵 Planned |
+| Crash dump analyzer | Performance & engine architecture | 🔵 Planned |
+| Automated benchmark scenes | Performance & engine architecture | 🔵 Planned |
+| Deterministic simulation testing | Performance & engine architecture | 🔵 Planned |
+| Performance regression testing | Performance & engine architecture | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>20 · Professional development tools</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Integrated code editor | Professional development tools | 🔵 Planned |
+| Full engine API documentation | Professional development tools | 🔵 Planned |
+| Plugin development SDK | Professional development tools | 🔵 Planned |
+| Custom editor windows | Professional development tools | 🔵 Planned |
+| Script hot reloading | Professional development tools | 🔵 Planned |
+| Visual shader graph | Professional development tools | 🔵 Planned |
+| Visual material graph | Professional development tools | 🔵 Planned |
+| Animation state machines | Professional development tools | 🔵 Planned |
+| Inverse kinematics | Professional development tools | 🔵 Planned |
+| Skeletal animation editor | Professional development tools | 🔵 Planned |
+| Motion capture importing | Professional development tools | 🔵 Planned |
+| Git integration | Professional development tools | 🔵 Planned |
+| Project version history | Professional development tools | 🔵 Planned |
+| Scene comparison tools | Professional development tools | 🔵 Planned |
+| Asset dependency viewer | Professional development tools | 🔵 Planned |
+| Missing asset detection | Professional development tools | 🔵 Planned |
+| Automatic project migration | Professional development tools | 🔵 Planned |
+| Build profiles | Professional development tools | 🔵 Planned |
+| Automated game testing | Professional development tools | 🔵 Planned |
+| Custom loading screen designer | Professional development tools | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>21 · Advanced AI &amp; living worlds</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| AI behavior trees | Advanced AI & living worlds | 🔵 Planned |
+| AI perception systems | Advanced AI & living worlds | 🔵 Planned |
+| Pedestrian simulation | Advanced AI & living worlds | 🔵 Planned |
+| Emergency vehicle behavior | Advanced AI & living worlds | 🔵 Planned |
+| Police pursuit systems | Advanced AI & living worlds | 🔵 Planned |
+| Dynamic traffic laws | Advanced AI & living worlds | 🔵 Planned |
+| AI parking | Advanced AI & living worlds | 🔵 Planned |
+| Vehicle path planning | Advanced AI & living worlds | 🔵 Planned |
+| Off-road navigation | Advanced AI & living worlds | 🔵 Planned |
+| AI equipment operators | Advanced AI & living worlds | 🔵 Planned |
+| AI construction workers | Advanced AI & living worlds | 🔵 Planned |
+| Dynamic wildlife | Advanced AI & living worlds | 🔵 Planned |
+| NPC daily schedules | Advanced AI & living worlds | 🔵 Planned |
+| Dynamic supply and demand | Advanced AI & living worlds | 🔵 Planned |
+| AI-generated driving routes | Advanced AI & living worlds | 🔵 Planned |
+| Accident response systems | Advanced AI & living worlds | 🔵 Planned |
+| AI damage awareness | Advanced AI & living worlds | 🔵 Planned |
+| Autonomous vehicle testing | Advanced AI & living worlds | 🔵 Planned |
+| AI difficulty customization | Advanced AI & living worlds | 🔵 Planned |
+| Scenario generation | Advanced AI & living worlds | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>22 · Additional vehicle types</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Tracked vehicles | Additional vehicle types | 🔵 Planned |
+| Individually simulated track links | Additional vehicle types | 🔵 Planned |
+| Bulldozers | Additional vehicle types | 🔵 Planned |
+| Skid steers | Additional vehicle types | 🔵 Planned |
+| Agricultural machinery | Additional vehicle types | 🔵 Planned |
+| Tractors and implements | Additional vehicle types | 🔵 Planned |
+| Motorcycles | Additional vehicle types | 🔵 Planned |
+| Bicycles | Additional vehicle types | 🔵 Planned |
+| ATVs and UTVs | Additional vehicle types | 🔵 Planned |
+| Go-karts | Additional vehicle types | 🔵 Planned |
+| Forklifts | Additional vehicle types | 🔵 Planned |
+| Articulated dump trucks | Additional vehicle types | 🔵 Planned |
+| Multi-trailer road trains | Additional vehicle types | 🔵 Planned |
+| Trains and railway systems | Additional vehicle types | 🔵 Planned |
+| Boats | Additional vehicle types | 🔵 Planned |
+| Aircraft | Additional vehicle types | 🔵 Planned |
+| Helicopters | Additional vehicle types | 🔵 Planned |
+| Drones | Additional vehicle types | 🔵 Planned |
+| Amphibious vehicles | Additional vehicle types | 🔵 Planned |
+| Custom vehicle type SDK | Additional vehicle types | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>23 · Simulation laboratories</strong> — 15 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Engine Failure Lab — mechanical component failures | Simulation laboratories | 🔵 Planned |
+| Brake Lab — stopping distance, heat and fade | Simulation laboratories | 🔵 Planned |
+| Electrical Lab — wiring, batteries and faults | Simulation laboratories | 🔵 Planned |
+| Material Testing Lab — tensile strength, compression and fracture | Simulation laboratories | 🔵 Planned |
+| Welding Lab — joint strength and failure | Simulation laboratories | 🔵 Planned |
+| Structural Lab — buildings, frames and bridges | Simulation laboratories | 🔵 Planned |
+| Aerodynamics Lab — airflow and pressure | Simulation laboratories | 🔵 Planned |
+| Fluid Dynamics Lab — liquid movement and pressure | Simulation laboratories | 🔵 Planned |
+| Soil Mechanics Lab — excavation and ground interaction | Simulation laboratories | 🔵 Planned |
+| Weather Lab — environmental effects | Simulation laboratories | 🔵 Planned |
+| Durability Lab — extended vehicle usage | Simulation laboratories | 🔵 Planned |
+| Fuel Economy Lab — consumption under different loads | Simulation laboratories | 🔵 Planned |
+| Crash Dummy Lab — occupant movement and impacts | Simulation laboratories | 🔵 Planned |
+| Noise and Vibration Lab — mechanical vibrations | Simulation laboratories | 🔵 Planned |
+| Performance Lab — engine stress tests | Simulation laboratories | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>24 · Professional publishing</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Native Windows runtime | Professional publishing | 🔵 Planned |
+| Linux export | Professional publishing | 🔵 Planned |
+| macOS export | Professional publishing | 🔵 Planned |
+| Steam integration | Professional publishing | 🔵 Planned |
+| Steam Workshop support | Professional publishing | 🔵 Planned |
+| Steam Deck support | Professional publishing | 🔵 Planned |
+| Dedicated launcher creator | Professional publishing | 🔵 Planned |
+| Automatic game updater | Professional publishing | 🔵 Planned |
+| Incremental game patches | Professional publishing | 🔵 Planned |
+| DLC management | Professional publishing | 🔵 Planned |
+| Asset bundle packaging | Professional publishing | 🔵 Planned |
+| Localization editor | Professional publishing | 🔵 Planned |
+| Accessibility settings | Professional publishing | 🔵 Planned |
+| Controller remapping | Professional publishing | 🔵 Planned |
+| Steering wheel support | Professional publishing | 🔵 Planned |
+| Force feedback | Professional publishing | 🔵 Planned |
+| H-pattern shifter support | Professional publishing | 🔵 Planned |
+| Handbrake peripherals | Professional publishing | 🔵 Planned |
+| VR support | Professional publishing | 🔵 Planned |
+| Multi-monitor rendering | Professional publishing | 🔵 Planned |
 
 </details>
