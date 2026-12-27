@@ -1,3 +1,4 @@
+import * as earth from './terrain.mjs'
 import * as sound7 from './vehicleSound.mjs'
 import * as stage7 from './stage7.mjs'
 import * as graphics from './graphics.mjs'
@@ -311,6 +312,11 @@ if(!terrainMesh)return baseHeight(x,z)
 let u=(x+32)*4,v=(z+32)*4,i=Math.min(N-2,Math.floor(u)),j=Math.min(N-2,Math.floor(v)),k=i+N*j;u-=i;v-=j
 return surface[k]*(1-Math.max(u,v))+surface[k+N+1]*Math.min(u,v)+(u>=v?surface[k+1]*(u-v):surface[k+N]*(v-u))
 }
+function groundInfo(x,z){
+ const k=earth.index(x,z,scaleLand),cut=-(diffs[k]||0)
+ const mud=earth.mudDepth(g,k,cut,lastClimate)
+ return {k,mud,material:g.soil,grip:earth.mudGrip(mud)}
+}
 function canDig(){return !!g.land&&g.soil!=='Rigid'}
 function stamp(x,z,r,amount,rut=false){
 if(!canDig()||![x,z,r,amount].every(Number.isFinite)||!amount)return
@@ -336,6 +342,8 @@ let {x,z}=hit.hitPointWorld,prev=lastWheel[i],travel=prev?Math.hypot(x-prev.x,z-
 if(!prev&&drop>3.8)stamp(x,z,.85,-Math.min(.38,(drop-3.8)*.05)*g.impact*softness(),true)
 if(travel>.0006){
 let load=T.MathUtils.clamp(w.suspensionForce/(950*9.81/4),.15,2.5)
+const local=groundInfo(x,z)
+if(local.mud)body.velocity.scale(Math.exp(-local.mud*dt*.38),body.velocity)
 let amount=-.095*softness()*load*(keys.Space||w.sliding?1.55:1)*Math.min(.5,travel)
 stamp(x,z,.38,amount,true)
 }
@@ -355,7 +363,7 @@ let show=running&&canDig()
 $('groundHUD').hidden=!show
 $('keep').hidden=!show||!!standalone
 $('keep').disabled=!changed
-if(show)$('groundStats').textContent=g.soil+'  ·  '+Math.round(peak*100)+' cm max change'+(g.dig==='Enabled'?'  ·  J dig  /  K raise':'')
+if(show)$('groundStats').textContent=g.soil+' · '+Math.round(groundInfo(player.position.x,player.position.z).mud*100)+' cm mud · '+Math.round(peak*100)+' cm max change'+(g.dig==='Enabled'?'  ·  J dig  /  K raise':'')
 }
 click('keep',()=>{if(running&&changed){checkpoint();g.edits={...diffs};if(initialGame){let levels=scenes(initialGame);levels[stage].edits=g.edits;initialGame=unpack(levels,stage)}stop();$('status').textContent='Ground kept · Save project to write to disk'}})
 function bindGround(vm){
@@ -787,7 +795,7 @@ elem('p',b,'Choose a Relay project above to append its active scene.')
 }else if(tab==='World'){
 let b=block('Atmosphere')
 fields(b,draft,[['weather','Weather',['Clear','Fog','Rain','Snow','Changing']],['hour','Start hour','number',0,24],['day','Seconds per day • 0 freezes time','number',0,3600],['water','Water',['Off','Lake']],['sea','Water level'],['waves','Wave height','number',0,3]])
-b=block('Landscape');fields(b,draft,[['extent','Terrain',['Local','Endless']],['width','Editable width (m)',['64','128','256','512']],['hills','Outer hill amplitude','number',0,25]])
+b=block('Landscape');earth.controls(b,draft,input);fields(b,draft,[['extent','Terrain',['Local','Endless']],['width','Editable width (m)',['64','128','256','512']],['hills','Outer hill amplitude','number',0,25]])
 button(b,'Create flat editable terrain',()=>{draft.land=Array(4225).fill(0);delete draft.edits;drawStudio()})
 elem('p',b,'Endless streams seeded hills around the player. Width stretches the editable height grid, including saved tracks. Larger areas have coarser ground samples. Delete solid floors that cover it.')
 }else if(tab==='Input'){
@@ -2632,7 +2640,8 @@ u.slip=clamp(long/reference,-3,3);u.alpha=Math.atan2(vy,Math.max(.9,Math.abs(vx)
 let relax=clamp((reference+2)*h/(.23*width),.016,.85)
 u.sx+=(u.slip-u.sx)*relax;u.sy+=(u.alpha-u.sy)*Math.min(.85,relax*Math.sqrt((n.sidewall??54250)/54250))
 let rain=lastClimate==='Rain',snow=lastClimate==='Snow',sport=d.compound==='Sport',dirt=d.compound==='All terrain',cargo=d.compound==='Commercial'
-let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[g.soil]||.94):1
+const local=groundInfo(u.p.x,u.p.z)
+let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[local.material]||.94)*local.grip:1
 u.lift=P4.waterLift(u,vx,rain?(n.film??4):0)
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)
