@@ -2547,7 +2547,8 @@ let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[g.soi
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)
 let loadFactor=clamp((3300*width/Math.max(700,load))**.105,.68,1.15)
-let grip=d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
+const footprint=(P4.coverage(n,(P4.sector(u.angle)+47)%48)+2*P4.coverage(n,(P4.sector(u.angle)+0)%48)+P4.coverage(n,(P4.sector(u.angle)+1)%48))/4
+let grip=(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
 let peakX=dirt?.17:.118,peakY=(sport?.104:.135)/Math.sqrt(width)
 let sx=u.sx/peakX,sy=-u.sy/peakY,combined=Math.hypot(sx,sy)
 let force=load*grip*h*Math.sin(1.48*Math.atan(1.83*combined))
@@ -2600,7 +2601,10 @@ if(j){let k=i*count+j,l=(i+1)%segments*count+j;indices.push(k-1,l-1,k,k,l-1,l)}
 g.setIndex(indices);g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
 let rubber=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide}))
 w.add(rubber)
+const blocks=P4.blockMesh(T,w,n)
+blocks({})
 w.userData.flex=(u)=>{
+blocks(u)
 let pos=g.attributes.position,cs=Math.cos(u.angle),sn=Math.sin(u.angle),t=u.flat?.61:1
 let floor=-n.r*t+(u.squash||0)
 for(let i=0;i<pos.count;i++){

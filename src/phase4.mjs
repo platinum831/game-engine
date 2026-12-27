@@ -64,3 +64,30 @@ export function ringStep(u,h){
  for(let j=0;j<48;j++)ring[j]=Math.min(.32*r,Math.max(-r*.03,ring[j]+v[j]*h))
  return ring[i]
 }
+
+export function tread(n,i){
+ const pattern=n.pattern||'7575'
+ return Number(pattern[i%pattern.length])&7
+}
+export function coverage(n,i){
+ const bits=tread(n,i)
+ return ((bits&1)+((bits>>1)&1)+((bits>>2)&1))/3
+}
+export function blockMesh(T,w,n){
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(n.width*.235,n.r*.038,n.r*.105),new T.MeshStandardMaterial({color:0x282b30,roughness:1}),144)
+ const pose=new T.Object3D()
+ mesh.frustumCulled=false;w.add(mesh)
+ return function update(u){
+  let count=0
+  for(let i=0;i<48;i++){
+   const a=i*Math.PI/24,mask=tread(n,i)
+   const radius=n.r*.988-(u.ring?.[i]||0)
+   for(let lane=0;lane<3;lane++)if(mask&(1<<lane)){
+    pose.position.set((lane-1)*n.width*.27,radius*Math.cos(a),radius*Math.sin(a))
+    pose.rotation.x=a;pose.updateMatrix()
+    mesh.setMatrixAt(count++,pose.matrix)
+   }
+  }
+  mesh.count=count;mesh.instanceMatrix.needsUpdate=true
+ }
+}

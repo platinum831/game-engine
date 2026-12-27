@@ -48,3 +48,11 @@ u.squash=0
 for(let i=0;i<150;i++)F.ringStep(u,1/720)
 assert.ok(Math.abs(u.ring[24])<.0001)
 }
+
+{
+const T=await import('../src/package/build/three.module.js')
+const w=new T.Group(),update=F.blockMesh(T,w,{r:.3,width:.2})
+update({});assert.equal(w.children[0].count,120)
+assert.equal(F.coverage({pattern:'1'},0),1/3)
+assert.equal(F.coverage({},0),1)
+}

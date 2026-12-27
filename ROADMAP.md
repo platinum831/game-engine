@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **106** ・ 🟡 Partial **13** ・ 🔵 Planned **103** ・ ⚪ Later **3**
+🟢 Available **107** ・ 🟡 Partial **13** ・ 🔵 Planned **102** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -115,7 +115,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Caster, kingpin inclination and scrub radius | Suspension & steering | 🟢 Available |
 | Articulation and alignment tests | Suspension & steering | 🟢 Available |
 | Deformable tire carcasses | Tires | 🟢 Available |
-| Individual tread blocks | Tires | 🔵 Planned |
+| Individual tread blocks | Tires | 🟢 Available |
 | Sidewall stiffness | Tires | 🟢 Available |
 | Tire debeading | Tires | 🔵 Planned |
 | Progressive air leaks | Tires | 🟢 Available |
