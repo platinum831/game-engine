@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **190** ・ 🟡 Partial **5** ・ 🔵 Planned **27** ・ ⚪ Later **3**
+🟢 Available **191** ・ 🟡 Partial **5** ・ 🔵 Planned **26** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -257,7 +257,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | World streaming and editable sectors | World building | 🟢 Available |
 | Brick-by-brick destruction | Destruction | 🟢 Available |
 | Concrete cracking | Destruction | 🟢 Available |
-| Wood splintering | Destruction | 🔵 Planned |
+| Wood splintering | Destruction | 🟢 Available |
 | Bendable guardrails | Destruction | 🔵 Planned |
 | Breakable fences | Destruction | 🔵 Planned |
 | Destructible trees | Destruction | 🔵 Planned |

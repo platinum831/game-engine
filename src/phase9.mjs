@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -34,6 +34,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Tunnel')return crossingKit(g,points,w,true)
  if(tool==='Brick wall')return bricks(x,y,z,w)
  if(tool==='Concrete')return [part('Concrete',[x,y+1,z],[w,2,.42],'#a9a69f',24)]
+ if(tool==='Timber')return [part('Wood',[x,y+.5,z],[w,1,.4],'#b27845',12)]
  // generate
  return []
 }
@@ -245,6 +246,14 @@ export function bricks(x,y,z,w){
 export function fracture(a,chunk,world){
  const {o,m}=a,p=m.position.clone(),s=new T.Vector3(...o.s)
  if(o.kind==='Brick'){chunk(p,s,o.color);return true}
+ if(o.kind==='Wood'){
+  for(let i=0;i<14;i++){
+   const len=s.x*(.12+.35*Math.random())
+   const offset=new T.Vector3((Math.random()-.5)*(s.x-len),s.y*(i/14-.46),s.z*(i%2-.5)*.5)
+   chunk(offset.applyQuaternion(m.quaternion).add(p),new T.Vector3(len,s.y/16,s.z*.33),o.color,6)
+  }
+  return true
+ }
  // materials
  return false
 }
@@ -265,3 +274,5 @@ export function crack(a){
  a.cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x292c30}))
  a.m.add(a.cracks)
 }
+
+
