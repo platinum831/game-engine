@@ -17,7 +17,15 @@ class Voice{
  move(p){position(this.pan,p)}
  pulse(name,hz,level,seconds){
   const c=this.c,t=c.currentTime,osc=c.createOscillator(),env=c.createGain()
-  osc.type='triangle';osc.frequency.setValueAtTime(hz,t)
+  const g=this.mix.g
+  level*=gainFor(g,name)
+  if(name==='impact'){
+   hz*=g.hitPitch??1
+   seconds*=g.hitTail??1
+  }
+  this.lastPulse={name,hz,seconds,level}
+  if(!level)return
+  osc.type=name==='impact'?(g.hitWave||'triangle'):'triangle';osc.frequency.setValueAtTime(hz,t)
   osc.frequency.exponentialRampToValueAtTime(hz*.38,t+seconds)
   env.gain.setValueAtTime(.00001,t)
   env.gain.linearRampToValueAtTime(level,t+.004)
@@ -36,6 +44,7 @@ class Voice{
    osc.connect(gain).connect(this.pan);osc.start()
    v=this.loops[name]={osc,gain}
   }
+  level*=gainFor(this.mix.g,name)
   v.hz=hz;v.level=level
   v.osc.frequency.setTargetAtTime(hz,c.currentTime,.025)
   v.gain.gain.setTargetAtTime(level,c.currentTime,.035)
@@ -81,7 +90,7 @@ class Voice{
 export class Mix{
  constructor(c,g){
   this.c=c;this.g=g;this.voices=new Map()
-  this.master=c.createGain();this.master.gain.value=.45
+  this.master=c.createGain();this.master.gain.value=g.levelsAudio?.master??.45
   this.limit=c.createDynamicsCompressor()
   this.master.connect(this.limit).connect(c.destination)
   this.send=c.createGain();this.send.gain.value=0
@@ -131,6 +140,7 @@ export function settings(b,g,input){
  g.listening??='Camera';g.cabinHz??=1400
  input(b,g,'listening','Listening position',['Camera','Interior','Exterior'])
  input(b,g,'cabinHz','Cabin cutoff · Hz','number',350,12000)
+ mixer(b,g,input)
  // fields
 }
 
@@ -200,4 +210,23 @@ function zones(b,g,input){
 
 export function cabin(g){
  return g.listening==='Interior'||(g.listening!=='Exterior'&&g.cam==='First person')
+}
+
+const channels=['engine','exhaust','transmission','tires','suspension','impact']
+export function gainFor(g,name){
+ const key=({harmonic:'engine',starter:'engine',rubber:'tires',spring:'suspension',chassis:'suspension'})[name]||name
+ return g.levelsAudio?.[key]??1
+}
+function mixer(b,g,input){
+ const levels=g.levelsAudio??={}
+ levels.master??=.45
+ input(b,levels,'master','Master gain','number',0,1)
+ for(const key of channels){
+  levels[key]??=1
+  input(b,levels,key,key.charAt(0).toUpperCase()+key.slice(1)+' gain','number',0,2)
+ }
+ g.hitPitch??=1;g.hitTail??=1;g.hitWave??='triangle'
+ input(b,g,'hitWave','Impact waveform',['triangle','sine','sawtooth','square'])
+ input(b,g,'hitPitch','Impact pitch','number',.25,3)
+ input(b,g,'hitTail','Impact decay','number',.25,4)
 }
