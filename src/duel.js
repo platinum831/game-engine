@@ -947,7 +947,7 @@ for(let [id,t] of tiles)if(!want.has(id)){if(t.rb)sim.removeBody(t.rb);release(t
 }
 function release(m){m.removeFromParent();if(!Object.values(geo).includes(m.geometry))m.geometry?.dispose();m.material?.dispose()}
 function clearRuntime(){
-for(let m of [...worldGroup.children])release(m)
+for(let m of [...worldGroup.children]){if(m.userData.attachment)m.traverse(n=>{n.geometry?.dispose();n.material?.dispose()});release(m)}
 for(let m of objectsWorld){m.visible=true}
 objectsWorld=[];effects=[];fragments=[];tiles.clear();actors=[];lastTile=lastClimate='';liquid=cloud=null;going=false
 scene.fog=null;sun.intensity=2.3;sun.position.set(9,16,7);ambient.intensity=1.7
@@ -1098,6 +1098,7 @@ else if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune
 if((rig||car)&&driver.pump&&driver.pump!=='Off')text.push(driver.pump+' · Tank '+Math.round((rig||tune).tank||0)+' L')
 if((rig||tune)?.bilge>0)text.push('Bilge '+Math.round((rig||tune).bilge)+' L')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
+if(rig?.machine?.label)text.push(rig.machine.label)
 if(rig?.cylinders?.length)text.push(Math.round(rig.bar)+' bar · '+Math.round(rig.flow)+' L/min')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
@@ -2841,7 +2842,7 @@ if(s.fresh)components(s)
 rigBasis(s);s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
 if(!Number.isFinite(s.mesh.position.x)){reset();fault='Unstable frame. Check the beam settings.';return}
 }
-for(const car of fleet)traceLoad(car)
+for(const car of fleet){equipment.operate(car,car===rig?keys:{},dt,worldGroup);traceLoad(car)}
 recordTape();heading=own.yaw
 if(freezeAt&&elapsed>=freezeAt){freezeAt=0;pausedRig=true}
 }

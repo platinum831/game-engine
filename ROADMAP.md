@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **170** ・ 🟡 Partial **6** ・ 🔵 Planned **46** ・ ⚪ Later **3**
+🟢 Available **171** ・ 🟡 Partial **6** ・ 🔵 Planned **45** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -227,7 +227,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | --- | --- | --- |
 | Hydraulic cylinders | Heavy equipment | 🟢 Available |
 | Hydraulic pressure simulation | Heavy equipment | 🟢 Available |
-| Excavator and loader controls | Heavy equipment | 🔵 Planned |
+| Excavator and loader controls | Heavy equipment | 🟢 Available |
 | Buckets that move soil | Heavy equipment | 🔵 Planned |
 | Winches and cables | Heavy equipment | 🔵 Planned |
 | Chains and ropes | Heavy equipment | 🔵 Planned |

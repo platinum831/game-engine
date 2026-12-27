@@ -28,5 +28,15 @@ const a=E.station({flow:45,relief:180},{},24,false)
 assert.ok(a.kw>0&&a.flow>0)
 assert.ok(E.station({relief:80},{},60,true).stalled)
 }
+{
+for(const machine of ['Loader','Excavator']){
+ const s={def:{machine},mesh:new T.Group(),rotation:new T.Quaternion()}
+ E.operate(s,{},.1,new T.Group())
+ const p=s.machine.tip.getWorldPosition(new T.Vector3())
+ E.operate(s,{KeyI:true,KeyL:true,BracketRight:true,Slash:true},.25)
+ assert.ok(s.machine.tip.getWorldPosition(new T.Vector3()).distanceTo(p)>.1)
+ assert.ok(s.machine.curl>0)
+}
+}
 // next
 console.log('Equipment solver checks passed')

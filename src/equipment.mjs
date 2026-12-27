@@ -69,7 +69,7 @@ export function pump(s,keys,h){
  }
 }
 
-export const tools=['None']
+export const tools=['None','Excavator','Loader']
 export function lab(plan,apply){
  const draft=structuredClone(plan)
  const d=document.createElement('dialog')
@@ -164,4 +164,70 @@ export function station(cfg,e,load,reverse){
  const sample=circuit(cfg,e,reverse?-1:1,load*1000)
  const speed=Math.abs(sample.speed)
  return {bar:sample.pressure,flow:sample.litres,speed,kw:load*speed,stalled:speed===0}
+}
+
+function part(parent,size,color,x=0,y=0,z=0){
+ const m=new T.Mesh(new T.BoxGeometry(...size),new T.MeshStandardMaterial({color,roughness:.62}))
+ m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m
+}
+function pivot(parent,x,y,z){
+ const p=new T.Group();parent.add(p);p.position.set(x,y,z);return p
+}
+const yellow=0xeaa637,dark=0x34414a
+function loader(m){
+ const excavator=m.tool==='Excavator'
+ m.base=pivot(m.root,0,.42,-.88)
+ m.arm=pivot(m.base,0,0,0)
+ const reach=excavator?3:2.7
+ for(const x of excavator?[0]:[-.84,.84]){
+  part(m.arm,[.24,.27,reach],yellow,x,0,-reach/2)
+  const shell=rod(m.root,.09,yellow),ram=rod(m.root,.056,0xc6d2db)
+  m.rams.push({shell,ram,x})
+ }
+ m.stick=pivot(m.arm,0,0,-reach)
+ if(excavator)part(m.stick,[.21,.24,2.15],yellow,0,0,-1.075)
+ m.bucket=pivot(m.stick,0,0,excavator?-2.15:0)
+ m.width=excavator?1.05:2.2
+ part(m.bucket,[m.width,.65,.1],dark)
+ part(m.bucket,[m.width,.1,.94],dark,0,-.3,-.46)
+ for(const sign of [-1,1])part(m.bucket,[.09,.56,.84],yellow,sign*m.width*.48,-.04,-.42)
+ for(let i=-2;i<=2;i++)part(m.bucket,[.12,.12,.32],yellow,i*m.width*.19,-.3,-.99)
+ m.tip=pivot(m.bucket,0,-.31,-1.08)
+ m.lift=excavator?.62:.12;m.reach=-1.27;m.curl=0;m.slew=0
+}
+export function makeMachine(tool,parent){
+ const m={tool,root:pivot(parent,0,0,0),rams:[]}
+ m.root.userData.attachment=true
+ if(['Loader','Excavator'].includes(tool))loader(m)
+ // make
+ return m
+}
+export function operate(s,keys,dt,parent,ground){
+ const tool=s.def.machine
+ if(!tool||tool==='None')return
+ const m=s.machine??=makeMachine(tool,parent)
+ m.root.position.copy(s.mesh.position);m.root.quaternion.copy(s.rotation)
+ const dx=i=>axis(keys,i)
+ const speed=dt*clamp((s.def.flow??75)/75,0,2)
+ if(m.bucket){
+  const excavator=tool==='Excavator'
+  m.lift=clamp(m.lift+dx(0)*speed,-.65,1.32)
+  m.curl=clamp(m.curl+dx(1)*speed*1.45,-1.55,1.35)
+  if(excavator){
+   m.reach=clamp(m.reach+dx(2)*speed,-2.15,.1)
+   m.slew+=dx(3)*speed
+  }
+  m.base.rotation.y=m.slew;m.arm.rotation.x=m.lift
+  m.stick.rotation.x=excavator?m.reach:0
+  m.bucket.rotation.x=m.curl-m.lift-m.stick.rotation.x
+  for(const {shell,ram,x} of m.rams){
+   const a=new T.Vector3(x,-.4,-.72)
+   const v=new T.Vector3(x,0,-1.55).applyQuaternion(m.arm.quaternion).applyQuaternion(m.base.quaternion).add(m.base.position)
+   const mid=a.clone().lerp(v,.55)
+   span(shell,a,mid);span(ram,mid,v)
+  }
+  m.label=tool+' · U/I lift · O/L curl'+(excavator?' · [ ] stick · , / slew':'')
+  // scoop
+ }
+ // operate
 }
