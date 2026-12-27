@@ -27,5 +27,10 @@ assert.ok(W.compact(a,1,8000,.5)<a[1]/2)
 assert.equal(W.layer({soil:'Mud',subsoil:'Sand'},.25),'Sand')
 assert.equal(W.layer({soil:'Mud',subsoil:'Rigid'},.1),'Mud')
 }
+{
+assert.equal(W.snowStep(0,'Snow',.01,5),.05)
+assert.ok(W.snowStep(.1,'Rain',.01,1)<.1)
+assert.equal(W.snowStep(0,'Clear',0,1),0)
+}
 // next
 console.log('Phase 6 simulation tests passed')

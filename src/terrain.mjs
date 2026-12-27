@@ -14,6 +14,8 @@ export function controls(parent,g,input){
  g.subsoil??='Same';g.layerDepth??=.18
  input(parent,g,'subsoil','Underlying material',['Same','Packed dirt','Loam','Mud','Sand','Rigid'])
  input(parent,g,'layerDepth','Top layer thickness · m','number',.01,5)
+ g.snowRate??=.008
+ input(parent,g,'snowRate','Snowfall · m/s','number',0,.1)
  // terrain fields
 }
 
@@ -42,4 +44,8 @@ export function compact(map,k,load,h){
 export function layer(g,cut){
  if(!g.subsoil||g.subsoil==='Same'||cut<(g.layerDepth??.18))return g.soil
  return g.subsoil
+}
+
+export function snowStep(depth,weather,rate,dt){
+ return clamp(depth+dt*(weather==='Snow'?rate:weather==='Rain'?-.012:-.002),0,.65)
 }

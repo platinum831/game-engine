@@ -257,6 +257,7 @@ import * as C from './cannon/package/dist/cannon-es.js'
 let brush=false,painting=false,terrainMesh,marker=new T.Mesh(new T.RingGeometry(.96,1,64),new T.MeshBasicMaterial({color:0xffdf6a,side:T.DoubleSide,depthTest:false,transparent:true}))
 marker.rotation.x=-Math.PI/2;marker.visible=false;marker.renderOrder=10;scene.add(marker)
 let sizeFactor=1,scaleLand=4;const N=257,baseSurface=new Float32Array(N*N),surface=new Float32Array(N*N)
+let snowCover=new Float32Array(257*257),snowTimer=0,hasSnow=false
 let packing={}
 let collider=null,groundBody=null,diffs={},lastWheel=[],changed=false,peak=0,extraCalls=0
 const meadow=new T.Color('#639775'),sand=new T.Color('#ae935b'),stone=new T.Color('#456877'),clay=new T.Color('#704128'),deep=new T.Color('#402d27'),paint=new T.Color()
@@ -274,7 +275,7 @@ let tip=document.createElement('small');tip.textContent='Works on terrain. J dig
 button(w,'Clear saved deformation',()=>{if(g.edits){checkpoint();delete g.edits;delete g.packing;build()}})
 }
 function writeVertex(k,d){
-let h=baseSurface[k]+d;surface[k]=h
+let h=baseSurface[k]+d+snowCover[k];surface[k]=h
 let a=terrainMesh.geometry.attributes
 a.position.setY(k,h)
 paint.copy(meadow).lerp(sand,T.MathUtils.clamp(h/4,0,1)).lerp(stone,T.MathUtils.clamp(-h/3,0,1))
@@ -282,6 +283,7 @@ const soil=earth.layer(g,-d)
 if(soil==='Sand')paint.set('#d6b678')
 paint.lerp(d<-.11?deep:clay,Math.min(.96,Math.abs(d)*13))
 if(soil!==g.soil)paint.set(({Mud:'#523323',Sand:'#c89951',Loam:'#67442a','Packed dirt':'#9a7948',Rigid:'#666877'})[soil]||'#986847')
+if(snowCover[k])paint.lerp(new T.Color(0xeff8ff),Math.min(1,snowCover[k]*45))
 a.color.setXYZ(k,paint.r,paint.g,paint.b)
 if(collider)collider.setHeightValueAtIndex(k%N,N-1-Math.floor(k/N),h)
 }
@@ -291,7 +293,7 @@ a.position.needsUpdate=a.color.needsUpdate=true
 }
 function refreshLand(){
 if(!g.land)return
-collider=groundBody=null;packing={...g.packing};diffs={...g.edits};changed=false;peak=0;lastWheel=[]
+collider=groundBody=null;snowCover.fill(0);snowTimer=0;hasSnow=false;packing={...g.packing};diffs={...g.edits};changed=false;peak=0;lastWheel=[]
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){
 let k=i+j*N;baseSurface[k]=baseHeight(i/4-32,j/4-32);writeVertex(k,diffs[k]||0)}
 upload()
@@ -319,7 +321,7 @@ return surface[k]*(1-Math.max(u,v))+surface[k+N+1]*Math.min(u,v)+(u>=v?surface[k
 function groundInfo(x,z){
  const k=earth.index(x,z,scaleLand),cut=-(diffs[k]||0)
  const mud=earth.mudDepth(g,k,cut,lastClimate)
- return {k,mud,material:earth.layer(g,cut),grip:earth.mudGrip(mud)}
+ return {k,mud,material:earth.layer(g,cut),grip:earth.mudGrip(mud)*(snowCover[k]>.01?.65:1)}
 }
 function canDig(){return !!g.land&&g.soil!=='Rigid'}
 function stamp(x,z,r,amount,rut=false){
@@ -349,6 +351,7 @@ function compactAt(x,z,load,h){
  if(groundInfo(x,z).material==='Rigid')return
  const k=earth.index(x,z,scaleLand),amount=earth.compact(packing,k,load,h)
  if(amount>0){
+  snowCover[k]*=1-Math.min(1,amount*8)
   const d=diffs[k]=Math.max(-6,(diffs[k]||0)-amount*.045)
   writeVertex(k,d);changed=true;upload()
  }
@@ -971,6 +974,15 @@ if(car)initMotor()
 }
 function updateVisuals(dt){
 let hour=weather(),p=player.position
+if(g.land&&(lastClimate==='Snow'||hasSnow)&&(snowTimer+=dt)>=.5){
+ hasSnow=false
+ for(let k=0;k<surface.length;k++){
+  const depth=earth.snowStep(snowCover[k],lastClimate,g.snowRate??.008,snowTimer)
+  if(depth>0)hasSnow=true
+  if(depth!==snowCover[k]){snowCover[k]=depth;writeVertex(k,diffs[k]||0)}
+ }
+ upload();snowTimer=0
+}
 if(cloud){cloud.position.copy(p);let a=cloud.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(lastClimate==='Snow'?2:19);a.setY(i,y< -12?17:y)}a.needsUpdate=true}
 if(liquid){liquid.position.set(Math.round(p.x),0,Math.round(p.z));let a=liquid.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,wave(a.getX(i)+liquid.position.x,a.getZ(i)+liquid.position.z));a.needsUpdate=true;liquid.geometry.computeVertexNormals()}
 for(let f of [...effects]){f.life-=dt;if(f.life<=0){release(f.m);effects.splice(effects.indexOf(f),1);continue}f.m.position.addScaledVector(f.v,dt);f.v.y-=f.gravity*dt;f.m.material.opacity=f.life/f.max;f.m.rotation.z+=dt*3}
