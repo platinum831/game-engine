@@ -70,5 +70,8 @@ W.fracture({o,m:new T.Group()},(p,s)=>bits.push(s));assert.equal(bits.length,14)
 const o=W.generate({},'Guardrail',[[0,0]],5)[0],a={o,m:new T.Mesh(),i:0}
 assert.ok(W.bend(a,{z:1},[new T.Box3()]));assert.equal(a.bent,-1);assert.ok(a.m.geometry.boundingBox.min.z<-2)
 }
+{
+const f=W.fence(0,0,0,3);assert.equal(f.length,10);assert.equal(f.filter(q=>q.hp===6).length,6)
+}
 // next
 console.log('World construction and destruction tests passed')

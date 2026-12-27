@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **192** ・ 🟡 Partial **5** ・ 🔵 Planned **25** ・ ⚪ Later **3**
+🟢 Available **193** ・ 🟡 Partial **5** ・ 🔵 Planned **24** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -259,7 +259,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Concrete cracking | Destruction | 🟢 Available |
 | Wood splintering | Destruction | 🟢 Available |
 | Bendable guardrails | Destruction | 🟢 Available |
-| Breakable fences | Destruction | 🔵 Planned |
+| Breakable fences | Destruction | 🟢 Available |
 | Destructible trees | Destruction | 🔵 Planned |
 | Glass fracture patterns | Destruction | 🔵 Planned |
 | Explosive pressure waves | Destruction | 🔵 Planned |

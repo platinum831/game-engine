@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Fence','Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -36,6 +36,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Concrete')return [part('Concrete',[x,y+1,z],[w,2,.42],'#a9a69f',24)]
  if(tool==='Timber')return [part('Wood',[x,y+.5,z],[w,1,.4],'#b27845',12)]
  if(tool==='Guardrail')return [part('Guardrail',[x,y+.8,z],[w,.52,.19],'#acb6be',40),...[-1,1].map(sign=>part('Post',[x+sign*w*.44,y+.43,z],[.13,.86,.14],'#7b8893',16))]
+ if(tool==='Fence')return fence(x,y,z,Math.round(w))
  // generate
  return []
 }
@@ -287,4 +288,14 @@ export function bend(a,from,boxes){
  a.m.geometry=geo;a.bent=side
  boxes[a.i].setFromObject(a.m)
  return true
+}
+
+export function fence(x,y,z,w){
+ const out=[]
+ for(let i=0;i<=w;i++){
+  const u=x+i-w/2
+  out.push(part('Fence post',[u,y+.75,z],[.15,1.5,.15],'#755133',12))
+  if(i+1<=w)for(const h of [.55,1.2])out.push(part('Wood',[u+.5,y+h,z],[.98,.18,.11],'#b99764',6))
+ }
+ return out
 }
