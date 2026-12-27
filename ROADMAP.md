@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **130** ・ 🟡 Partial **10** ・ 🔵 Planned **82** ・ ⚪ Later **3**
+🟢 Available **131** ・ 🟡 Partial **10** ・ 🔵 Planned **81** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -206,7 +206,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | 3D positional sound | Audio | 🟢 Available |
 | RPM-based engine sounds | Audio | 🟢 Available |
 | Exhaust customization | Audio | 🟢 Available |
-| Transmission whine | Audio | 🔵 Planned |
+| Transmission whine | Audio | 🟢 Available |
 | Slip-based tire squeal | Audio | 🔵 Planned |
 | Suspension and chassis creaks | Audio | 🔵 Planned |
 | Material-based impacts | Audio | 🔵 Planned |

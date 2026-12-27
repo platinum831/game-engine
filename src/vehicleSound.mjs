@@ -44,6 +44,8 @@ class Voice{
   this.tone('harmonic',fundamental*2,.028*running*(.4+load))
   const [volume,wave]=exhaust(this.mix.g.exhaust)
   this.tone('exhaust',fundamental*.5*(this.mix.g.pipePitch??1),running*volume*(.32+load),wave)
+  const meshHz=Math.min(6500,Math.max(90,(s.rpm||0)*(14+2*(s.gear||0))/60))
+  this.tone('transmission',meshHz,Math.min(1,s.speed/5)*(.009+.027*load))
   // sources
  }
  stop(){
@@ -105,3 +107,5 @@ export function firing(s){
 export function exhaust(config){
  return ({Stock:[.07,'triangle'],Sport:[.13,'sawtooth'],Open:[.22,'square'],Quiet:[.025,'sine']})[config]||[.07,'triangle']
 }
+
+
