@@ -4,9 +4,10 @@ export function settings(b,g,input){
  const toggle=(key,title)=>{g[key]??='Off';input(b,g,key,title,['Off','On'])}
  toggle('ssao','Ambient occlusion')
  toggle('shafts','Volumetric sunlight')
+ toggle('clouds','Moving cloud layer')
  // fields
 }
-const switches=['shafts','ssao']
+const switches=['clouds','shafts','ssao']
 const fragmentShader=`
 varying vec2 v;
 uniform sampler2D colorTex,depthTex;
@@ -16,6 +17,14 @@ uniform vec3 eye,sunDir;
 uniform float clock,light;
 uniform bool shafts;
 uniform mat4 vpNow;
+uniform bool clouds;
+float hash1(float n){return fract(sin(n)*43758.5453);}
+float noise3(vec3 p){
+ vec3 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ float n=dot(cell,vec3(1.,57.,113.));
+ return mix(mix(mix(hash1(n),hash1(n+1.),f.x),mix(hash1(n+57.),hash1(n+58.),f.x),f.y),
+ mix(mix(hash1(n+113.),hash1(n+114.),f.x),mix(hash1(n+170.),hash1(n+171.),f.x),f.y),f.z);
+}
 uniform bool ssao;
 vec3 pointAt(vec2 p){
  vec4 q=invVP*vec4(p*2.-1.,texture2D(depthTex,p).r*2.-1.,1.);
@@ -51,6 +60,24 @@ void main(){
   float phase=.22+pow(max(0.,dot(ray,sunDir)),10.);
   col+=vec3(1.,.87,.65)*phase*light*scatter/12.*(1.-exp(-optical*.009));
  }
+ if(clouds){
+  if(ray.y>.03){
+   float start=max(0.,(32.-eye.y)/ray.y);
+   float stop=min(dist,(49.-eye.y)/ray.y);
+   float stepSize=max(0.,stop-start)/10.;
+   float trans=1.;vec3 sky=vec3(0.);
+   for(int j=0;j<10;j++){
+    vec3 p=eye+ray*(start+(float(j)+.5)*stepSize);
+    float h=clamp((p.y-32.)/17.,0.,1.);
+    p.x+=clock*.72;
+    float density=smoothstep(.44,.68,noise3(p*.043)*.72+noise3(p*.124)*.28)*4.*h*(1.-h);
+    float alpha=1.-exp(-density*stepSize*.19);
+    sky+=trans*alpha*mix(vec3(.29,.35,.46),vec3(1.,.96,.89),h)*(.15+light*.45);
+    trans*=1.-alpha;
+   }
+   col=col*trans+sky;
+  }
+ }
  // effects
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -83,5 +110,7 @@ export function render(r,scene,camera,sun,g){
  r.render(p.quad,p.cam)
  r.domElement.dataset.pass=enabled.join(',')
 }
+
+
 
 
