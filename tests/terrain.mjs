@@ -101,5 +101,11 @@ assert.equal(W.lift(hull,1000,1),9.81)
 assert.equal(W.lift(hull,1000,-1),0)
 assert.ok(W.lift(hull,1200,1)<9.81)
 }
+{
+const s={bilge:100},o={pump:'Bilge to tank',pumpRate:15,tankLitres:20}
+W.pump(s,o,2);assert.deepEqual(s,{bilge:80,tank:20})
+o.pump='Tank to bilge';W.pump(s,o,1);assert.deepEqual(s,{bilge:95,tank:5})
+o.pump='Overboard';W.pump(s,o,8);assert.equal(s.bilge+s.tank,0)
+}
 // next
 console.log('Phase 6 simulation tests passed')

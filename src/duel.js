@@ -1040,7 +1040,7 @@ function initRuntime(){
   }
  }
 fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;stream()
-if(car){tune.bilge=0;tune.hydrolocked=false;tune.ingestion=0}
+if(car){tune.bilge=0;tune.tank=0;tune.hydrolocked=false;tune.ingestion=0}
 if(g.water==='Lake'||g.water==='River'){liquid=new T.Mesh(new T.PlaneGeometry(g.water==='River'?(g.riverWidth??15):150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
 actors=g.objects.map((o,i)=>{
 let m=meshes[i],rb=car?sim.bodies.find(b=>b.relay===i):null
@@ -1094,6 +1094,7 @@ let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+'
 if(rig)text.push(rig.shaftBroken?'DRIVESHAFT BROKEN · R reset':'Shaft twist '+((rig.twist||0)/rad).toFixed(2)+'°')
 if((rig||tune)?.hydrolocked)text.push('HYDROLOCK · R to reset')
 else if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune).ingestion*100)+'%')
+if((rig||car)&&driver.pump&&driver.pump!=='Off')text.push(driver.pump+' · Tank '+Math.round((rig||tune).tank||0)+' L')
 if((rig||tune)?.bilge>0)text.push('Bilge '+Math.round((rig||tune).bilge)+' L')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
@@ -1262,7 +1263,7 @@ if(t.fire)t.engine=Math.max(0,t.engine-.18*dt)
 t.fuel=Math.max(0,t.fuel-(.00027+.004*Math.abs(gas)*t.rpm/3600)*dt*d.burn)
 const depth=wave(player.position.x,player.position.z)-player.position.y
 earth.ingress(t,driver,depth,crush?.damage||0,dt)
-body.velocity.y-=9.81*dt*t.bilge/body.mass
+body.velocity.y-=9.81*dt*(t.bilge+t.tank)/body.mass
 t.gas=gas
 torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
 let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft:0
@@ -1605,7 +1606,7 @@ rollStep(s.rollBars??=barsFor(s.beams),h)
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
-if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+(s.bilge||0)/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
+if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+((s.bilge||0)+(s.tank||0))/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){

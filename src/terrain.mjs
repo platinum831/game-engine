@@ -159,7 +159,7 @@ export function ingress(s,o,depth,damage,dt){
  const head=clamp(depth+.4,0,2)
  const rate=(o.leakRate??80)*breach*Math.sqrt(head)
  s.bilge=clamp((s.bilge||0)+rate*dt,0,capacity)
- // pump step
+ pump(s,o,dt)
  return s.bilge
 }
 export function hullFields(b,o,input){
@@ -168,10 +168,28 @@ export function hullFields(b,o,input){
  input(b,o,'leakRate','Full breach · L/s','number',0,1000)
  o.sealed??='Off'
  input(b,o,'sealed','Sealed hull',['Off','On'])
- // hull fields
+ o.tankLitres??=400;o.pumpRate??=15;o.pump??='Off'
+ input(b,o,'tankLitres','Reserve capacity · L','number',1,5000)
+ input(b,o,'pumpRate','Pump flow · L/s','number',0,500)
+ input(b,o,'pump','Pump routing',['Off','Overboard','Bilge to tank','Tank to bilge'])
 }
 
 export function lift(o,mass,depth,standard=false){
  if(o.sealed!=='On')return standard?clamp(depth+.2,0,1)*18:13
  return Math.min(60,9.81*(o.hullLitres??1600)/mass)*clamp(depth+.4,0,1)
+}
+
+export function pump(s,o,dt){
+ s.tank??=0
+ const request=(o.pumpRate??15)*dt
+ if(o.pump==='Bilge to tank'){
+  const moved=Math.max(0,Math.min(s.bilge,request,(o.tankLitres??400)-s.tank))
+  s.bilge-=moved;s.tank+=moved
+ }else if(o.pump==='Tank to bilge'){
+  const moved=Math.max(0,Math.min(s.tank,request,(o.hullLitres??1600)-s.bilge))
+  s.bilge+=moved;s.tank-=moved
+ }else if(o.pump==='Overboard'){
+  const moved=Math.min(s.bilge,request)
+  s.bilge-=moved;s.tank=Math.max(0,s.tank-request+moved)
+ }
 }
