@@ -84,11 +84,21 @@ assert.ok(s.hubs.slice(0,2).every(h=>Math.abs(h.omega-30)<1e-8))
 assert.equal(s.hubs[2].omega,80)
 await p.selectOption('[data-rig=differential]','Locked')
 }
+{
+const r={...base,idle:1000,redline:7000,customCurve:true,point0:50,point1:80,point2:100,point3:90,point4:70}
+assert.equal(E.engineTorque(r,4000),300)
+assert.equal(E.engineTorque(r,1750),195)
+assert.throws(()=>E.validateEngine({...r,point1:NaN}))
+await set('redline',7200)
+await p.check('[data-rig=customCurve]')
+await set('point2',112)
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)
 assert.equal(data.shaftLimit,5000)
 assert.equal(data.differential,'Locked')
+assert.equal(data.redline,7200);assert.equal(data.point2,112);assert.equal(data.customCurve,true)
 assert.equal(data.capacity,800)
 assert.equal(data.cylinders,6)
 assert.equal(data.induction,'Turbo')

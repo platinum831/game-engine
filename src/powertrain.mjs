@@ -1,4 +1,7 @@
 export const dimensions=[
+ ['idle','Idle · rpm',600,1500,900,1],
+ ['redline','Rev limiter · rpm',3000,14000,6900,1],
+ ...[65,86,100,94,72].map((v,i)=>['point'+i,'Torque at '+i*25+'% of rev range · %',0,200,v,1]),
  ['lockRate','Limited slip coupling · 1/s',1,150,18,1],
  ['shaftK','Shaft rigidity · Nm/rad',1000,200000,24000,1],
  ['shaftLimit','Shaft failure · Nm',100,60000,4200,1],
@@ -16,6 +19,7 @@ export const dimensions=[
 ]
 export const induction=['Natural','Turbo','Supercharger']
 export function validateEngine(r){
+ if(r.customCurve&&['idle','redline','point0','point1','point2','point3','point4'].some(k=>!Number.isFinite(r[k])))throw Error('Incomplete engine curve')
  if(r.differential!==undefined&&!differentials.includes(r.differential))throw Error('Unknown differential')
  if(r.induction!==undefined&&!induction.includes(r.induction))throw Error('Invalid induction')
  for(const [key,label,min,max] of dimensions){
@@ -32,7 +36,7 @@ export function litres(r){
 export function engineTorque(r,rpm){
  const efficiency=(1-(r.compression??10)**(-.35))/(1-10**(-.35))
  const speed=rpm*(r.strokeMM??86)/86
- const curve=Math.max(.2,1-.35*((speed-3800)/3400)**2)
+ const curve=r.customCurve?curveAt(r,rpm):Math.max(.2,1-.35*((speed-3800)/3400)**2)
  return r.torque*curve*(litres(r)/litres({}))*efficiency
 }
 
@@ -120,4 +124,11 @@ export function differential(s,dt){
   }
   if(total)for(const u of group)if(u.active)u.omega+=fraction*(momentum/total-u.omega)
  }
+}
+
+// Five torque multipliers span idle to the limiter in equal RPM intervals.
+export function curveAt(r,rpm){
+ const t=Math.min(4,Math.max(0,4*(rpm-r.idle)/(r.redline-r.idle)))
+ const i=Math.min(3,Math.floor(t)),a=r['point'+i],b=r['point'+(i+1)]
+ return (a+(b-a)*(t-i))*.01
 }

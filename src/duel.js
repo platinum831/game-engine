@@ -1355,16 +1355,17 @@ const sum=driven.reduce((v,u)=>v+(u.n.split??1),0)||1
 const rpm=driven.reduce((t,u)=>t+Math.abs(u.omega)*(u.n.split??1),0)/sum*9.55
 if(r.auto&&elapsed>s.shift&&s.gas>=0){
 let old=s.gear
-if(s.rpm>5600)s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<2400)s.gear=Math.max(0,s.gear-1)
+if(s.rpm>Math.min((r.redline??6900)*.9,r.redline===6900||!r.redline?5600:r.redline*.85))s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<Math.min(2400,(r.redline??6900)*.42))s.gear=Math.max(0,s.gear-1)
 if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
 const open=s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
-const free=900+Math.abs(s.gas)*5800
-const coupled=Math.max(900+Math.abs(s.gas)*700,rpm*ratio)
+const idle=r.idle??900,redline=r.redline??6900
+const free=idle+Math.abs(s.gas)*(redline-idle-100)
+const coupled=Math.max(idle+Math.abs(s.gas)*700,rpm*ratio)
 s.rpm+=((open?free:coupled+(free-coupled)*(1-(s.engagement??0)))-s.rpm)*(1-Math.exp(-17*dt))
 let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
-const demand=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque
+const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum
 for(let u of s.hubs){let n=u.n
@@ -1937,6 +1938,8 @@ let list=(...xs)=>xs.forEach(a=>spec(p,obj,...a))
 let num=(k,l,min,max)=>[k,l,'number',min,max]
 if(!chosen){
 elem('h3',p,'Engine · '+litres(plan).toFixed(3)+' L')
+plan.customCurve??=false
+list(['customCurve','Custom torque curve','checkbox'])
 plan.differential??='Open'
 list(['differential','Axle differential',differentials])
 plan.induction??='Natural'
