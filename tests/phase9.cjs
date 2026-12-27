@@ -18,12 +18,16 @@ const draw=async(mode,points)=>{
 }
 await draw('Road',[[30,30],[120,100],[200,60]])
 await draw('Texture brush',[[65,75]])
+const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.getContext('2d').fillStyle='#888';c.getContext('2d').fillRect(0,0,300,150);return c.toDataURL().split(',')[1]})
+await p.setInputFiles('#map9',{name:'hill.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+await p.waitForFunction(()=>document.querySelector('#siteReport').textContent.startsWith('Imported'))
 // tools
 await click('accept')
 const [file]=await Promise.all([p.waitForEvent('download'),click('save')])
 const data=JSON.parse(require('fs').readFileSync(await file.path(),'utf8'))
 assert.ok(data.objects.some(o=>o.road))
 assert.ok(Object.keys(data.paintTiles).length)
+assert.ok(data.land[32]>5)
 await click('play')
 await p.waitForTimeout(450)
 await click('play')

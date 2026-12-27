@@ -41,5 +41,8 @@ for(const t of [false,true]){
 {
 const g={};W.brush(g,[[0,0]],1,'Grass');assert.ok(g.paintTiles[33024]);assert.equal(g.paintTiles[0],undefined);W.brush(g,[[0,0]],1,'Erase');assert.deepEqual(g.paintTiles,{})
 }
+{
+assert.ok(Math.abs(W.heights(new Uint8Array(16900).fill(255),9)[4224]-9)<1e-6)
+}
 // next
 console.log('World construction and destruction tests passed')

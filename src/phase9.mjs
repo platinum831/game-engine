@@ -35,7 +35,7 @@ export function generate(g,tool,points,w,seed,source){
  return []
 }
 export function buildPanel(parent,g,selected){
- parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><label>Texture<select id="tex9"><option>Grass</option><option>Gravel</option><option>Sand</option><option>Erase</option></select></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
+ parent.innerHTML='<h3>Site plan</h3><p>Click the map to place points. Scatter copies the selected Decor object or places rocks. Bridge and tunnel spans snap to the dominant axis. Roads follow the points in order. Apply changes to save the layout.</p><select id="worldTool"></select><label>Width / brush radius · m<input type="number" id="siteWidth" min="1" max="16" value="5"></label><label>Seed<input id="siteSeed" type="number" value="17"></label><label>Texture<select id="tex9"><option>Grass</option><option>Gravel</option><option>Sand</option><option>Erase</option></select></label><label>Height range (m)<input id="height9" type="number" min="1" max="200" value="10"></label><label>Import heightmap (replaces terrain heights)<input id="map9" type="file" accept="image/png,image/jpeg,image/webp"></label><canvas width="512" height="512" id="siteMap"></canvas><button id="placeSite">Place</button><button id="clearSite">Clear points</button><output id="siteReport"></output>'
  const el=id=>parent.querySelector('#'+id),canvas=el('siteMap'),ctx=canvas.getContext('2d')
  canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:512px;cursor:crosshair;margin:12px 0'
  const points=[],report=el('siteReport')
@@ -79,6 +79,15 @@ export function buildPanel(parent,g,selected){
    report.textContent=items.length+' objects added'
    points.length=0;draw()
   }catch(e){report.textContent=e.message}
+ }
+ el('map9').onchange=async e=>{
+  try{
+   const image=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas')
+   c.width=c.height=65
+   const b=c.getContext('2d');b.drawImage(image,0,0,65,65);image.close()
+   g.land=heights(b.getImageData(0,0,65,65).data,Math.max(1,Math.min(200,+el('height9').value)))
+   g.edits={};g.packing={};report.textContent='Imported 65 × 65 heights';draw()
+  }catch{report.textContent='Cannot read heightmap'}
  }
  // more controls
  draw()
@@ -198,4 +207,8 @@ export function brush(g,points,w,style){
     else map[k]=new T.Color({Grass:'#609349',Sand:'#ebce92',Gravel:'#848486'}[style]).multiplyScalar(.62+.75*random(k+1)()).getHex()
    }
  }
+}
+
+export function heights(bytes,h){
+ return Array.from({length:4225},(_,i)=>h*(.2126*bytes[i*4]+.7152*bytes[i*4+1]+.0722*bytes[i*4+2])/255)
 }
