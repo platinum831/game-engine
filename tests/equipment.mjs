@@ -46,5 +46,13 @@ assert.ok(Math.abs(Object.values(edits).reduce((a,b)=>a+b,0)/16+moved)<1e-8)
 assert.equal(E.transfer(grid,{x:3,z:2},1,moved,false),moved)
 assert.ok(Math.abs(Object.values(edits).reduce((a,b)=>a+b,0))<1e-8)
 }
+{
+const s={def:{machine:'Dump bed',bedLoad:1},rotation:new T.Quaternion(),mesh:new T.Group()}
+const grid={scale:4,room:()=>5,add(){}}
+E.operate(s,{KeyI:true},1,new T.Group(),grid)
+assert.ok(s.machine.soil<1&&s.machine.angle>.52)
+E.operate(s,{KeyU:true},2,null,grid)
+assert.equal(s.machine.angle,0)
+}
 // next
 console.log('Equipment solver checks passed')

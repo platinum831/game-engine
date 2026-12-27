@@ -69,7 +69,7 @@ export function pump(s,keys,h){
  }
 }
 
-export const tools=['None','Excavator','Loader']
+export const tools=['None','Dump bed','Excavator','Loader']
 export function lab(plan,apply){
  const draft=structuredClone(plan)
  const d=document.createElement('dialog')
@@ -104,6 +104,7 @@ export function lab(plan,apply){
  bind(pump,draft,'flow','Pump flow · L/min',75,0,800)
  bind(pump,draft,'relief','Relief · bar',180,1,500)
  bind(pump,draft,'bucketVolume','Bucket capacity · m³',1,.1,10)
+ bind(pump,draft,'bedLoad','Initial dump load · m³',.5,0,3.3)
  // attachments
  const picker=document.createElement('select')
  picker.id='cylinderBeam'
@@ -201,6 +202,7 @@ export function makeMachine(tool,parent){
  const m={tool,root:pivot(parent,0,0,0),rams:[]}
  m.root.userData.attachment=true
  if(['Loader','Excavator'].includes(tool))loader(m)
+ if(tool==='Dump bed')bed(m)
  // make
  return m
 }
@@ -231,6 +233,7 @@ export function operate(s,keys,dt,parent,ground){
   m.label=tool+' · U/I lift · O/L curl'+(excavator?' · [ ] stick · , / slew':'')
   scoop(m,ground,dt,s.def.bucketVolume??1)
  }
+ if(m.bed)tipBed(m,s,dx(0),dt,speed,ground)
  // operate
 }
 
@@ -258,4 +261,29 @@ export function scoop(m,grid,dt,capacity){
  }
  m.fill.visible=m.soil>.001;m.fill.scale.y=m.soil/capacity
  m.label+=' · '+m.soil.toFixed(2)+' m³'
+}
+
+function bed(m){
+ m.bed=pivot(m.root,0,.62,2.2)
+ part(m.bed,[2.22,.14,2.85],yellow,0,0,-1.42)
+ for(const sign of [-1,1])part(m.bed,[.12,.72,2.85],yellow,sign*1.05,.36,-1.42)
+ part(m.bed,[2,.75,.12],yellow,0,.36,-2.8)
+ m.fill=part(m.bed,[1.96,.62,2.72],0x785133,0,.36,-1.4)
+ m.tail=pivot(m.bed,0,.74,0)
+ part(m.tail,[2.06,.72,.1],dark,0,-.36,0)
+ m.tip=pivot(m.bed,0,.1,.55)
+ m.angle=0
+}
+function tipBed(m,s,input,dt,speed,ground){
+ const amount=s.def.bedLoad??.5
+ m.soil??=amount
+ m.angle=clamp(m.angle+input*speed*.65,0,1.14)
+ m.bed.rotation.x=m.angle;m.tail.rotation.x=-m.angle*1.8
+ if(ground&&m.angle>.52){
+  const p=m.tip.getWorldPosition(new T.Vector3())
+  m.soil-=transfer(ground,p,1.32,Math.min(m.soil,dt*(m.angle-.52)*2),false)
+ }
+ m.fill.scale.y=m.soil/3.3;m.fill.position.y=.07+.31*m.fill.scale.y
+ m.fill.visible=m.soil>.001
+ m.label='Dump bed · U/I lower/raise · '+Math.round(m.angle*57.3)+'° · '+m.soil.toFixed(2)+' m³'
 }
