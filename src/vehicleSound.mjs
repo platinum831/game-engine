@@ -8,7 +8,10 @@ class Voice{
   this.c=mix.c
   this.pan=this.c.createPanner()
   this.pan.refDistance=4
-  this.pan.connect(mix.master)
+  this.filter=this.c.createBiquadFilter()
+  this.filter.type='lowpass'
+  this.filter.frequency.value=cabin(mix.g)?1400:19000
+  this.pan.connect(this.filter).connect(mix.master)
   this.loops={}
  }
  move(p){position(this.pan,p)}
@@ -39,6 +42,8 @@ class Voice{
  }
  tick(s){
   this.move(s.mesh.position)
+  this.cutoff=cabin(this.mix.g)?(this.mix.g.cabinHz??1400):19000
+  this.filter.frequency.setTargetAtTime(this.cutoff,this.c.currentTime,.08)
   const fundamental=firing(s),load=Math.abs(s.gas||0),running=s.lostMount||s.engineDamage>=1?0:1
   this.tone('engine',fundamental,.12*running*(.5+load),'triangle')
   this.tone('harmonic',fundamental*2,.028*running*(.4+load))
@@ -70,7 +75,7 @@ class Voice{
  }
  stop(){
   for(const v of Object.values(this.loops))v.osc.stop()
-  this.pan.disconnect()
+  this.filter.disconnect();this.pan.disconnect()
  }
 }
 export class Mix{
@@ -123,6 +128,9 @@ export function settings(b,g,input){
  input(b,g,'exhaust','Exhaust',['Stock','Quiet','Sport','Open'])
  input(b,g,'pipePitch','Pipe resonance','number',.5,2)
  zones(b,g,input)
+ g.listening??='Camera';g.cabinHz??=1400
+ input(b,g,'listening','Listening position',['Camera','Interior','Exterior'])
+ input(b,g,'cabinHz','Cabin cutoff · Hz','number',350,12000)
  // fields
 }
 
@@ -188,4 +196,8 @@ function zones(b,g,input){
   }
  }
  draw()
+}
+
+export function cabin(g){
+ return g.listening==='Interior'||(g.listening!=='Exterior'&&g.cam==='First person')
 }

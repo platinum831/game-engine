@@ -33,6 +33,8 @@ voice.tick(rig);check(voice.hitAt>0,'impact voice')
 mix.g.zones=[{...pos,radius:3,echo:.5}]
 mix.listener(pos,{x:0,y:0,z:-1});check(mix.wet===.5,'inside')
 mix.listener({x:0,y:0,z:0},{x:0,y:0,z:-1});check(mix.wet===0,'outside')
+mix.g.cam='First person';voice.tick(rig);check(voice.cutoff===1400,'cabin')
+mix.g.listening='Exterior';voice.tick(rig);check(voice.cutoff===19000,'exterior')
 // checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)
