@@ -159,7 +159,12 @@ canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhe
 function step(dt){simulateTick(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
-extraCalls=0;if(falling.length)rockslide(dt);earthTools(dt);elapsed+=dt
+extraCalls=0
+if(liquid){
+ waterLine=earth.flood(g,waterLine,lastClimate,dt)
+ if(iceSheet)iceSheet.position.y=waterLine-g.sea
+}
+if(falling.length)rockslide(dt);earthTools(dt);elapsed+=dt
 let p=player.position,b=rig?rigBounds():new B().setFromObject(player)
 actorsTick(dt,b);if(execute(dt,b)||won||going)return
 if(rig){solveRig(dt);b=rigBounds()}else if(car){drive(dt);b.setFromObject(player)}else{
@@ -946,6 +951,7 @@ objectsWorld=[];effects=[];fragments=[];tiles.clear();actors=[];lastTile=lastCli
 scene.fog=null;sun.intensity=2.3;sun.position.set(9,16,7);ambient.intensity=1.7
 $('telemetry').hidden=true;restoreCar()
 }
+let waterLine=0
 let immersed=[],ripples=[],priorWet=new WeakMap()
 function disturb(dt){
  for(const s of ripples){s.age+=dt;s.z+=earth.current(g,s.x)*dt}
@@ -954,7 +960,7 @@ function disturb(dt){
  for(const target of (fleet.length?fleet.map(s=>s.mesh):[player])){
   const p=target.position
   if(!earth.wet(g,p.x)){priorWet.set(target,{x:p.x,y:p.y,z:p.z,depth:0,age:0});continue}
-  const depth=clamp(g.sea-p.y+.85,0,1.4)
+  const depth=clamp(waterLine-p.y+.85,0,1.4)
   if(depth>0)immersed.push({x:p.x,z:p.z,depth})
   const prev=priorWet.get(target)
   const speed=prev&&dt?Math.hypot(p.x-prev.x,p.z-prev.z)/dt:0
@@ -970,7 +976,7 @@ function disturb(dt){
  }
 }
 function wave(x,z){
- const displacement=earth.displacement(x,z,immersed)+earth.wakeHeight(x,z,ripples);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return g.sea+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
+ const displacement=earth.displacement(x,z,immersed)+earth.wakeHeight(x,z,ripples);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return waterLine+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
 function weather(){
 let sky=g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather
 if(lastClimate!==sky){
@@ -988,14 +994,14 @@ return hour
 }
 let iceSheet,iceCells
 function iceFloor(x,z,bottom,load,speed,dt,level){
- if(!iceSheet||Math.abs(x)>=32||Math.abs(z)>=32||bottom>g.sea+.16||bottom<g.sea-.5||level>=g.sea+.12)return level
+ if(!iceSheet||Math.abs(x)>=32||Math.abs(z)>=32||bottom>waterLine+.16||bottom<waterLine-.5||level>=waterLine+.12)return level
  const id=Math.floor((z+32)/2)*32+Math.floor((x+32)/2)
  if(iceCells[id]>=1)return level
  if(earth.iceDamage(iceCells,id,load,speed,dt,g.iceStrength??1600)){
   iceSheet.setMatrixAt(id,new T.Matrix4().makeScale(0,0,0));iceSheet.instanceMatrix.needsUpdate=true
-  burst(new V(x,g.sea,z),'Glass',8);return level
+  burst(new V(x,waterLine,z),'Glass',8);return level
  }
- return g.sea+.12
+ return waterLine+.12
 }
 let falling=[]
 function rockslide(dt){
@@ -1015,11 +1021,11 @@ function rockslide(dt){
  falling=falling.filter(b=>!b.dead)
 }
 function initRuntime(){
- immersed=[];ripples=[];priorWet=new WeakMap();iceSheet=null
+ waterLine=g.sea??0;immersed=[];ripples=[];priorWet=new WeakMap();iceSheet=null
  if(g.ice==='On'&&g.water==='Lake'){
   iceCells=new Float32Array(1024)
   iceSheet=new T.InstancedMesh(new T.BoxGeometry(1.995,.12,1.995),new T.MeshStandardMaterial({color:0xbce4ed,roughness:.16}),1024)
-  for(let i=0;i<1024;i++)iceSheet.setMatrixAt(i,new T.Matrix4().makeTranslation(i%32*2-31,g.sea+.06,Math.floor(i/32)*2-31))
+  for(let i=0;i<1024;i++)iceSheet.setMatrixAt(i,new T.Matrix4().makeTranslation(i%32*2-31,waterLine+.06,Math.floor(i/32)*2-31))
   worldGroup.add(iceSheet)
  }
  falling=[]
@@ -1084,6 +1090,7 @@ if(car&&tune.fire)burst(p.clone().add(new V(0,.6,-1.45).applyQuaternion(player.q
 let inv=Object.entries(bag).filter(([k,v])=>v>0).map(([k,v],i)=>(i===selectedItem?'› ':'')+k+' ×'+v)
 let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')]
 if(rig)text.push(rig.shaftBroken?'DRIVESHAFT BROKEN · R reset':'Shaft twist '+((rig.twist||0)/rad).toFixed(2)+'°')
+if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
 if(rig)text.push((rig.gas<0?'R':(rig.def.auto?'D':'M')+(rig.gear+1))+' · '+Math.round(rig.rpm)+' rpm · '+(rig.boost??0).toFixed(2)+' bar · '+rig.hubs.filter(u=>u.load>0).length+'/'+rig.hubs.length+' loaded · '+Math.round(rig.damage*100)+'% max permanent strain')

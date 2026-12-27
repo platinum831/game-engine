@@ -28,6 +28,10 @@ export function controls(parent,g,input){
  g.riverWidth??=15;g.flow??=3
  input(parent,g,'riverWidth','River width · m','number',2,100)
  input(parent,g,'flow','Z current · m/s','number',-15,15)
+ g.inflow??=0;g.drain??=0;g.rainRunoff??=0
+ input(parent,g,'inflow','Flood rise · m/s','number',0,1)
+ input(parent,g,'drain','Drainage · m/s','number',0,1)
+ input(parent,g,'rainRunoff','Rain runoff · m/s','number',0,.5)
  // terrain fields
 }
 
@@ -128,4 +132,9 @@ export function wakeHeight(x,z,ripples){
 export function spray(prev,depth,vertical,speed){
  if(depth<=0||!prev)return 0
  return prev.depth<=0?Math.min(30,Math.ceil(4+Math.abs(vertical)*3)):speed>4?Math.min(8,Math.floor(speed*.5)):0
+}
+
+export function flood(g,level,weather,dt){
+ const rate=(g.inflow??0)+(weather==='Rain'?(g.rainRunoff??0):0)-(g.drain??0)
+ return clamp(level+rate*dt,-1000,1000)
 }

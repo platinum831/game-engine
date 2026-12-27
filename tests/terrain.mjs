@@ -72,5 +72,9 @@ assert.equal(W.wakeHeight(30,0,ripples),0)
 assert.equal(W.spray({depth:0},.2,-5,0),19)
 assert.equal(W.spray({depth:1},.2,0,0),0)
 }
+{
+assert.equal(W.flood({inflow:.2,drain:.1},1,'Clear',10),2)
+assert.equal(W.flood({rainRunoff:.1,drain:.2},1,'Rain',10),0)
+}
 // next
 console.log('Phase 6 simulation tests passed')
