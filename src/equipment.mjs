@@ -68,3 +68,73 @@ export function pump(s,keys,h){
   cylinder(b,input,h,Math.abs(result.speed))
  }
 }
+
+export const tools=['None']
+export function lab(plan,apply){
+ const draft=structuredClone(plan)
+ const d=document.createElement('dialog')
+ d.id='hydraulics'
+ d.style.cssText='background:#132433;color:#f4f7ff;width:min(700px,90vw);padding:24px;max-height:88vh;overflow:auto;border:1px solid #608399;border-radius:14px'
+ d.innerHTML='<h2>Hydraulic Lab</h2><p>Choose an attachment or turn a beam into a cylinder by setting its travel above zero.</p>'
+ document.body.append(d)
+ const section=()=>{
+  const div=document.createElement('div')
+  div.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0'
+  d.append(div);return div
+ }
+ const pump=section(),bank=section()
+ function bind(parent,obj,key,label,base,min,max){
+  const row=document.createElement('label')
+  row.style.cssText='display:grid;gap:5px';row.textContent=label
+  const el=document.createElement(Array.isArray(base)?'select':'input')
+  el.dataset.hyd=key
+  if(Array.isArray(base)){
+   base.forEach(s=>el.add(new Option(s,s)))
+   obj[key]??=base[0]
+  }else{
+   el.type='number';el.min=min;el.max=max;el.step='any';el.required=true
+   obj[key]??=base
+  }
+  el.value=obj[key]
+  el.oninput=()=>{if(el.checkValidity()){obj[key]=Array.isArray(base)?el.value:+el.value;refresh()}}
+  row.append(el);parent.append(row)
+  return el
+ }
+ bind(pump,draft,'machine','Attachment',tools)
+ bind(pump,draft,'flow','Pump flow · L/min',75,0,800)
+ bind(pump,draft,'relief','Relief · bar',180,1,500)
+ // attachments
+ const picker=document.createElement('select')
+ picker.id='cylinderBeam'
+ draft.beams.forEach((e,i)=>picker.add(new Option('Beam '+i+' · '+e.a+' → '+e.b,i)))
+ d.insertBefore(picker,bank)
+ const report=document.createElement('p');d.append(report)
+ function refresh(){
+  const e=draft.beams[+picker.value]||{}
+  report.textContent='Extension '+(circuit(draft,e,1,0).force/1000).toFixed(1)+' kN · Retraction '+(circuit(draft,e,-1,0).force/1000).toFixed(1)+' kN'
+  // station
+ }
+ function choose(){
+  bank.replaceChildren()
+  const e=draft.beams[+picker.value]
+  if(!e)return
+  bind(bank,e,'stroke','Travel ± m',0,0,3)
+  bind(bank,e,'ramSpeed','Speed · m/s',.25,0,5)
+  bind(bank,e,'ramForce','Force limit · kN',80,0,2000)
+  bind(bank,e,'boreMM','Bore · mm',80,10,300)
+  bind(bank,e,'rodMM','Rod · mm',40,1,250)
+  bind(bank,e,'valve','Valve · 0 U/I · 1 O/L · 2 [ ] · 3 , /',0,0,3).step=1
+  refresh()
+ }
+ picker.onchange=choose
+ function button(label,action){const b=document.createElement('button');b.textContent=label;b.onclick=action;d.append(b)}
+ // diagnostics
+ choose()
+ button('Apply equipment',()=>{
+  if(d.querySelector(':invalid'))return d.querySelector(':invalid').reportValidity()
+  apply(draft);d.close()
+ })
+ button('Cancel',()=>d.close())
+ d.onclose=()=>d.remove()
+ d.showModal()
+}

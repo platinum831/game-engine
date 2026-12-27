@@ -20,5 +20,8 @@ assert.ok(E.circuit({relief:100},{},-1,0).force<r.force)
 const state={def:{flow:20},beams:[0,1].map(()=>({rest:1,initial:1,e:{stroke:.2}}))}
 E.pump(state,{KeyI:true},.1);assert.ok(Math.abs(state.flow-20)<.01)
 }
+{
+assert.equal(typeof E.lab,'function')
+}
 // next
 console.log('Equipment solver checks passed')
