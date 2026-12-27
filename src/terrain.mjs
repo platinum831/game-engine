@@ -104,3 +104,12 @@ export function current(g,x){
 export function wet(g,x){
  return g.water==='Lake'||(g.water==='River'&&Math.abs(x)<=(g.riverWidth??15)/2)
 }
+
+export function displacement(x,z,sources){
+ let height=0
+ for(const s of sources){
+  const r2=(s.x-x)**2+(s.z-z)**2
+  if(r2<49)height+=s.depth*(.23*Math.exp(-r2*.13)-.52*Math.exp(-r2*.62))
+ }
+ return height
+}

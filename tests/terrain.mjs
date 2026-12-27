@@ -58,5 +58,10 @@ const g={water:'River',riverWidth:12,flow:4}
 assert.equal(W.current(g,0),4);assert.equal(W.current(g,7),0)
 assert.ok(!W.wet(g,-8)&&W.wet(g,1))
 }
+{
+const sources=[{x:0,z:0,depth:1}]
+assert.ok(W.displacement(0,0,sources)<0&&W.displacement(2,0,sources)>0)
+assert.equal(W.displacement(9,0,sources),0)
+}
 // next
 console.log('Phase 6 simulation tests passed')

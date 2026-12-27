@@ -946,7 +946,19 @@ objectsWorld=[];effects=[];fragments=[];tiles.clear();actors=[];lastTile=lastCli
 scene.fog=null;sun.intensity=2.3;sun.position.set(9,16,7);ambient.intensity=1.7
 $('telemetry').hidden=true;restoreCar()
 }
-function wave(x,z){if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return g.sea+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
+let immersed=[],ripples=[]
+function disturb(dt){
+ immersed=[]
+ for(const target of (fleet.length?fleet.map(s=>s.mesh):[player])){
+  const p=target.position
+  if(!earth.wet(g,p.x))continue
+  const depth=clamp(g.sea-p.y+.85,0,1.4)
+  if(depth>0)immersed.push({x:p.x,z:p.z,depth})
+  // wake
+ }
+}
+function wave(x,z){
+ const displacement=earth.displacement(x,z,immersed);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return g.sea+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
 function weather(){
 let sky=g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather
 if(lastClimate!==sky){
@@ -991,7 +1003,7 @@ function rockslide(dt){
  falling=falling.filter(b=>!b.dead)
 }
 function initRuntime(){
- iceSheet=null
+ immersed=[];ripples=[];iceSheet=null
  if(g.ice==='On'&&g.water==='Lake'){
   iceCells=new Float32Array(1024)
   iceSheet=new T.InstancedMesh(new T.BoxGeometry(1.995,.12,1.995),new T.MeshStandardMaterial({color:0xbce4ed,roughness:.16}),1024)
@@ -1052,7 +1064,7 @@ if(g.land&&(lastClimate==='Snow'||hasSnow)&&(snowTimer+=dt)>=.5){
  upload();snowTimer=0
 }
 if(cloud){cloud.position.copy(p);let a=cloud.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(lastClimate==='Snow'?2:19);a.setY(i,y< -12?17:y)}a.needsUpdate=true}
-if(liquid){liquid.position.set(g.water==='River'?0:Math.round(p.x),0,Math.round(p.z));let a=liquid.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,wave(a.getX(i)+liquid.position.x,a.getZ(i)+liquid.position.z));a.needsUpdate=true;liquid.geometry.computeVertexNormals()}
+if(liquid){disturb(dt);liquid.position.set(g.water==='River'?0:Math.round(p.x),0,Math.round(p.z));let a=liquid.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,wave(a.getX(i)+liquid.position.x,a.getZ(i)+liquid.position.z));a.needsUpdate=true;liquid.geometry.computeVertexNormals()}
 for(let f of [...effects]){f.life-=dt;if(f.life<=0){release(f.m);effects.splice(effects.indexOf(f),1);continue}f.m.position.addScaledVector(f.v,dt);f.v.y-=f.gravity*dt;f.m.material.opacity=f.life/f.max;f.m.rotation.z+=dt*3}
 for(let f of fragments)if(f.b){f.m.position.copy(f.b.position);f.m.quaternion.copy(f.b.quaternion)}
 fxTime+=dt;if(fxTime>.06){fxTime=0;for(let a of actors)if(a.m.visible&&a.o.fx&&a.o.fx!=='Off')burst(a.m.position,a.o.fx,2)
