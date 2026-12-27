@@ -7,6 +7,7 @@ export function settings(b,g,input){
  toggle('clouds','Moving cloud layer')
  toggle('lens','Bloom and camera motion blur')
  toggle('lamps','Vehicle headlights')
+ toggle('mirror','Rear-view mirror')
  // fields
 }
 const switches=['lens','clouds','shafts','ssao']
@@ -161,4 +162,20 @@ export function headlights(scene,g,player,rig,active){
   l.target.updateMatrixWorld()
  }
  return lamps.length
+}
+
+const rear=new T.PerspectiveCamera(44,3.6,.12,250)
+export function mirror(r,scene,player,rig,width,height){
+ basis(player,rig)
+ rear.position.copy(player.position).addScaledVector(up,1.14).addScaledVector(forward,-.45)
+ rear.up.copy(up)
+ rear.lookAt(rear.position.clone().sub(forward))
+ rear.projectionMatrix.elements[0]=-Math.abs(rear.projectionMatrix.elements[0])
+ rear.projectionMatrixInverse.copy(rear.projectionMatrix).invert()
+ const w=Math.round(width*.31),h=Math.round(w/3.6),x=Math.round((width-w)/2),y=height-h-18
+ const visible=player.visible
+ player.visible=false
+ r.setScissorTest(true);r.setViewport(x,y,w,h);r.setScissor(x,y,w,h)
+ try{r.render(scene,rear);r.domElement.dataset.mirror='live'}
+ finally{player.visible=visible;r.setScissorTest(false);r.setViewport(0,0,width,height)}
 }

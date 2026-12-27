@@ -17,6 +17,7 @@ await set('shafts','On')
 await set('clouds','On')
 await set('lens','On')
 await set('lamps','On')
+await set('mirror','On')
 // settings
 await click('accept')
 await click('play')
@@ -25,6 +26,7 @@ assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('s
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('clouds'))
 assert.ok((await p.locator('[data-pass]').getAttribute('data-pass')).includes('lens'))
 await p.waitForFunction(()=>document.querySelector('[data-lamps="2"]'))
+await p.waitForFunction(()=>document.querySelector('[data-mirror=live]'))
 // verify
 await click('play')
 assert.deepEqual(errors,[])

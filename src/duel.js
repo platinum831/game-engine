@@ -2857,6 +2857,8 @@ function renderViews(){
  renderer.info.reset()
  stage7.render(renderer,scene,camera,sun,g)
  const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*.31)
+ if(running&&(rig||car)&&g.mirror==='On')stage7.mirror(renderer,scene,player,rig,w,h)
+ else delete canvas.dataset.mirror
  const visible=gizmo.visible
  gizmo.visible=false
  for(let [i,v] of orthoViews.entries()){
