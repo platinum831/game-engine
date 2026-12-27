@@ -14,5 +14,8 @@ for(const center of [0,128]){
  assert.ok(Math.abs(sum-3)<1e-8)
 }
 }
+{
+assert.ok(W.sandSlip(.9,3000)>W.sandSlip(.1,3000))
+}
 // next
 console.log('Phase 6 simulation tests passed')

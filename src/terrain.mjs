@@ -25,3 +25,5 @@ export function pile(cx,cz,r,volume,deposit){
  }
  for(const k of cells)deposit(k,volume/cells.length)
 }
+
+export function sandSlip(slip,load){return clamp(.7+Math.abs(slip)*1.6,.7,2.8)*clamp(load/2400,.2,2)}

@@ -265,7 +265,7 @@ g.soil??='Loam';g.depth??=.36;g.impact??=1;g.dig??='Enabled'
 function soilPanel(w){
 settings()
 let title=document.createElement('h3');title.textContent='World deformation';w.append(title)
-field(w,'Ground',g,'soil',['Rigid','Packed dirt','Loam','Mud'])
+field(w,'Ground',g,'soil',['Rigid','Packed dirt','Loam','Mud','Sand'])
 field(w,'Maximum rut depth (m)',g,'depth','number',.03,1.5)
 field(w,'Landing strength',g,'impact','number',0,4)
 field(w,'J / K earthmoving',g,'dig',['Enabled','Disabled'])
@@ -277,6 +277,7 @@ let h=baseSurface[k]+d;surface[k]=h
 let a=terrainMesh.geometry.attributes
 a.position.setY(k,h)
 paint.copy(meadow).lerp(sand,T.MathUtils.clamp(h/4,0,1)).lerp(stone,T.MathUtils.clamp(-h/3,0,1))
+if(g.soil==='Sand')paint.set('#d6b678')
 paint.lerp(d<-.11?deep:clay,Math.min(.96,Math.abs(d)*13))
 a.color.setXYZ(k,paint.r,paint.g,paint.b)
 if(collider)collider.setHeightValueAtIndex(k%N,N-1-Math.floor(k/N),h)
@@ -338,7 +339,7 @@ if(removed>0)earth.pile(cx,cz,rr,removed*(rut?.65:1),(k,v)=>{
 })
 if(changed)upload()
 }
-function softness(){return {'Packed dirt':.32,Loam:1,Mud:1.85}[g.soil]||0}
+function softness(){return {'Packed dirt':.32,Loam:1,Mud:1.85,Sand:1.35}[g.soil]||0}
 function tracks(dt,drop){
 if(!canDig())return
 car.wheelInfos.forEach((w,i)=>{
@@ -2647,7 +2648,7 @@ let relax=clamp((reference+2)*h/(.23*width),.016,.85)
 u.sx+=(u.slip-u.sx)*relax;u.sy+=(u.alpha-u.sy)*Math.min(.85,relax*Math.sqrt((n.sidewall??54250)/54250))
 let rain=lastClimate==='Rain',snow=lastClimate==='Snow',sport=d.compound==='Sport',dirt=d.compound==='All terrain',cargo=d.compound==='Commercial'
 const local=groundInfo(u.p.x,u.p.z)
-let terrain=ground?({Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[local.material]||.94)*local.grip:1
+let terrain=ground?({Sand:dirt?.74:.56,Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[local.material]||.94)*local.grip:1
 u.lift=P4.waterLift(u,vx,rain?(n.film??4):0)
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)
@@ -2674,7 +2675,7 @@ let loss=Math.max(0,fx*long-fy*vy)
 u.heat=clamp(u.heat+loss/(5200*width),0,190)
 u.wear=clamp(u.wear+loss/17000000*(u.heat>110?2.5:1),0,1)
 u.v.addScaledVector(tangent,-Math.sign(vx)*Math.min(Math.abs(vx),load*h*u.w*(u.flat?.14:(ground?.024:.012)/Math.sqrt(pressure))))
-if(ground&&canDig()&&Math.abs(vx)>.05)stamp(u.p.x,u.p.z,.26+n.width*.5,-Math.abs(vx)*h*.07*softness()*clamp(load/(2300*width),0,2.5)*(1+Math.min(1,Math.abs(u.slip))),true)
+if(ground&&canDig()&&Math.abs(vx)>.05)stamp(u.p.x,u.p.z,.26+n.width*.5,-Math.abs(vx)*h*.07*softness()*(local.material==='Sand'?earth.sandSlip(u.slip,load):1)*clamp(load/(2300*width),0,2.5)*(1+Math.min(1,Math.abs(u.slip))),true)
 return radius
 }
 function solveRig(dt){
