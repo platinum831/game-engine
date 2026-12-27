@@ -180,7 +180,55 @@ export function engineLab(plan,apply){
  refresh()
  button('Apply engine',()=>{if(valid()){apply(draft);d.close()}})
  button('Cancel',()=>d.close())
+ const results=document.createElement('section')
+ results.id='dynoResults'
+ button('Run engine dyno',()=>{if(valid())report(results,engineSweep(draft),'Engine')})
  // tools
+ d.append(results)
  d.onclose=()=>d.remove()
  d.showModal()
+}
+
+// Controlled full-throttle sweep under an imposed speed ramp. Never mutate the driving rig.
+export function engineSweep(r,seconds=12){
+ validateEngine(r)
+ const low=r.idle??900,high=r.redline??6900
+ const state={gas:1,rpm:low,speed:0}
+ const rows=[]
+ for(let i=0;i<=600;i++){
+  state.rpm=low+(high-low)*i/600
+  const torque=protectionStep(r,state,seconds/600,inductionStep(r,state,seconds/600))
+  if(i%10===0)rows.push({rpm:Math.round(state.rpm),torqueNm:torque,powerKW:torque*state.rpm/9549.2966,boostBar:state.boost,coolantC:state.coolant,oilBar:state.oilBar})
+ }
+ return rows
+}
+function report(parent,rows,label){
+ parent.replaceChildren()
+ const best=key=>rows.reduce((a,b)=>a[key]>b[key]?a:b)
+ const torque=best('torqueNm'),power=best('powerKW')
+ const summary=document.createElement('p')
+ summary.textContent=label+' · '+torque.torqueNm.toFixed(1)+' Nm at '+torque.rpm+' rpm · '+power.powerKW.toFixed(1)+' kW at '+power.rpm+' rpm'
+ parent.append(summary)
+ const csv=document.createElement('button')
+ csv.textContent='Export CSV'
+ csv.onclick=()=>{
+  const keys=Object.keys(rows[0])
+  const text=[keys.join(','),...rows.map(row=>keys.map(k=>row[k].toFixed(4)).join(','))].join('\n')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));link.download='Relay-'+label+'.csv';link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+ }
+ parent.append(csv)
+ // chart
+ const scroll=document.createElement('div')
+ scroll.style.cssText='overflow:auto;max-height:180px'
+ const table=document.createElement('table')
+ table.style.cssText='width:100%;text-align:right;font:13px monospace'
+ const head=table.insertRow()
+ for(const k of Object.keys(rows[0]))head.insertCell().textContent=k
+ for(const row of rows){
+  const tr=table.insertRow()
+  for(const value of Object.values(row))tr.insertCell().textContent=value.toFixed(2)
+ }
+ scroll.append(table);parent.append(scroll)
 }

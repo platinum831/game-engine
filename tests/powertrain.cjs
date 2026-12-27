@@ -103,6 +103,17 @@ await p.fill('[data-engine=torque]','460')
 await p.locator('#engineLab').getByText('Apply engine',{exact:true}).click()
 assert.equal(await p.inputValue('[data-rig=torque]'),'460')
 }
+{
+const rows=E.engineSweep(base)
+assert.equal(rows.length,61);assert.equal(rows.at(-1).rpm,6900)
+assert.ok(rows.every(row=>row.powerKW>0&&row.oilBar>0))
+await click('engineLabBtn')
+await p.getByText('Run engine dyno',{exact:true}).click()
+assert.equal(await p.locator('#dynoResults tr').count(),62)
+const [csv]=await Promise.all([p.waitForEvent('download'),p.getByText('Export CSV',{exact:true}).click()])
+assert.match(require('fs').readFileSync(await csv.path(),'utf8'),/^rpm,torqueNm,powerKW/)
+await p.keyboard.press('Escape')
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)
