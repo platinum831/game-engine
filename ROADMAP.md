@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **112** ・ 🟡 Partial **13** ・ 🔵 Planned **97** ・ ⚪ Later **3**
+🟢 Available **113** ・ 🟡 Partial **13** ・ 🔵 Planned **96** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -124,7 +124,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Hydroplaning | Tires | 🟢 Available |
 | Mud buildup inside tread | Tires | 🟢 Available |
 | Custom tread designer | Tires | 🟢 Available |
-| Suspension Lab | Dedicated editors | 🔵 Planned |
+| Suspension Lab | Dedicated editors | 🟢 Available |
 | Tire Lab | Dedicated editors | 🔵 Planned |
 | Four-post suspension shaker | Test equipment | 🔵 Planned |
 | Articulation ramp | Test equipment | 🟢 Available |

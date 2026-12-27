@@ -2211,6 +2211,10 @@ if(a.solid){
 $('viewLab').value=projection='Orbit';resetLab();labNotice('Axle inserted. All new nodes and links are editable.')
 })
 }
+function tuneAxle(tire){
+ P4.tuningLab(plan,tire,draft=>{rigCheck(draft,false);saveLab();plan=draft;resetLab()})
+}
+click('suspLab',()=>tuneAxle(false))
 click('axleRig',axleTool)
 click('audit',()=>{
 try{rigCheck(plan)

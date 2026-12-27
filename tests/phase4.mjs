@@ -87,3 +87,7 @@ assert.ok(u.mud[24]<.01)
 {
 assert.equal(F.tread({pattern:'01234567'},10),2)
 }
+
+{
+assert.equal(typeof F.tuningLab,'function')
+}

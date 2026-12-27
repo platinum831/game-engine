@@ -166,3 +166,73 @@ export function designer(n,commit){
  action(d,'Apply tread',()=>{commit(pattern.join(''));d.close()})
  action(d,'Cancel',()=>d.close())
 }
+
+export function tuningLab(plan,tire,apply){
+ const d=modal(tire?'Tire Lab':'Suspension Lab')
+ const draft=structuredClone(plan)
+ const select=document.createElement('select')
+ d.append(select)
+ draft.nodes.forEach((n,i)=>{
+  if(n.hub)select.add(new Option('Hub '+i+' · '+(n.layout||'Custom')+' · '+(n.x<0?'Left':'Right'),i))
+ })
+ const form=document.createElement('div')
+ const graph=document.createElement('canvas')
+ graph.width=560;graph.height=170
+ graph.style.cssText='width:100%;height:auto;position:static;display:block;margin:16px 0'
+ const caption=document.createElement('p')
+ d.append(form,graph,caption)
+ if(!select.options.length){
+  caption.textContent='Insert an axle first.'
+  action(d,'Close',()=>d.close());return
+ }
+ function refresh(){
+  form.replaceChildren()
+  const id=+select.value,n=draft.nodes[id]
+  const springs=draft.beams.filter(e=>e.type==='Spring'&&(e.a===id||e.b===id))
+  function field(obj,k,title,min,max,base){
+   const l=document.createElement('label'),el=document.createElement('input')
+   l.textContent=title;l.style.cssText='display:flex;justify-content:space-between;margin:8px 0'
+   el.type='number';el.min=min;el.max=max;el.step='any';el.value=k==='psi'?(obj[k]||base):(obj[k]??base);el.dataset.tune=k
+   el.oninput=()=>{if(el.value!==''&&el.checkValidity()){obj[k]=+el.value;plot()}}
+   l.append(el);form.append(l)
+  }
+  if(tire){
+   field(n,'width','Width · m',.03,1.5,.25)
+   field(n,'psi','Inflation · psi',5,80,plan.psi)
+   field(n,'sidewall','Sidewall stiffness · N/m',10000,200000,54250)
+   field(n,'film','Rain film · mm',0,15,4)
+   action(form,'Edit tread',()=>designer(n,pattern=>{n.pattern=pattern;plot()}))
+  }else{
+   field(n,'caster','Caster · °',-15,25,0)
+   field(n,'kpi','Kingpin inclination · °',-20,35,0)
+   field(n,'scrub','Scrub radius · mm',-150,150,0)
+   field(n,'toe','Toe-in · °',-6,6,0)
+   springs.forEach((b,i)=>{
+    field(b,'k','Spring '+(i+1)+' · N/m',100,300000,b.k)
+    field(b,'c','Damper '+(i+1)+' · N·s/m',0,20000,b.c)
+   })
+  }
+  function plot(){
+   const ctx=graph.getContext('2d')
+   const samples=Array.from({length:101},(_,i)=>{
+    const x=i*(tire?.0005:.001)
+    if(tire)return tireRate(n,(n.psi||plan.psi)/32,n.width/.25)*x*(1+2.4*x/n.r)
+    return springs.reduce((sum,b)=>{
+     const a=draft.nodes[b.a],v=draft.nodes[b.b],r=Math.hypot(a.x-v.x,a.y-v.y,a.z-v.z)
+     return sum+b.k*x*springFactor(b,r-x,r)
+    },0)
+   })
+   const peak=Math.max(1,...samples)
+   ctx.fillStyle='#091923';ctx.fillRect(0,0,560,170)
+   ctx.strokeStyle='#ffb357';ctx.lineWidth=3;ctx.beginPath()
+   samples.forEach((f,i)=>ctx.lineTo(20+i*5.2,148-118*f/peak));ctx.stroke()
+   ctx.fillStyle='#edf7ff';ctx.font='14px sans-serif';ctx.fillText(Math.round(peak)+' N',20,22)
+   ctx.fillText('0',20,164);ctx.fillText(tire?'50 mm':'100 mm',480,164)
+   caption.textContent=tire?'Estimated radial force by deflection':'Combined spring force by axial compression · '+springs.length+' direct springs'
+  }
+  plot()
+ }
+ select.onchange=refresh;refresh()
+ action(d,'Apply settings',()=>{if(!d.querySelector('input:invalid')){apply(draft);d.close()}})
+ action(d,'Cancel',()=>d.close())
+}
