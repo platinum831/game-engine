@@ -173,9 +173,14 @@ export function engineLab(plan,apply){
   if(bad){bad.reportValidity();return false}
   validateEngine(draft);return true
  }
+ const preview=document.createElement('div')
+ preview.id='tuneChart'
+ form.before(preview)
+ const baseline=engineSweep(plan)
  function refresh(){
   summary.textContent=litres(draft).toFixed(3)+' L · '+draft.cylinders+' cylinders · '+draft.idle+'–'+draft.redline+' rpm'
-  // live graph
+  d.querySelector('#dynoResults')?.replaceChildren()
+  if(!form.querySelector(':invalid'))chart(preview,engineSweep(draft),baseline)
  }
  refresh()
  button('Apply engine',()=>{if(valid()){apply(draft);d.close()}})
@@ -228,7 +233,8 @@ function report(parent,rows,label){
   setTimeout(()=>URL.revokeObjectURL(link.href),5000)
  }
  parent.append(csv)
- // chart
+ const plot=document.createElement('div')
+ parent.append(plot);chart(plot,rows)
  const scroll=document.createElement('div')
  scroll.style.cssText='overflow:auto;max-height:180px'
  const table=document.createElement('table')
@@ -280,4 +286,44 @@ export function chassisSweep(r,gear=1){
   if(i%120===0)rows.push({rpm:Math.round(state.rpm),torqueNm:wheelTorque,powerKW:force*speed/1000,rollerKmh:speed*3.6,shaftBroken:Number(!!state.shaftBroken)})
  }
  return rows
+}
+
+function chart(host,rows,baseline=[]){
+ const canvas=document.createElement('canvas')
+ canvas.width=800;canvas.height=260
+ canvas.style.cssText='width:100%;height:auto;position:static;display:block;margin:10px 0'
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#091926';ctx.fillRect(0,0,800,260)
+ ctx.font='14px Segoe UI'
+ const all=rows.concat(baseline)
+ const xmax=Math.max(1,...all.map(r=>r.rpm))
+ const curves=[['torqueNm','#ffb454','Nm'],['powerKW','#66d8ef','kW']]
+ const x=r=>64+670*r.rpm/xmax
+ for(let i=0;i<=5;i++){
+  const y=220-i*36
+  ctx.fillStyle='#254052';ctx.fillRect(64,y,670,1)
+  ctx.fillStyle='#c5d2df';ctx.textAlign='center'
+  ctx.fillText(Math.round(i*xmax/5)+' rpm',64+i*134,243)
+ }
+ for(const [key,color,label] of curves){
+  const right=key==='powerKW',peak=Math.max(1,...all.map(r=>r[key]))
+  ctx.fillStyle=color;ctx.textAlign=right?'left':'right'
+  for(let i=0;i<=5;i++)ctx.fillText(Math.round(i*peak/5),right?740:58,225-i*36)
+  ctx.fillText(label,right?740:58,22)
+  for(const series of [baseline,rows]){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(series===baseline?[6,5]:[])
+   for(const r of series)ctx.lineTo(x(r),220-180*Math.max(0,r[key])/peak)
+   ctx.stroke()
+  }
+ }
+ const readout=document.createElement('div')
+ function show(row){
+  readout.textContent=row.rpm+' rpm · '+row.torqueNm.toFixed(1)+' Nm · '+row.powerKW.toFixed(1)+' kW'+(baseline.length?' · Dashed lines show original tune':'')
+ }
+ show(rows[0])
+ canvas.onpointermove=e=>{
+  const at=e.offsetX*800/canvas.clientWidth
+  show(rows.reduce((a,b)=>Math.abs(x(a)-at)<Math.abs(x(b)-at)?a:b))
+ }
+ host.replaceChildren(canvas,readout)
 }

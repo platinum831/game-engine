@@ -127,6 +127,16 @@ await p.getByText('Run chassis dyno',{exact:true}).click()
 assert.match(await p.innerText('#dynoResults'),/rollerKmh/)
 await p.keyboard.press('Escape')
 }
+{
+await click('engineLabBtn')
+const preview=p.locator('#tuneChart canvas')
+const before=await preview.evaluate(c=>c.toDataURL())
+await p.fill('[data-engine=point2]','65')
+assert.notEqual(await preview.evaluate(c=>c.toDataURL()),before)
+await p.getByText('Run engine dyno',{exact:true}).click()
+assert.equal(await p.locator('#dynoResults canvas').count(),1)
+await p.keyboard.press('Escape')
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)

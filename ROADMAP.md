@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **145** ・ 🟡 Partial **8** ・ 🔵 Planned **69** ・ ⚪ Later **3**
+🟢 Available **146** ・ 🟡 Partial **8** ・ 🔵 Planned **68** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -148,7 +148,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Clutch engagement and wear | Engine & drivetrain | 🟢 Available |
 | Driveshaft twisting and snapping | Engine & drivetrain | 🟢 Available |
 | Differential locking | Engine & drivetrain | 🟢 Available |
-| Dynamometer and tuning graphs | Engine & drivetrain | 🔵 Planned |
+| Dynamometer and tuning graphs | Engine & drivetrain | 🟢 Available |
 | Engine Lab | Dedicated editors | 🟢 Available |
 | Engine dynamometer | Test equipment | 🟢 Available |
 | Chassis dynamometer | Test equipment | 🟢 Available |
