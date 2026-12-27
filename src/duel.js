@@ -1408,7 +1408,8 @@ u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)
 }
 u.p.addScaledVector(u.v,h)}
-for(let b of s.beams){if(b.e.stroke)ramStep(b,s===rig?(Number(!!keys.KeyI)-Number(!!keys.KeyU)):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
+for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.KeyK)-Number(!!keys.KeyJ):0,h)
+if(b.e.stroke)ramStep(b,s===rig?(Number(!!keys.KeyI)-Number(!!keys.KeyU)):0,h);b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
 for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
@@ -1908,7 +1909,11 @@ obj.gradeMPa??=640;list(num('gradeMPa','Bolt strength · MPa',0,2000))
 list(['shear','Bolt in shear','checkbox'])
 if(obj.type==='Spring'){
  obj.springKind??='Coil'
- list(['springKind','Spring type',['Coil','Leaf']])
+ list(['springKind','Spring type',['Coil','Leaf','Air']])
+ if(obj.springKind==='Air'){
+  obj.ride??=1;obj.airBar??=5
+  list(num('ride','Ride ratio · J down / K up',.75,1.25),num('airBar','Bag pressure · bar',1,12))
+ }
  if(obj.springKind==='Leaf'){obj.leaves??=4;list(num('leaves','Leaves per pack',1,12))}
 }
 obj.stroke??=0;list(num('stroke','Hydraulic travel ± m · U / I',0,3))
@@ -2098,7 +2103,7 @@ const layout=elem('select',elem('label',p,'Suspension layout'))
 layout.id='axleLayout'
 const kind=elem('select',elem('label',p,'Spring type'))
 kind.id='springKind'
-for(const value of ['Coil','Leaf'])kind.add(new Option(value,value))
+for(const value of ['Coil','Leaf','Air'])kind.add(new Option(value,value))
 for(const name of ['Independent','Solid axle','Double wishbone','MacPherson strut','Four-link'])elem('option',layout,name).value=name
 layout.onchange=()=>a.solid=['Solid axle','Four-link'].includes(layout.value)
 elem('p',p,'Build two suspended wheel hubs on a box section. Start with a front axle, then add a rear axle.')
