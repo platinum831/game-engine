@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Guardrail','Timber','Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -35,6 +35,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Brick wall')return bricks(x,y,z,w)
  if(tool==='Concrete')return [part('Concrete',[x,y+1,z],[w,2,.42],'#a9a69f',24)]
  if(tool==='Timber')return [part('Wood',[x,y+.5,z],[w,1,.4],'#b27845',12)]
+ if(tool==='Guardrail')return [part('Guardrail',[x,y+.8,z],[w,.52,.19],'#acb6be',40),...[-1,1].map(sign=>part('Post',[x+sign*w*.44,y+.43,z],[.13,.86,.14],'#7b8893',16))]
  // generate
  return []
 }
@@ -276,3 +277,14 @@ export function crack(a){
 }
 
 
+
+export function bend(a,from,boxes){
+ if(a.o.kind!=='Guardrail'||a.bent)return false
+ const geo=new T.BoxGeometry(1,1,1,16,1,1),pos=geo.attributes.position
+ const side=from.z>a.m.position.z?-1:1
+ for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)+side*2*(1-4*pos.getX(i)**2))
+ geo.computeVertexNormals()
+ a.m.geometry=geo;a.bent=side
+ boxes[a.i].setFromObject(a.m)
+ return true
+}

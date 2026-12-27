@@ -66,5 +66,9 @@ W.crack(a);W.crack(a);assert.equal(a.m.children.length,1);assert.ok(a.cracks.geo
 const o=W.generate({},'Timber',[[0,0]],4)[0],bits=[]
 W.fracture({o,m:new T.Group()},(p,s)=>bits.push(s));assert.equal(bits.length,14);assert.ok(bits.every(s=>s.x>s.y))
 }
+{
+const o=W.generate({},'Guardrail',[[0,0]],5)[0],a={o,m:new T.Mesh(),i:0}
+assert.ok(W.bend(a,{z:1},[new T.Box3()]));assert.equal(a.bent,-1);assert.ok(a.m.geometry.boundingBox.min.z<-2)
+}
 // next
 console.log('World construction and destruction tests passed')

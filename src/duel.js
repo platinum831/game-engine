@@ -1129,6 +1129,7 @@ fragments.push({m,b,v})
 }
 function strike9(a,force){
  if(!a||a.broken||a.dormant||force<3)return
+ if(worlds.bend(a,player.position,boxes))return
  if(force>=(a.health??a.o.hp??20)){destroy(a);return}
  if(elapsed-(a.last9??-1)<.22)return
  a.last9=elapsed
