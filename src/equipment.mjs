@@ -103,6 +103,7 @@ export function lab(plan,apply){
  bind(pump,draft,'machine','Attachment',tools)
  bind(pump,draft,'flow','Pump flow · L/min',75,0,800)
  bind(pump,draft,'relief','Relief · bar',180,1,500)
+ bind(pump,draft,'bucketVolume','Bucket capacity · m³',1,.1,10)
  // attachments
  const picker=document.createElement('select')
  picker.id='cylinderBeam'
@@ -192,6 +193,7 @@ function loader(m){
  part(m.bucket,[m.width,.1,.94],dark,0,-.3,-.46)
  for(const sign of [-1,1])part(m.bucket,[.09,.56,.84],yellow,sign*m.width*.48,-.04,-.42)
  for(let i=-2;i<=2;i++)part(m.bucket,[.12,.12,.32],yellow,i*m.width*.19,-.3,-.99)
+ m.fill=part(m.bucket,[m.width*.86,.48,.71],0x865832,0,-.03,-.43)
  m.tip=pivot(m.bucket,0,-.31,-1.08)
  m.lift=excavator?.62:.12;m.reach=-1.27;m.curl=0;m.slew=0
 }
@@ -227,7 +229,33 @@ export function operate(s,keys,dt,parent,ground){
    span(shell,a,mid);span(ram,mid,v)
   }
   m.label=tool+' · U/I lift · O/L curl'+(excavator?' · [ ] stick · , / slew':'')
-  // scoop
+  scoop(m,ground,dt,s.def.bucketVolume??1)
  }
  // operate
+}
+
+// Consume or deposit only the volume that fits in the affected grid cells.
+export function transfer(grid,p,r,volume,cut){
+ const scale=grid.scale,area=1/(scale*scale)
+ const x=p.x*scale+128,z=p.z*scale+128,R=Math.max(.8,r*scale)
+ let moved=0
+ for(let j=Math.max(0,Math.ceil(z-R));j<=Math.min(256,z+R);j++)
+ for(let i=Math.max(0,Math.ceil(x-R));i<=Math.min(256,x+R);i++){
+  const k=i+257*j,w=1-((i-x)**2+(j-z)**2)/(R*R)
+  if(w<=0||moved>=volume)continue
+  const limit=cut?Math.min(grid.height(k)-p.y,grid.available(k)):grid.room(k)
+  const amount=Math.min(volume-moved,Math.max(0,limit)*area,.09*w*area)
+  if(amount>0){grid.add(k,(cut?-1:1)*amount/area);moved+=amount}
+ }
+ return moved
+}
+export function scoop(m,grid,dt,capacity){
+ const p=m.tip.getWorldPosition(new T.Vector3())
+ m.soil??=0
+ if(grid){
+  if(m.curl<-.75)m.soil-=transfer(grid,p,m.width*.6,Math.min(m.soil,dt*1.6),false)
+  else if(m.curl<.45)m.soil+=transfer(grid,p,m.width*.46,Math.min(capacity-m.soil,dt*.85),true)
+ }
+ m.fill.visible=m.soil>.001;m.fill.scale.y=m.soil/capacity
+ m.label+=' · '+m.soil.toFixed(2)+' m³'
 }

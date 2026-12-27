@@ -38,5 +38,13 @@ for(const machine of ['Loader','Excavator']){
  assert.ok(s.machine.curl>0)
 }
 }
+{
+const edits={},grid={scale:4,height:k=>edits[k]||0,available:()=>3,room:()=>3,add:(k,d)=>edits[k]=(edits[k]||0)+d}
+const moved=E.transfer(grid,{x:0,y:-1,z:0},1,.12,true)
+assert.ok(moved>.1)
+assert.ok(Math.abs(Object.values(edits).reduce((a,b)=>a+b,0)/16+moved)<1e-8)
+assert.equal(E.transfer(grid,{x:3,z:2},1,moved,false),moved)
+assert.ok(Math.abs(Object.values(edits).reduce((a,b)=>a+b,0))<1e-8)
+}
 // next
 console.log('Equipment solver checks passed')

@@ -1611,7 +1611,7 @@ rollStep(s.rollBars??=barsFor(s.beams),h)
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
-if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+((s.bilge||0)+(s.tank||0))/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
+if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+((s.bilge||0)+(s.tank||0)+1600*(s.machine?.soil||0))/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
@@ -2829,6 +2829,14 @@ u.v.addScaledVector(tangent,-Math.sign(vx)*Math.min(Math.abs(vx),load*h*u.w*(u.f
 if(ground&&canDig()&&Math.abs(vx)>.05)stamp(u.p.x,u.p.z,.26+n.width*.5,-Math.abs(vx)*h*.07*softness()*(local.material==='Sand'?earth.sandSlip(u.slip,load):1)*clamp(load/(2300*width),0,2.5)*(1+Math.min(1,Math.abs(u.slip))),true)
 return radius
 }
+function equipmentGround(){
+ if(!canDig())return
+ return {scale:scaleLand,height:k=>surface[k],
+  available:k=>earth.layer(g,-(diffs[k]||0))==='Rigid'?0:6+(diffs[k]||0),
+  room:k=>6-(diffs[k]||0),
+  add(k,d){diffs[k]=(diffs[k]||0)+d;writeVertex(k,diffs[k]);changed=true;peak=Math.max(peak,Math.abs(diffs[k]))},
+  sample:groundSample}
+}
 function solveRig(dt){
 let own=rig,h=dt/6
 for(let s of fleet){if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
@@ -2842,7 +2850,7 @@ if(s.fresh)components(s)
 rigBasis(s);s.yaw=Math.atan2(-s.forward.x,-s.forward.z)
 if(!Number.isFinite(s.mesh.position.x)){reset();fault='Unstable frame. Check the beam settings.';return}
 }
-for(const car of fleet){equipment.operate(car,car===rig?keys:{},dt,worldGroup);traceLoad(car)}
+for(const car of fleet){equipment.operate(car,car===rig?keys:{},dt,worldGroup,equipmentGround());if(car.machine&&changed&&g.land)upload();traceLoad(car)}
 recordTape();heading=own.yaw
 if(freezeAt&&elapsed>=freezeAt){freezeAt=0;pausedRig=true}
 }
