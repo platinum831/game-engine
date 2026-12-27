@@ -54,5 +54,12 @@ assert.ok(s.machine.soil<1&&s.machine.angle>.52)
 E.operate(s,{KeyU:true},2,null,grid)
 assert.equal(s.machine.angle,0)
 }
+{
+const s={def:{pumpDrive:'Mechanical'},rpm:1500,bar:160,flow:45}
+assert.ok(E.takeOff(s,400)<400)
+assert.equal(s.ptoRPM,900)
+s.hydrolocked=true
+assert.equal(E.takeOff(s,400),0);assert.equal(s.pumpScale,0)
+}
 // next
 console.log('Equipment solver checks passed')

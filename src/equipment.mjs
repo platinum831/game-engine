@@ -58,10 +58,12 @@ export function pump(s,keys,h){
  const list=s.cylinders??=s.beams.filter(b=>b.e.stroke)
  let count=0
  for(const b of list)if(!b.broken&&axis(keys,b.e.valve??0))count++
- s.bar=0;s.flow=0
+ const moving=s.def.machine&&s.def.machine!=='None'&&pairs.some((_,i)=>axis(keys,i)!==0)
+ s.bar=moving?Math.min(s.def.relief??180,42+65*(s.machine?.soil||0)):0
+ s.flow=moving?(s.def.flow??75)*(s.pumpScale??1)*.5:0
  for(const b of list)if(!b.broken){
   const input=axis(keys,b.e.valve??0)
-  const result=circuit(s.def,b.e,input,b.force||0,1/Math.max(count,1))
+  const result=circuit(s.def,b.e,input,b.force||0,(s.pumpScale??1)/Math.max(count,1))
   b.maxForce=result.force
   s.bar=Math.max(s.bar,result.pressure)
   s.flow+=result.litres
@@ -105,6 +107,8 @@ export function lab(plan,apply){
  bind(pump,draft,'relief','Relief · bar',180,1,500)
  bind(pump,draft,'bucketVolume','Bucket capacity · m³',1,.1,10)
  bind(pump,draft,'bedLoad','Initial dump load · m³',.5,0,3.3)
+ bind(pump,draft,'pumpDrive','Pump drive',['Independent','Mechanical'])
+ bind(pump,draft,'ptoRatio','PTO speed ratio',.6,.1,2)
  // attachments
  const picker=document.createElement('select')
  picker.id='cylinderBeam'
@@ -212,7 +216,7 @@ export function operate(s,keys,dt,parent,ground){
  const m=s.machine??=makeMachine(tool,parent)
  m.root.position.copy(s.mesh.position);m.root.quaternion.copy(s.rotation)
  const dx=i=>axis(keys,i)
- const speed=dt*clamp((s.def.flow??75)/75,0,2)
+ const speed=dt*clamp((s.def.flow??75)/75,0,2)*(s.pumpScale??1)
  if(m.bucket){
   const excavator=tool==='Excavator'
   m.lift=clamp(m.lift+dx(0)*speed,-.65,1.32)
@@ -286,4 +290,17 @@ function tipBed(m,s,input,dt,speed,ground){
  m.fill.scale.y=m.soil/3.3;m.fill.position.y=.07+.31*m.fill.scale.y
  m.fill.visible=m.soil>.001
  m.label='Dump bed · U/I lower/raise · '+Math.round(m.angle*57.3)+'° · '+m.soil.toFixed(2)+' m³'
+}
+
+// Engine-driven pump with a fixed gear reduction. Power is removed before the clutch.
+export function takeOff(s,torque){
+ const r=s.def
+ if(r.pumpDrive!=='Mechanical'){s.pumpScale=1;return torque}
+ const rpm=s.hydrolocked||s.lostMount||s.engineDamage>=1?0:s.rpm
+ s.ptoRPM=rpm*(r.ptoRatio??.6)
+ const demand=(s.bar||0)*(s.flow||0)/600/.85
+ const available=rpm*torque/9550
+ s.ptoKW=Math.min(demand,available)
+ s.pumpScale=Math.min(1.5,s.ptoRPM/900)*(demand?Math.min(1,available/demand):1)
+ return rpm?Math.max(0,torque-s.ptoKW*9550/rpm):0
 }

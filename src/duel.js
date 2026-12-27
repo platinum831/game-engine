@@ -1098,6 +1098,7 @@ else if((rig||tune)?.ingestion>0)text.push('Intake water '+Math.round((rig||tune
 if((rig||car)&&driver.pump&&driver.pump!=='Off')text.push(driver.pump+' · Tank '+Math.round((rig||tune).tank||0)+' L')
 if((rig||tune)?.bilge>0)text.push('Bilge '+Math.round((rig||tune).bilge)+' L')
 if(liquid)text.push('Water '+waterLine.toFixed(2)+' m')
+if(rig?.def.pumpDrive==='Mechanical')text.push('PTO '+Math.round(rig.ptoRPM||0)+' rpm · '+(rig.ptoKW||0).toFixed(1)+' kW')
 if(rig?.machine?.label)text.push(rig.machine.label)
 if(rig?.cylinders?.length)text.push(Math.round(rig.bar)+' bar · '+Math.round(rig.flow)+' L/min')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
@@ -1525,6 +1526,7 @@ const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
 earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
 s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
+torque=equipment.takeOff(s,torque)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum
