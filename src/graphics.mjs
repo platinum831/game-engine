@@ -65,3 +65,63 @@ export function release(root){
  })
  for(const t of owned)t.dispose()
 }
+
+export function preview(T,parent,o,dialog){
+ const host=document.createElement('section')
+ host.innerHTML='<h3>Material Lab</h3><label>Light angle<input id="lightAngle" type="range" min="-180" max="180" value="40"></label><button id="sampleShape">Show cube</button>'
+ parent.prepend(host)
+ const renderer=new T.WebGLRenderer({antialias:true})
+ renderer.setSize(320,200,false)
+ const canvas=renderer.domElement
+ canvas.id='surfacePreview'
+ canvas.style.cssText='display:block;position:static;width:100%;height:auto;max-width:360px;background:#17222b'
+ host.prepend(canvas)
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,1.6,.1,20)
+ scene.background=new T.Color(0x192530);camera.position.z=3.8
+ const sphere=new T.SphereGeometry(1,48,32),cube=new T.BoxGeometry(1.45,1.45,1.45)
+ const mat=new T.MeshStandardMaterial(),sample=new T.Mesh(sphere,mat)
+ sample.rotation.set(.25,.53,0)
+ const key=new T.DirectionalLight(0xffecd2,3),rim=new T.DirectionalLight(0x87baff,2)
+ rim.position.set(-2,2,-1)
+ scene.add(sample,key,rim,new T.HemisphereLight(0xdcefff,0x49342a,.7))
+ const angle=host.querySelector('input'),shape=host.querySelector('button')
+ let dirty=true,last,slots={},frame,closed=false
+ shape.onclick=()=>{
+  sample.geometry=sample.geometry===sphere?cube:sphere
+  shape.textContent=sample.geometry===sphere?'Show cube':'Show sphere'
+  dirty=true
+ }
+ function disposeMaps(){for(const map of Object.values(slots))map.dispose()}
+ function close(){
+  if(closed)return
+  closed=true;cancelAnimationFrame(frame)
+  dialog.removeEventListener('close',close)
+  disposeMaps();mat.dispose();sphere.dispose();cube.dispose();renderer.dispose();renderer.forceContextLoss()
+ }
+ dialog.addEventListener('close',close)
+ function draw(){
+  if(closed||!host.isConnected||!dialog.open)return close()
+  if(last!==o.tex||!mat.userData.initialized){
+   disposeMaps();slots=textures(T,o);last=o.tex
+   if(o.tex){
+    slots.map=new T.TextureLoader().load(o.tex)
+    slots.map.colorSpace=T.SRGBColorSpace
+    slots.map.wrapS=slots.map.wrapT=T.RepeatWrapping
+   }
+   mat.map=null;mat.userData.initialized=true;dirty=true
+  }
+  const stamp=[angle.value,o.color,o.alpha,o.metal,o.rough,o.glow,o.emitColor,o.normalStrength,o.occlusion,o.repeat,...Object.values(slots).map(t=>t.version)].join(',')
+  if(stamp!==host.dataset.state||dirty){
+   for(const t of Object.values(slots))t.repeat.set(o.repeat,o.repeat)
+   mat.color.set(o.tex?0xffffff:o.color);mat.opacity=o.alpha;mat.transparent=o.alpha<1
+   mat.roughness=o.rough;mat.metalness=o.metal;mat.emissiveIntensity=o.glow
+   bind(mat,o,slots)
+   const a=+angle.value*Math.PI/180
+   key.position.set(Math.sin(a),.55,Math.cos(a))
+   renderer.render(scene,camera)
+   host.dataset.state=stamp;dirty=false
+  }
+  frame=requestAnimationFrame(draw)
+ }
+ draw()
+}

@@ -795,6 +795,7 @@ else if(tab==='Materials'){
 let b=block('Surface • '+o.name)
 o.normalStrength??=1;o.occlusion??=1;o.emitColor??=o.color
 fields(b,o,[['color','Base color','color'],['emitColor','Emission color','color'],['normalStrength','Normal strength','number',0,4],['occlusion','Occlusion strength','number',0,2]])
+graphics.preview(T,b,o,setup)
 graphics.mapInputs(b,o,drawStudio)
 fields(b,o,[['rough','Roughness','number',0,1],['metal','Metalness','number',0,1],['alpha','Opacity','number',.05,1],['glow','Emission','number',0,4],['repeat','Texture tiling','number',1,32],['fx','Particles',['Off','Smoke','Fire','Sparks','Fountain']]])
 let file=elem('input',b);file.type='file';file.accept='image/png,image/jpeg,image/webp'

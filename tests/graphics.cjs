@@ -14,6 +14,10 @@ async function materials(){
  await p.getByRole('button',{name:'Materials',exact:true}).click()
 }
 await materials()
+await click('sampleShape')
+assert.equal(await p.innerText('#sampleShape'),'Show sphere')
+await p.fill('#lightAngle','-60')
+await p.waitForFunction(()=>document.querySelector('#surfacePreview').parentElement.dataset.state.startsWith('-60,'))
 const png=await p.evaluate(()=>document.createElement('canvas').toDataURL())
 for(const key of ['normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap']){
  await p.setInputFiles('[data-map='+key+']',{name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png.split(',')[1],'base64')})
