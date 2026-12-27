@@ -280,3 +280,13 @@ export function studio(b,g,input){
   voice?.pulse('impact',hz,.32,time)
  }
 }
+
+// Normalize the standard raycast vehicle to the same mixer inputs as Frame Lab rigs.
+const truck={def:{cylinders:8},beams:[]}
+export function standard(player,car,tune,speed,throttle,crush){
+ Object.assign(truck,{mesh:player,speed,gas:throttle,rpm:tune.rpm,gear:tune.gear,engineDamage:1-tune.engine})
+ truck.hubs=car.wheelInfos.map(w=>({load:w.suspensionForce,slip:w.sliding?Math.max(.28,1-w.skidInfo):0}))
+ truck.beams=car.wheelInfos.map(w=>({e:{type:'Spring'},strain:(w.suspensionLength-w.suspensionRestLength)/Math.max(.01,w.suspensionRestLength)}))
+ if(crush&&crush.last!==truck.last){truck.last=crush.last;impact(truck,'Metal',crush.impact||0)}
+ return [truck]
+}

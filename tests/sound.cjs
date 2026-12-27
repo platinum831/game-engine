@@ -39,7 +39,9 @@ mix.g.levelsAudio={engine:0,impact:.25};voice.tick(rig)
 check(voice.loops.engine.level===0&&voice.loops.harmonic.level===0,'mute engine')
 mix.g.hitPitch=2;mix.g.hitTail=.5;voice.pulse('impact',400,.4,.2)
 check(voice.lastPulse.hz===800&&voice.lastPulse.level===.1&&voice.lastPulse.seconds===.1,'impact controls')
-// checks
+const [truck]=S.standard(rig.mesh,{wheelInfos:[{suspensionForce:1000,sliding:true,skidInfo:.3,suspensionLength:.4,suspensionRestLength:.5}]},{rpm:2000,engine:1,gear:2},15,.5,null)
+  check(S.skid(truck)>0&&S.flex(truck)[0]>.1&&S.firing(truck)>100,'standard truck')
+  // checks
   const buffer=await c.startRendering()
   const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)
   check(power(1)>power(0)&&power(1)>.001,'spatial stereo energy')
