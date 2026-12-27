@@ -22,6 +22,9 @@ export function controls(parent,g,input){
  input(parent,g,'erosion','Rain erosion',['Off','On'])
  g.rocks??='Off'
  input(parent,g,'rocks','Rockslides on steep slopes',['Off','On'])
+ g.ice??='Off';g.iceStrength??=1600
+ input(parent,g,'ice','Lake ice · 64 m square',['Off','On'])
+ input(parent,g,'iceStrength','Ice load threshold · N', 'number',200,15000)
  // terrain fields
 }
 
@@ -82,4 +85,11 @@ export function rockStep(b,dt,height){
  }
  b.vy-=9.81*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt
  if(b.y<y+b.r){b.y=y+b.r;b.vy=Math.abs(b.vy)*.24}
+}
+
+export function iceDamage(state,id,load,speed,dt,strength){
+ if(!state||id<0||id>=1024)return false
+ const over=Math.max(0,load/strength-1)
+ state[id]=Math.min(1,state[id]+dt*(over*2+Math.max(0,-speed-1)*load/strength*15))
+ return state[id]>=1
 }

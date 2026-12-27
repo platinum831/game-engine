@@ -176,7 +176,7 @@ let correction=d>0?box.min[k]-b.max[k]-.0001:box.max[k]-b.min[k]+.0001
 p[k]+=correction;b.min[k]+=correction;b.max[k]+=correction
 if(k==='y'){grounded=d<0;velocity=grounded&&role==='Bounce'?Math.max(12,g.jump*1.6):0}
 }}
-let groundY=groundSample(p.x,p.z)
+let groundY=iceFloor(p.x,p.z,b.min.y,780,velocity,dt,groundSample(p.x,p.z))
 if(b.min.y<=groundY&&velocity<=0){if(velocity< -5&&canDig()){stamp(p.x,p.z,1.15,-Math.min(.48,(-velocity-5)*.032)*g.impact*softness(),true);groundY=groundSample(p.x,p.z)}p.y+=groundY-b.min.y+.0001;velocity=0;grounded=true;b.setFromObject(player)}
 }
 if(p.y< -60){reset();return}
@@ -962,6 +962,17 @@ scene.background.set(g.sky).multiplyScalar(light*(sky==='Clear'?1:.67))
 scene.fog=new T.FogExp2(scene.background,sky==='Fog'?.069:sky==='Clear'?.006:.019)
 return hour
 }
+let iceSheet,iceCells
+function iceFloor(x,z,bottom,load,speed,dt,level){
+ if(!iceSheet||Math.abs(x)>=32||Math.abs(z)>=32||bottom>g.sea+.16||bottom<g.sea-.5||level>=g.sea+.12)return level
+ const id=Math.floor((z+32)/2)*32+Math.floor((x+32)/2)
+ if(iceCells[id]>=1)return level
+ if(earth.iceDamage(iceCells,id,load,speed,dt,g.iceStrength??1600)){
+  iceSheet.setMatrixAt(id,new T.Matrix4().makeScale(0,0,0));iceSheet.instanceMatrix.needsUpdate=true
+  burst(new V(x,g.sea,z),'Glass',8);return level
+ }
+ return g.sea+.12
+}
 let falling=[]
 function rockslide(dt){
  for(const b of falling){
@@ -980,6 +991,13 @@ function rockslide(dt){
  falling=falling.filter(b=>!b.dead)
 }
 function initRuntime(){
+ iceSheet=null
+ if(g.ice==='On'&&g.water==='Lake'){
+  iceCells=new Float32Array(1024)
+  iceSheet=new T.InstancedMesh(new T.BoxGeometry(1.995,.12,1.995),new T.MeshStandardMaterial({color:0xbce4ed,roughness:.16}),1024)
+  for(let i=0;i<1024;i++)iceSheet.setMatrixAt(i,new T.Matrix4().makeTranslation(i%32*2-31,g.sea+.06,Math.floor(i/32)*2-31))
+  worldGroup.add(iceSheet)
+ }
  falling=[]
  if(g.land&&g.rocks==='On'){
   for(let k=258;k<surface.length-258&&falling.length<24;k+=11){
@@ -1502,6 +1520,7 @@ if(g.land&&u.old.distanceToSquared(p)>r*r*.25){
  if(t!=null)p.lerpVectors(u.old,p,t)
 }
 norm.set(0,1,0);let surfaceY=n.hub&&g.land?samplePatch(u,p.x,p.z,r):groundSample(p.x,p.z)
+surfaceY=iceFloor(p.x,p.z,p.y-r,n.hub?u.own.mass*9.81/u.own.hubs.length:n.m*9.81,u.v.y,h,surfaceY)
 u.postSpeed=0
 if(n.hub&&u.own.obj.shaker){
  const {pads,a,hz}=u.own.obj.shaker

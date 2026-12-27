@@ -47,5 +47,11 @@ const b={x:0,z:0,y:.3,r:.3,vx:0,vy:0,vz:0}
 for(let i=0;i<60;i++)W.rockStep(b,1/60,(x,z)=>-x)
 assert.ok(b.x>1&&b.vx>0)
 }
+{
+const cells=new Float32Array(1024)
+assert.equal(W.iceDamage(cells,1,700,0,.5,1500),false)
+assert.equal(W.iceDamage(cells,1,4500,-4,.1,1500),true)
+assert.equal(cells[0],0)
+}
 // next
 console.log('Phase 6 simulation tests passed')
