@@ -1,3 +1,4 @@
+import {tireRate} from './suspension.mjs'
 
 // Equivalent semi-elliptical pack. The helper leaf engages progressively in compression.
 export function springFactor(e,length,rest){
@@ -216,7 +217,7 @@ export function tuningLab(plan,tire,apply){
    const ctx=graph.getContext('2d')
    const samples=Array.from({length:101},(_,i)=>{
     const x=i*(tire?.0005:.001)
-    if(tire)return tireRate(n,(n.psi||plan.psi)/32,n.width/.25)*x*(1+2.4*x/n.r)
+    if(tire)return tireCurve(n,plan.psi,x)
     return springs.reduce((sum,b)=>{
      const a=draft.nodes[b.a],v=draft.nodes[b.b],r=Math.hypot(a.x-v.x,a.y-v.y,a.z-v.z)
      return sum+b.k*x*springFactor(b,r-x,r)
@@ -235,4 +236,8 @@ export function tuningLab(plan,tire,apply){
  select.onchange=refresh;refresh()
  action(d,'Apply settings',()=>{if(!d.querySelector('input:invalid')){apply(draft);d.close()}})
  action(d,'Cancel',()=>d.close())
+}
+
+export function tireCurve(n,psi,deflection){
+ return tireRate(n,Math.min(2.5,Math.max(.28,(n.psi||psi)/32)),Math.min(2.5,Math.max(.45,n.width/.25)))*deflection*(1+2.4*deflection/n.r)
 }

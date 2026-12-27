@@ -2214,6 +2214,7 @@ $('viewLab').value=projection='Orbit';resetLab();labNotice('Axle inserted. All n
 function tuneAxle(tire){
  P4.tuningLab(plan,tire,draft=>{rigCheck(draft,false);saveLab();plan=draft;resetLab()})
 }
+click('tireLab',()=>tuneAxle(true))
 click('suspLab',()=>tuneAxle(false))
 click('axleRig',axleTool)
 click('audit',()=>{

@@ -91,3 +91,8 @@ assert.equal(F.tread({pattern:'01234567'},10),2)
 {
 assert.equal(typeof F.tuningLab,'function')
 }
+
+{
+const n={width:.25,r:.4}
+assert.ok(F.tireCurve(n,40,.04)>F.tireCurve(n,20,.04))
+}
