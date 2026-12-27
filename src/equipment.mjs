@@ -112,7 +112,7 @@ export function lab(plan,apply){
  function refresh(){
   const e=draft.beams[+picker.value]||{}
   report.textContent='Extension '+(circuit(draft,e,1,0).force/1000).toFixed(1)+' kN · Retraction '+(circuit(draft,e,-1,0).force/1000).toFixed(1)+' kN'
-  // station
+  measure(e)
  }
  function choose(){
   bank.replaceChildren()
@@ -128,7 +128,28 @@ export function lab(plan,apply){
  }
  picker.onchange=choose
  function button(label,action){const b=document.createElement('button');b.textContent=label;b.onclick=action;d.append(b)}
- // diagnostics
+ const bench=section(),test={load:30,direction:'Extend'}
+ bind(bench,test,'load','Pressure station · resisting kN',30,0,2000)
+ bind(bench,test,'direction','Test direction',['Extend','Retract'])
+ const gauge=document.createElement('output')
+ gauge.id='pressureResult';d.append(gauge)
+ const plot=document.createElement('canvas')
+ plot.width=640;plot.height=132
+ plot.style.cssText='position:static;display:block;width:100%;height:auto;margin:12px 0'
+ d.append(plot)
+ function measure(e){
+  const reverse=test.direction==='Retract',a=station(draft,e,test.load,reverse)
+  gauge.textContent=[a.bar.toFixed(1)+' bar',a.flow.toFixed(1)+' L/min',a.speed.toFixed(3)+' m/s',a.kw.toFixed(2)+' kW',a.stalled?'Stalled':'Moving'].join(' · ')
+  const ctx=plot.getContext('2d'),limit=circuit(draft,e,reverse?-1:1,0).force/1000
+  ctx.fillStyle='#091721';ctx.fillRect(0,0,640,132)
+  ctx.fillStyle='#e8eeef';ctx.fillText('Flow vs load · 0 to '+(limit*1.2).toFixed(1)+' kN',12,15)
+  ctx.beginPath();ctx.strokeStyle='#4bdec7';ctx.lineWidth=2
+  for(let i=0;i<=120;i++){
+   const point=station(draft,e,i*limit/100,reverse)
+   ctx.lineTo(12+i*5,115-88*point.flow/Math.max(1,draft.flow))
+  }
+  ctx.stroke()
+ }
  choose()
  button('Apply equipment',()=>{
   if(d.querySelector(':invalid'))return d.querySelector(':invalid').reportValidity()
@@ -137,4 +158,10 @@ export function lab(plan,apply){
  button('Cancel',()=>d.close())
  d.onclose=()=>d.remove()
  d.showModal()
+}
+
+export function station(cfg,e,load,reverse){
+ const sample=circuit(cfg,e,reverse?-1:1,load*1000)
+ const speed=Math.abs(sample.speed)
+ return {bar:sample.pressure,flow:sample.litres,speed,kw:load*speed,stalled:speed===0}
 }

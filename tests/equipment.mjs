@@ -23,5 +23,10 @@ E.pump(state,{KeyI:true},.1);assert.ok(Math.abs(state.flow-20)<.01)
 {
 assert.equal(typeof E.lab,'function')
 }
+{
+const a=E.station({flow:45,relief:180},{},24,false)
+assert.ok(a.kw>0&&a.flow>0)
+assert.ok(E.station({relief:80},{},60,true).stalled)
+}
 // next
 console.log('Equipment solver checks passed')
