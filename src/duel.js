@@ -1,3 +1,4 @@
+import * as sound7 from './vehicleSound.mjs'
 import * as stage7 from './stage7.mjs'
 import * as graphics from './graphics.mjs'
 import * as P4 from './phase4.mjs'
@@ -143,13 +144,16 @@ velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
 bindFamily();physics();initRuntime();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
+window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
+window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
 function start(){
+if(!standalone)sound7.unlock()
 if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
 player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert('Assign Player behavior to an object first.')
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){simulateTick(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -200,7 +204,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
-if(running){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1))}
+if(running){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,fleet)}
 stage7.quality(renderer,g.detailPreset,delta);const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
@@ -760,11 +764,12 @@ if(running)return;draft=structuredClone(g);sourceIdx=idx;tab=t;setup.showModal()
 }
 function drawStudio(){
 content.replaceChildren();$('tabs').replaceChildren()
-for(let v of ['Scenes','World','Graphics','Materials','Animation','Logic','Vehicles','Input','Plugins'])button($('tabs'),v,()=>{tab=v;drawStudio()}).classList.toggle('active',tab===v)
+for(let v of ['Scenes','World','Graphics','Audio','Materials','Animation','Logic','Vehicles','Input','Plugins'])button($('tabs'),v,()=>{tab=v;drawStudio()}).classList.toggle('active',tab===v)
 let o=draft.objects[sourceIdx];fill(draft,options)
 if(o)fill(o,objDefaults)
 $('pickObject').replaceChildren(...draft.objects.map((m,i)=>new Option(m.name,i)));$('pickObject').value=sourceIdx
 $('pickObject').onchange=()=>{sourceIdx=+$('pickObject').value;drawStudio()}
+if(tab==='Audio'){sound7.settings(block('Sound'),draft,input);return}
 if(tab==='Graphics'){stage7.settings(block('Rendering'),draft,input);return}
 if(tab==='Scenes'){
 let b=block('Campaign • goals advance to the next scene')

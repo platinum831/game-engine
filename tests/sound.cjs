@@ -1,0 +1,26 @@
+const {chromium}=require('playwright')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge'})
+ try{
+ const p=await browser.newPage()
+ const code=require('fs').readFileSync('src/vehicleSound.mjs','base64')
+ await p.evaluate(async code=>{
+  const S=await import('data:text/javascript;base64,'+code)
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+  const c=new OfflineAudioContext(2,24000,48000)
+  const pos={x:3,y:0,z:-3},rig={mesh:{position:pos},def:{cylinders:4},gas:1,speed:18,rpm:3200,gear:2,hubs:[],beams:[]}
+  const mix=new S.Mix(c,{})
+  const voice=mix.attach(rig)
+  mix.listener({x:0,y:0,z:0},{x:0,y:0,z:-1})
+  voice.move(pos)
+  check(voice.pan.positionX.value===3,'source position')
+  voice.pulse('test',180,.12,.1)
+  // checks
+  const buffer=await c.startRendering()
+  const power=i=>buffer.getChannelData(i).reduce((sum,x)=>sum+x*x,0)
+  check(power(1)>power(0)&&power(1)>.001,'spatial stereo energy')
+  mix.stop()
+ },code)
+ console.log('Offline Web Audio rendering passed')
+ }finally{await browser.close()}
+})()
