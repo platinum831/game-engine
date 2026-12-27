@@ -1126,7 +1126,9 @@ if(car){b=new C.Body({mass:Math.max(.25,size.x*size.y*size.z*25),shape:new C.Box
 fragments.push({m,b,v})
 }
 function destroy(a){
-if(a.broken)return;a.broken=true;a.m.visible=false;objectsWorld.push(a.m);if(a.rb)sim.removeBody(a.rb)
+if(a.broken)return
+if(a.o.siteId)for(const child of actors)if(child.o.siteParent===a.o.siteId){child.m.visible=false;child.broken=true;objectsWorld.push(child.m)}
+a.broken=true;a.m.visible=false;objectsWorld.push(a.m);if(a.rb)sim.removeBody(a.rb)
 let size=boxes[a.i].getSize(new V()),lo=boxes[a.i].min
 for(let x=0;x<4;x++)for(let y=0;y<4;y++)for(let z=0;z<2;z++){
 let s=new V(size.x/4,size.y/4,size.z/2);chunk(new V(x+.5,y+.5,z+.5).multiply(s).add(lo),s.multiplyScalar(.94),a.o.color,5)}

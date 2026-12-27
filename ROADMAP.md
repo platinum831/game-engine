@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **180** ・ 🟡 Partial **6** ・ 🔵 Planned **36** ・ ⚪ Later **3**
+🟢 Available **181** ・ 🟡 Partial **6** ・ 🔵 Planned **35** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -249,7 +249,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Automatic intersections | World building | 🟢 Available |
 | Procedural cities | World building | 🔵 Planned |
 | Forest and vegetation painting | World building | 🔵 Planned |
-| Procedural buildings | World building | 🔵 Planned |
+| Procedural buildings | World building | 🟢 Available |
 | Bridges and tunnels | World building | 🔵 Planned |
 | Terrain texture painting | World building | 🔵 Planned |
 | Heightmap import | World building | 🔵 Planned |

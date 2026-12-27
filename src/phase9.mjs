@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Road']
+const modes=['Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -25,6 +25,7 @@ export function road(g,points,w){
 export function generate(g,tool,points,w,seed){
  const [x,z]=points[0],y=elevation(g,x,z)
  if(tool==='Road')return road(g,points,w)
+ if(tool==='Building')return building(x,y,z,Math.max(3,w),seed)
  // generate
  return []
 }
@@ -88,4 +89,23 @@ function junctions(g,out){
   added.push(box('Intersection',[x,elevation(g,x,z)+.052,z],[w,.022,w],'#55616b','Decor',{junction:true}))
  }
  out.push(...added)
+}
+
+function random(seed){
+ let n=seed|0
+ return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
+}
+export function building(x,y,z,w,seed){
+ const rng=random(seed),floors=1+Math.floor(rng()*5),h=floors*3.2
+ const tint=['#ba8362','#788593','#ded0ac'][Math.floor(rng()*3)]
+ const items=[box('Building',[x,y+h/2,z],[w,h,w],tint,'Building',{hp:28+floors*8})]
+ const parent=items[0].siteId=[x,z,seed].join('/')
+ const add=(n,p,s,c)=>items.push(box(n,p,s,c,'Decor',{siteParent:parent}))
+ add('Roof',[x,y+h+.12,z],[w+.35,.24,w+.35],'#354350')
+ add('Entrance',[x,y+1.15,z+w/2+.06],[1.3,2.3,.12],'#283139')
+ for(let i=0;i<floors;i++)for(const sign of [-1,1]){
+  add('Windows',[x,y+i*3.2+2,z+sign*(w/2+.02)],[w*.81,1.13,.04],'#395875')
+  add('Windows',[x+sign*(w/2+.02),y+i*3.2+2,z],[.04,1.13,w*.81],'#395875')
+ }
+ return items
 }

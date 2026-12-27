@@ -12,5 +12,10 @@ assert.throws(()=>W.road({},[[0,0]],2))
 const g={objects:W.road({objects:[]},[[-10,0],[10,0]],4)}
 assert.equal(W.road(g,[[0,-10],[0,10]],4).filter(o=>o.junction).length,1)
 }
+{
+const a=W.building(0,1,2,5,17)
+assert.deepEqual(a,W.building(0,1,2,5,17));assert.ok(a.length>=7)
+assert.equal(a[1].siteParent,a[0].siteId)
+}
 // next
 console.log('World construction and destruction tests passed')
