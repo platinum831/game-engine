@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **159** ・ 🟡 Partial **6** ・ 🔵 Planned **57** ・ ⚪ Later **3**
+🟢 Available **160** ・ 🟡 Partial **6** ・ 🔵 Planned **56** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -174,7 +174,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Flowing rivers | Water | 🟢 Available |
 | Dynamic displacement | Water | 🟢 Available |
 | Vehicle wakes | Water | 🟢 Available |
-| Splashes | Water | 🔵 Planned |
+| Splashes | Water | 🟢 Available |
 | Flooding and drainage | Water | 🔵 Planned |
 | Vehicle water ingestion | Water | 🔵 Planned |
 | Engine hydrolocking | Water | 🔵 Planned |

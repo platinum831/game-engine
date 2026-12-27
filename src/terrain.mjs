@@ -124,3 +124,8 @@ export function wakeHeight(x,z,ripples){
  }
  return height
 }
+
+export function spray(prev,depth,vertical,speed){
+ if(depth<=0||!prev)return 0
+ return prev.depth<=0?Math.min(30,Math.ceil(4+Math.abs(vertical)*3)):speed>4?Math.min(8,Math.floor(speed*.5)):0
+}

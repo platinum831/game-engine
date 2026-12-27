@@ -68,5 +68,9 @@ const ripples=[{x:0,z:0,strength:.3,age:1}]
 assert.ok(W.wakeHeight(3.4,0,ripples)>.1)
 assert.equal(W.wakeHeight(30,0,ripples),0)
 }
+{
+assert.equal(W.spray({depth:0},.2,-5,0),19)
+assert.equal(W.spray({depth:1},.2,0,0),0)
+}
 // next
 console.log('Phase 6 simulation tests passed')

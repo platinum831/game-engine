@@ -953,7 +953,7 @@ function disturb(dt){
  immersed=[]
  for(const target of (fleet.length?fleet.map(s=>s.mesh):[player])){
   const p=target.position
-  if(!earth.wet(g,p.x))continue
+  if(!earth.wet(g,p.x)){priorWet.set(target,{x:p.x,y:p.y,z:p.z,depth:0,age:0});continue}
   const depth=clamp(g.sea-p.y+.85,0,1.4)
   if(depth>0)immersed.push({x:p.x,z:p.z,depth})
   const prev=priorWet.get(target)
@@ -964,7 +964,8 @@ function disturb(dt){
    if(ripples.length>32)ripples.shift()
    age=0
   }
-  // splash
+  const spray=earth.spray(prev,depth,prev&&dt?(p.y-prev.y)/dt:0,speed)
+  if(spray&&(!prev.depth||age===0))burst(new V(p.x,wave(p.x,p.z),p.z),'Fountain',spray)
   priorWet.set(target,{x:p.x,z:p.z,y:p.y,depth,age})
  }
 }
