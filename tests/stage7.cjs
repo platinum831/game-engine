@@ -19,6 +19,7 @@ await set('lens','On')
 await set('lamps','On')
 await set('mirror','On')
 await set('finish','On')
+await set('detailPreset','Adaptive')
 // settings
 await click('accept')
 await click('play')
@@ -32,6 +33,9 @@ const {mark}=await import('../src/stage7.mjs')
 const u={n:{}}
 mark(u,12,1);assert.ok(u.scuff>.5)
 mark(u,80,5);assert.equal(u.scuff,1)
+const {adjustScale}=await import('../src/stage7.mjs')
+assert.ok(adjustScale(1,35)<1&&adjustScale(1,12)>1)
+await p.waitForFunction(()=>document.querySelector('[data-quality=Adaptive]'))
 // verify
 await click('play')
 assert.deepEqual(errors,[])

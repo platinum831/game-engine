@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **126** ・ 🟡 Partial **10** ・ 🔵 Planned **86** ・ ⚪ Later **3**
+🟢 Available **127** ・ 🟡 Partial **10** ・ 🔵 Planned **85** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -202,7 +202,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Dynamic headlights | Rendering | 🟢 Available |
 | Functional mirrors | Rendering | 🟢 Available |
 | Paint scratches, dents and dirt | Rendering | 🟢 Available |
-| Quality presets and automatic optimization | Rendering | 🔵 Planned |
+| Quality presets and automatic optimization | Rendering | 🟢 Available |
 | 3D positional sound | Audio | 🔵 Planned |
 | RPM-based engine sounds | Audio | 🔵 Planned |
 | Exhaust customization | Audio | 🔵 Planned |

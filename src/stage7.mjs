@@ -9,6 +9,8 @@ export function settings(b,g,input){
  toggle('lamps','Vehicle headlights')
  toggle('mirror','Rear-view mirror')
  toggle('finish','Rig paint wear and dirt')
+ g.detailPreset??='Original'
+ input(b,g,'detailPreset','Quality',['Original','Economy','Balanced','High','Adaptive'])
  // fields
 }
 const switches=['lens','clouds','shafts','ssao']
@@ -195,4 +197,21 @@ export function paint(geometry,material,positions){
 export function mark(u,speed,sliding){
  if(u.n.hub||speed<1)return
  u.scuff=Math.min(1,(u.scuff||0)+.045*speed+.005*sliding)
+}
+
+export function adjustScale(scale,ms){
+ return Math.min(1.5,Math.max(.55,scale+(ms>24?-.15:ms<15?.1:0)))
+}
+let frames=0,total=0,scale=1,lastPreset
+export function quality(renderer,mode='Original',ms){
+ if(mode!==lastPreset){frames=total=0;scale=1;lastPreset=mode}
+ if(mode==='Adaptive'&&ms>0&&ms<1000){
+  total+=ms
+  if(++frames>=45){scale=adjustScale(scale,total/frames);total=frames=0}
+ }
+ const base=Math.min(devicePixelRatio,2)
+ const value=({Economy:base*.65,Balanced:Math.min(1,base),High:base,Adaptive:Math.min(2,base*scale)})[mode]||base
+ if(renderer.getPixelRatio()!==value)renderer.setPixelRatio(value)
+ renderer.shadowMap.enabled=mode!=='Economy'
+ renderer.domElement.dataset.quality=mode
 }

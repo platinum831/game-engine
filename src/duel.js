@@ -201,7 +201,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1))}
-const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
+stage7.quality(renderer,g.detailPreset,delta);const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -2529,6 +2529,7 @@ if(z)impulse(d,kickHit,-z,-z*corr)
 if(a.own!==b.own){
 let one=a.own,two=b.own
 if(firstTouch<0&&closing>.3){firstTouch=elapsed;if(autoFreeze)freezeAt=elapsed+.28}
+if(g.finish==='On'){stage7.mark(a,closing,0);for(const node of [b,c,d])stage7.mark(node,closing,0)}
 one.touches++;two.touches++
 one.impact=Math.max(one.impact,closing);two.impact=Math.max(two.impact,closing)
 }else a.own.fold++
