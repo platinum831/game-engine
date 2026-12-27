@@ -58,5 +58,9 @@ assert.equal(list.length,24)
 assert.ok(W.fracture({o:list[0],m:new T.Group()},(...a)=>calls.push(a)))
 assert.equal(calls.length,1);assert.equal(list[1].hp,6)
 }
+{
+const a={i:1,o:W.generate({},'Concrete',[[0,0]],3)[0],m:new T.Group()}
+W.crack(a);W.crack(a);assert.equal(a.m.children.length,1);assert.ok(a.cracks.geometry.attributes.position.count>30)
+}
 // next
 console.log('World construction and destruction tests passed')

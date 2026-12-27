@@ -1127,6 +1127,14 @@ let v=new V((Math.random()-.5)*speed,Math.random()*speed,(Math.random()-.5)*spee
 if(car){b=new C.Body({mass:Math.max(.25,size.x*size.y*size.z*25),shape:new C.Box(new C.Vec3(size.x/2,size.y/2,size.z/2)),collisionFilterGroup:2,collisionFilterMask:1});b.velocity.copy(v);b.position.copy(p);b.angularVelocity.set(2,3,1);sim.addBody(b)}
 fragments.push({m,b,v})
 }
+function strike9(a,force){
+ if(!a||a.broken||a.dormant||force<3)return
+ if(force>=(a.health??a.o.hp??20)){destroy(a);return}
+ if(elapsed-(a.last9??-1)<.22)return
+ a.last9=elapsed
+ a.health=(a.health??a.o.hp??20)-force
+ worlds.crack(a)
+}
 function destroy(a){
 if(a.broken)return
 if(a.o.siteId)for(const child of actors)if(child.o.siteParent===a.o.siteId){child.m.visible=false;child.broken=true;objectsWorld.push(child.m)}
@@ -1181,7 +1189,7 @@ if(o.frames?.length||o.npc&&o.npc!=='Still'){boxes[i].setFromObject(m);if(rb){rb
 let hit=box.intersectsBox(boxes[i])||(['Building','Solid'].includes(o.role)&&box.clone().expandByScalar(.06).intersectsBox(boxes[i]))
 if(o.role==='Spikes'&&rig)for(const car of fleet)for(const u of car.hubs)if(boxes[i].distanceToPoint(u.p)<u.n.r)u.punctured=true
 if(hit&&o.role==='Spikes'&&car)tune.flat.fill(true)
-if(o.role==='Building'&&hit&&keys.KeyE&&elapsed-(a.strike||0)>.32){a.strike=elapsed;a.health=(a.health??o.hp??20)-6;if(a.health<=0)destroy(a)}
+if(o.role==='Building'&&hit&&keys.KeyE&&elapsed-(a.strike||0)>.32){a.strike=elapsed;strike9(a,6)}
 for(let [j,r] of (o.rules||[]).entries()){
 let cond=({Start:true,Touch:hit,Interact:hit&&keys.KeyE,Timer:elapsed-(a.last[j]||0)>=Math.max(.05,+r.arg||1),'Has item':bag[r.arg]>0,Crash:crush?.last>0})[r.event]
 if(cond&&!a.done[j]){
@@ -1337,7 +1345,7 @@ for(let c of sim.contacts){
 let b=c.bi===body?c.bj:c.bj===body?c.bi:null;if(!b)continue
 let a=actors[b.relay];if(!a||a.broken)continue
 let v=Math.abs(prior.dot(c.ni))
-if(a.o.role==='Building'&&v*driver.mass/450>=(a.o.hp??20))destroy(a)
+if(a.o.role==='Building')strike9(a,v*driver.mass/450)
 }
 }
 
@@ -1621,7 +1629,7 @@ else{let best=Infinity,axis='y',sign=1
 for(let k of ['x','y','z'])for(let s of [-1,1]){let sep=rotated?a.half[k]-s*q[k]:s>0?b.max[k]-q[k]:q[k]-b.min[k];if(sep<best){axis=k;sign=s;best=sep}}
 norm.setScalar(0);norm[axis]=sign;dist=-best}
 if(rotated)norm.applyQuaternion(a.q)
-if(a.m.role==='Building'&&-norm.dot(u.v)*u.own.mass/450>(a.m.hp||20)){destroy(actors[a.i]);continue}
+if(a.m.role==='Building'){strike9(actors[a.i],-norm.dot(u.v)*u.own.mass/450);if(actors[a.i]?.broken)continue}
 contact(u,norm,r-dist,h,false,a.m.surfaceSound)}
 }
 function integrate(s,h){let r=s.def

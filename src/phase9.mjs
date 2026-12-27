@@ -1,6 +1,6 @@
 
 import * as T from '../src/package/build/three.module.js'
-const modes=['Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
+const modes=['Concrete','Brick wall','Texture brush','Tunnel','Bridge','Forest brush','Scatter','City','Building','Road']
 const box=(name,p,s,color,role='Decor',props={})=>({shape:'Box',name,p,s,color,role,r:[0,0,0],spin:0,range:0,...props})
 export function elevation(g,x,z){
  if(!g.land)return 0
@@ -33,6 +33,7 @@ export function generate(g,tool,points,w,seed,source){
  if(tool==='Bridge')return crossingKit(g,points,w,false)
  if(tool==='Tunnel')return crossingKit(g,points,w,true)
  if(tool==='Brick wall')return bricks(x,y,z,w)
+ if(tool==='Concrete')return [part('Concrete',[x,y+1,z],[w,2,.42],'#a9a69f',24)]
  // generate
  return []
 }
@@ -246,4 +247,21 @@ export function fracture(a,chunk,world){
  if(o.kind==='Brick'){chunk(p,s,o.color);return true}
  // materials
  return false
+}
+
+export function crack(a){
+ if(a.cracks||a.o.kind!=='Concrete')return
+ const pts=[],rng=random(a.i+29)
+ for(const side of [-.504,.504])for(let i=0;i<5;i++){
+  let x=0,y=0
+  for(let j=1;j<=6;j++){
+   const angle=i*1.257+rng()*.45,u=Math.cos(angle)*j*.078,v=Math.sin(angle)*j*.078
+   pts.push(x,y,side,u,v,side,u,v,side,u+.05*rng(),v+.075*rng(),side)
+   x=u;y=v
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+ a.cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x292c30}))
+ a.m.add(a.cracks)
 }
