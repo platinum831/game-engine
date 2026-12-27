@@ -1356,7 +1356,7 @@ u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
 }
 const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=new V(),vtmp=new V(),diff=new V()
 function contact(u,normal,depth,h,ground){
-let r=u.own,d=r.def,n=u.n,normalSpeed=u.v.dot(normal),closing=-normalSpeed
+let r=u.own,d=r.def,n=u.n,normalSpeed=u.v.dot(normal)-(ground?u.postSpeed||0:0),closing=-normalSpeed
 if(!ground&&closing>3&&firstTouch<0&&autoFreeze){firstTouch=elapsed;freezeAt=elapsed+.28}
 if(closing>3&&u.active)r.impact=Math.max(r.impact,closing)
 if(n.hub&&normal.dot(r.up)>.38){
@@ -1377,6 +1377,15 @@ if(g.land&&u.old.distanceToSquared(p)>r*r*.25){
  if(t!=null)p.lerpVectors(u.old,p,t)
 }
 norm.set(0,1,0);let surfaceY=n.hub&&g.land?samplePatch(u,p.x,p.z,r):groundSample(p.x,p.z)
+u.postSpeed=0
+if(n.hub&&u.own.obj.shaker){
+ const {pads,a,hz}=u.own.obj.shaker
+ const index=pads.findIndex(q=>Math.abs(p.x-q.x)<.425&&Math.abs(p.z-q.z)<.475)
+ if(index>=0){
+  const motion=P4.postMotion(u.own.testTime||0,index,a,hz)
+  surfaceY=motion.height;u.postSpeed=motion.speed
+ }
+}
 if(p.y-r<surfaceY){
 if(!n.hub){let left=groundSample(p.x-.08,p.z),right=groundSample(p.x+.08,p.z),front=groundSample(p.x,p.z-.08),back=groundSample(p.x,p.z+.08)
 norm.set(Number.isFinite(left-right)?left-right:0,.16,Number.isFinite(front-back)?front-back:0).normalize()}
@@ -2307,6 +2316,17 @@ if(layout==='Drop test'){
  car.p[1]=clamp(+settings.heightM||5,.2,50)-Math.min(...car.rig.nodes.map(n=>n.x*Math.sin(angle)+n.y*Math.cos(angle)-n.r))
  box('Landing pad',[0,-.1,12],[12,.2,12],'#b66c35','Solid')
 }
+if(layout==='Four-post shaker'){
+ g.objects.splice(1,1)
+ const car=g.objects[0],a=clamp(+settings.mm||45,5,120)/1000
+ car.launch=0;car.p[1]+=2*a;car.articulation=true
+ car.shaker={a,hz:clamp(+settings.hz||1.5,.1,8),pads:[]}
+ for(const n of P4.posts(car.rig.nodes)){
+  const x=n.x,z=car.p[2]+n.z
+  car.shaker.pads.push({x,z,index:g.objects.length})
+  box('Shaker pad',[x,a-.04,z],[.85,.08,.95],'#e99436')
+ }
+}
 if(layout==='Articulation ramp'){
  g.objects.splice(1,1)
  const car=g.objects[0],wheels=car.rig.nodes.filter(n=>n.hub)
@@ -2373,7 +2393,7 @@ click('range',rangePicker)
 click('rangeApply',()=>{
 let a=choices[+$('alphaCar').value],b=choices[+$('betaCar').value]
 if($('layoutD').value==='Rear-end'&&+$('vTwo').value>=+$('vOne').value)return alert('Choose a faster launch speed for the driver than for the target.')
-checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,torque:$('benchNm').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
+checkpoint();arena(a,b,$('layoutD').value,clamp(+$('vOne').value,0,140),clamp(+$('vTwo').value,0,140),clamp(+$('shiftD').value,-7,7),{mm:$('postMM').value,hz:$('postHz').value,width:$('barW').value,height:$('barH').value,yaw:$('barYaw').value,torque:$('benchNm').value,wind:$('windKmh').value,windYaw:$('windAngle').value,pulse:$('pulseMs').value,rise:$('rollRise').value,heightM:$('dropHeight').value,roll:$('dropRoll').value})
 g.pauseAfter=$('freezeD').checked;$('arenaDlg').close()
 })
 click('rangeAdd',()=>{
@@ -2437,6 +2457,11 @@ if(!rig)return
 for(let s of fleet)s.mesh.userData.draw(s,showBeams)
 $('carsNow').textContent=fleet.map((s,j)=>(s===rig?'▶ ':'')+(j+1)+'  '+s.obj.name+'   '+Math.round(s.speed*3.6)+' km/h   •   '+s.broken.size+' broken   •   '+Math.round(s.damage*100)+'% strain').join('\n')
 if(rig.obj.wind)$('carsNow').textContent+='\nDrag '+(rig.dragN||0).toFixed(1)+' N · '+(rig.windPa||0).toFixed(1)+' Pa'
+if(rig.obj.shaker){
+ const {pads,a,hz}=rig.obj.shaker
+ pads.forEach((q,i)=>{meshes[q.index].position.y=P4.postMotion(rig.testTime||0,i,a,hz).height-.04})
+ $('carsNow').textContent+=pads.length?'\nFour posts · '+hz+' Hz · ±'+Math.round(a*1000)+' mm':'\nSelect a four-wheel rig'
+}
 if(rig.obj.articulation){
  const wheels=rig.hubs.filter(u=>u.active)
  const heights=wheels.map(u=>u.p.y-u.n.r)
@@ -2659,13 +2684,13 @@ return (middle*4+a+b+l+rr)/8
 click('reportTest',()=>download(JSON.stringify(crashReport(),null,2),'report.json'))
 function fixtureUI(){
  const mode=$('layoutD').value
- const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],'Articulation ramp':['rollRise'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
+ const fields={Barrier:['barW','barH','barYaw'],'Drop test':['dropHeight','dropRoll'],'Four-post shaker':['postMM','postHz'],'Articulation ramp':['rollRise'],Rollover:['rollRise'],'Crash sled':['pulseMs'],'Wind tunnel':['windKmh','windAngle'],'Rigidity bench':['benchNm']}[mode]
  for(const input of $('fixture').querySelectorAll('input'))input.parentElement.hidden=!fields?.includes(input.id)
  $('fixture').hidden=!fields;$('fixture').open=!!fields
  $('betaCar').closest('section').hidden=!!fields
  $('rangeAdd').hidden=!!fields
  $('shiftD').parentElement.hidden=!!fields&&!['Barrier','Rollover'].includes(mode)
- $('vOne').parentElement.hidden=['Drop test','Wind tunnel','Rigidity bench'].includes(mode)
+ $('vOne').parentElement.hidden=['Four-post shaker','Drop test','Wind tunnel','Rigidity bench'].includes(mode)
 }
 $('layoutD').onchange=()=>{
 fixtureUI()

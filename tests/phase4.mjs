@@ -96,3 +96,10 @@ assert.equal(typeof F.tuningLab,'function')
 const n={width:.25,r:.4}
 assert.ok(F.tireCurve(n,40,.04)>F.tireCurve(n,20,.04))
 }
+
+{
+assert.equal(F.postMotion(0,1,.05,1).height,.1)
+assert.equal(F.postMotion(0,3,.05,1).height,0)
+assert.ok(F.postMotion(0,0,.04,1).speed>0)
+assert.equal(F.posts(Array.from({length:6},(_,z)=>({hub:true,z})))[2].z,4)
+}

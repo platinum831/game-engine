@@ -241,3 +241,13 @@ export function tuningLab(plan,tire,apply){
 export function tireCurve(n,psi,deflection){
  return tireRate(n,Math.min(2.5,Math.max(.28,(n.psi||psi)/32)),Math.min(2.5,Math.max(.45,n.width/.25)))*deflection*(1+2.4*deflection/n.r)
 }
+
+export function postMotion(time,index,amplitude,hz){
+ const phase=2*Math.PI*(time*hz+index*.25)
+ return {height:amplitude*(1+Math.sin(phase)),speed:amplitude*hz*2*Math.PI*Math.cos(phase)}
+}
+export function posts(nodes){
+ const wheels=nodes.filter(n=>n.hub).sort((a,b)=>a.z-b.z)
+ if(wheels.length<4)return []
+ return [...wheels.slice(0,2),...wheels.slice(-2)]
+}
