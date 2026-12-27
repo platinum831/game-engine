@@ -53,5 +53,10 @@ assert.equal(W.iceDamage(cells,1,700,0,.5,1500),false)
 assert.equal(W.iceDamage(cells,1,4500,-4,.1,1500),true)
 assert.equal(cells[0],0)
 }
+{
+const g={water:'River',riverWidth:12,flow:4}
+assert.equal(W.current(g,0),4);assert.equal(W.current(g,7),0)
+assert.ok(!W.wet(g,-8)&&W.wet(g,1))
+}
 // next
 console.log('Phase 6 simulation tests passed')

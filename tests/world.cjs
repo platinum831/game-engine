@@ -11,6 +11,8 @@ const click=id=>p.locator('#'+id).click()
 await click('studioBtn')
 await p.getByRole('button',{name:'World',exact:true}).click()
 await p.getByText('Create flat editable terrain',{exact:true}).click()
+await p.selectOption('[data-field=water]','River')
+await p.fill('[data-field=flow]','4')
 // options
 await click('accept')
 await click('play')

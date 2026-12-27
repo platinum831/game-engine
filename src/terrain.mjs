@@ -25,6 +25,9 @@ export function controls(parent,g,input){
  g.ice??='Off';g.iceStrength??=1600
  input(parent,g,'ice','Lake ice · 64 m square',['Off','On'])
  input(parent,g,'iceStrength','Ice load threshold · N', 'number',200,15000)
+ g.riverWidth??=15;g.flow??=3
+ input(parent,g,'riverWidth','River width · m','number',2,100)
+ input(parent,g,'flow','Z current · m/s','number',-15,15)
  // terrain fields
 }
 
@@ -92,4 +95,12 @@ export function iceDamage(state,id,load,speed,dt,strength){
  const over=Math.max(0,load/strength-1)
  state[id]=Math.min(1,state[id]+dt*(over*2+Math.max(0,-speed-1)*load/strength*15))
  return state[id]>=1
+}
+
+export function current(g,x){
+ if(g.water!=='River')return 0
+ return (g.flow??3)*Math.max(0,1-(2*x/(g.riverWidth??15))**2)
+}
+export function wet(g,x){
+ return g.water==='Lake'||(g.water==='River'&&Math.abs(x)<=(g.riverWidth??15)/2)
 }

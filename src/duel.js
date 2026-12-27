@@ -818,7 +818,7 @@ let file=elem('input',b);file.type='file';file.accept='.json';file.onchange=asyn
 elem('p',b,'Choose a Relay project above to append its active scene.')
 }else if(tab==='World'){
 let b=block('Atmosphere')
-fields(b,draft,[['weather','Weather',['Clear','Fog','Rain','Snow','Changing']],['hour','Start hour','number',0,24],['day','Seconds per day • 0 freezes time','number',0,3600],['water','Water',['Off','Lake']],['sea','Water level'],['waves','Wave height','number',0,3]])
+fields(b,draft,[['weather','Weather',['Clear','Fog','Rain','Snow','Changing']],['hour','Start hour','number',0,24],['day','Seconds per day • 0 freezes time','number',0,3600],['water','Water',['Off','Lake','River']],['sea','Water level'],['waves','Wave height','number',0,3]])
 b=block('Landscape');earth.controls(b,draft,input);fields(b,draft,[['extent','Terrain',['Local','Endless']],['width','Editable width (m)',['64','128','256','512']],['hills','Outer hill amplitude','number',0,25]])
 button(b,'Create flat editable terrain',()=>{draft.land=Array(4225).fill(0);delete draft.edits;delete draft.packing;drawStudio()})
 elem('p',b,'Endless streams seeded hills around the player. Width stretches the editable height grid, including saved tracks. Larger areas have coarser ground samples. Delete solid floors that cover it.')
@@ -946,7 +946,7 @@ objectsWorld=[];effects=[];fragments=[];tiles.clear();actors=[];lastTile=lastCli
 scene.fog=null;sun.intensity=2.3;sun.position.set(9,16,7);ambient.intensity=1.7
 $('telemetry').hidden=true;restoreCar()
 }
-function wave(x,z){return g.sea+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
+function wave(x,z){if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return g.sea+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
 function weather(){
 let sky=g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather
 if(lastClimate!==sky){
@@ -1009,7 +1009,7 @@ function initRuntime(){
   }
  }
 fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;stream()
-if(g.water==='Lake'){liquid=new T.Mesh(new T.PlaneGeometry(150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
+if(g.water==='Lake'||g.water==='River'){liquid=new T.Mesh(new T.PlaneGeometry(g.water==='River'?(g.riverWidth??15):150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
 actors=g.objects.map((o,i)=>{
 let m=meshes[i],rb=car?sim.bodies.find(b=>b.relay===i):null
 if(o.role==='Traffic'||o.npc==='Traffic'){if(car&&!rb){let s=boxes[i].getSize(new V()).multiplyScalar(.5);rb=new C.Body({type:C.Body.KINEMATIC,shape:new C.Box(new C.Vec3(...s.toArray()))});rb.position.copy(m.position);sim.addBody(rb)}}
@@ -1052,7 +1052,7 @@ if(g.land&&(lastClimate==='Snow'||hasSnow)&&(snowTimer+=dt)>=.5){
  upload();snowTimer=0
 }
 if(cloud){cloud.position.copy(p);let a=cloud.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(lastClimate==='Snow'?2:19);a.setY(i,y< -12?17:y)}a.needsUpdate=true}
-if(liquid){liquid.position.set(Math.round(p.x),0,Math.round(p.z));let a=liquid.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,wave(a.getX(i)+liquid.position.x,a.getZ(i)+liquid.position.z));a.needsUpdate=true;liquid.geometry.computeVertexNormals()}
+if(liquid){liquid.position.set(g.water==='River'?0:Math.round(p.x),0,Math.round(p.z));let a=liquid.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,wave(a.getX(i)+liquid.position.x,a.getZ(i)+liquid.position.z));a.needsUpdate=true;liquid.geometry.computeVertexNormals()}
 for(let f of [...effects]){f.life-=dt;if(f.life<=0){release(f.m);effects.splice(effects.indexOf(f),1);continue}f.m.position.addScaledVector(f.v,dt);f.v.y-=f.gravity*dt;f.m.material.opacity=f.life/f.max;f.m.rotation.z+=dt*3}
 for(let f of fragments)if(f.b){f.m.position.copy(f.b.position);f.m.quaternion.copy(f.b.quaternion)}
 fxTime+=dt;if(fxTime>.06){fxTime=0;for(let a of actors)if(a.m.visible&&a.o.fx&&a.o.fx!=='Off')burst(a.m.position,a.o.fx,2)
@@ -1140,9 +1140,9 @@ let v=r.value;a.last[j]=elapsed
 switch(r.action){case 'Score':score+=+v||0;break;case 'Message':notice=v;break;case 'Give':give(v);break;case 'Use':use(v);break;case 'Hide':m.visible=false;boxes[i].makeEmpty();break;case 'Destroy':if(m!==player)destroy(a);break;case 'Win':won=true;break;case 'Next':going=true;break;case 'Weather':g.weather=v;break;case 'Jump':if(car)body.velocity.y=+v||7;else velocity=+v||7;break}
 }a.done[j]=r.event!=='Timer'&&cond}
 }
-if(g.water==='Lake'){
+if(earth.wet(g,player.position.x)){
 let depth=wave(player.position.x,player.position.z)-player.position.y
-if(depth>-.2){if(car){body.velocity.y+=clamp(depth+.2,0,1)*18*dt;body.velocity.scale(1-.85*dt,body.velocity)}else{velocity+=(clamp(depth+.2,0,1)*g.gravity*2+(keys.Space?12:0))*dt;velocity*=1-2*dt}}}
+if(depth>-.2){const flow=earth.current(g,player.position.x);if(car){body.velocity.z+=flow*.85*dt;body.velocity.y+=clamp(depth+.2,0,1)*18*dt;body.velocity.scale(1-.85*dt,body.velocity)}else{if(!rig)player.position.z+=flow*dt;velocity+=(clamp(depth+.2,0,1)*g.gravity*2+(keys.Space?12:0))*dt;velocity*=1-2*dt}}}
 bridgeTick(dt)
 }
 function bridgeTick(dt){
@@ -1560,7 +1560,7 @@ for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
 if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h;else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
-if(g.water==='Lake'&&u.p.y<wave(u.p.x,u.p.z)){u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
+if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
 let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
 u.flexDepth=P4.ringStep(u,h)
