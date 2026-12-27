@@ -321,6 +321,7 @@ function canDig(){return !!g.land&&g.soil!=='Rigid'}
 function stamp(x,z,r,amount,rut=false){
 if(!canDig()||![x,z,r,amount].every(Number.isFinite)||!amount)return
 r=T.MathUtils.clamp(r,.25,6)
+let removed=0
 let cx=x*scaleLand+128,cz=z*scaleLand+128,rr=Math.max(1.08,r*scaleLand)
 for(let j=Math.max(0,Math.ceil(cz-rr));j<=Math.min(N-1,cz+rr);j++)for(let i=Math.max(0,Math.ceil(cx-rr));i<=Math.min(N-1,cx+rr);i++){
 let f=((i-cx)**2+(j-cz)**2)/(rr*rr);if(f>=1)continue
@@ -328,8 +329,13 @@ let k=i+j*N,old=diffs[k]||0,falloff=(1-f)**2,delta=amount*falloff
 if(rut){let floor=(g.edits?.[k]||0)-g.depth;delta*=T.MathUtils.clamp((old-floor)/g.depth,0,1);delta=Math.max(Math.min(0,floor-old),delta)}
 let d=T.MathUtils.clamp(old+delta,-6,6)
 if(Math.abs(d-old)<.0000001)continue
+removed+=Math.max(0,old-d)
 diffs[k]=d;writeVertex(k,d);peak=Math.max(peak,Math.abs(d-(g.edits?.[k]||0)));changed=true
 }
+if(removed>0)earth.pile(cx,cz,rr,removed*(rut?.65:1),(k,v)=>{
+ const d=diffs[k]=Math.min(6,(diffs[k]||0)+v)
+ writeVertex(k,d)
+})
 if(changed)upload()
 }
 function softness(){return {'Packed dirt':.32,Loam:1,Mud:1.85}[g.soil]||0}

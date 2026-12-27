@@ -7,5 +7,12 @@ assert.ok(W.mudDepth(g,2,.1,'Rain')>W.mudDepth(g,2,0,'Clear'))
 assert.ok(W.mudGrip(.4)<W.mudGrip(.1))
 assert.equal(W.mudDepth(g,-1,1,'Rain'),0)
 }
+{
+for(const center of [0,128]){
+ let sum=0
+ W.pile(center,center,2,3,(k,d)=>{assert.ok(k>=0&&k<66049);sum+=d})
+ assert.ok(Math.abs(sum-3)<1e-8)
+}
+}
 // next
 console.log('Phase 6 simulation tests passed')

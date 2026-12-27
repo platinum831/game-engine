@@ -13,3 +13,15 @@ export function mudGrip(depth){return 1/(1+1.6*depth)}
 export function controls(parent,g,input){
  // terrain fields
 }
+
+// Equal-area cells. Redistribute removed height to the perimeter, including clipped edges.
+export function pile(cx,cz,r,volume,deposit){
+ if(volume<=0)return
+ const cells=[]
+ for(let j=Math.max(0,Math.floor(cz-r-1));j<=Math.min(256,cz+r+1);j++)
+ for(let i=Math.max(0,Math.floor(cx-r-1));i<=Math.min(256,cx+r+1);i++){
+  const d=(i-cx)**2+(j-cz)**2
+  if(d>=r*r&&d<(r+1)**2)cells.push(j*257+i)
+ }
+ for(const k of cells)deposit(k,volume/cells.length)
+}
