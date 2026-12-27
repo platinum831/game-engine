@@ -65,9 +65,19 @@ assert.ok(s.clutchWear>0&&s.engagement>.99)
 s.clutchWear=1;assert.equal(E.clutch(r,s,500,0,false,.1),0)
 await set('capacity',800)
 }
+{
+const s={}
+for(let i=0;i<120;i++)E.shaft({},s,1200,1/120)
+assert.ok(Math.abs(s.twist-.05)<1e-5)
+assert.equal(E.shaft({shaftLimit:500},s,1200,1/120),0)
+assert.ok(s.shaftBroken)
+assert.equal(E.shaft({},s,-80,1/120),0)
+await set('shaftLimit',5000)
+}
 const [saved]=await Promise.all([p.waitForEvent('download'),click('saveRig')])
 const path=await saved.path(),data=JSON.parse(require('fs').readFileSync(path,'utf8'))
 assert.equal(data.radiator,120);assert.equal(data.oilFill,95)
+assert.equal(data.shaftLimit,5000)
 assert.equal(data.capacity,800)
 assert.equal(data.cylinders,6)
 assert.equal(data.induction,'Turbo')

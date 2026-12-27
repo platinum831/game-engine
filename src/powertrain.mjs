@@ -1,4 +1,6 @@
 export const dimensions=[
+ ['shaftK','Shaft rigidity · Nm/rad',1000,200000,24000,1],
+ ['shaftLimit','Shaft failure · Nm',100,60000,4200,1],
  ['capacity','Clutch capacity · Nm',20,12000,650,1],
  ['biteTime','Engagement · seconds',.03,1,.14,.01],
  ['clutchLife','Clutch life · MJ',1,500,80,1],
@@ -78,4 +80,18 @@ export function clutch(r,s,requested,inputRPM,open,dt){
  const joules=Math.abs(transmitted)*s.slipRPM*Math.PI/30*dt
  s.clutchWear=Math.min(1,(s.clutchWear||0)+joules/((r.clutchLife??80)*1e6))
  return transmitted
+}
+
+// Backward Euler torsional spring, with effective inertia at the gearbox output.
+export function shaft(r,s,input,h){
+ if(s.shaftBroken)return 0
+ const k=r.shaftK??24000,I=.45,c=2*Math.sqrt(k*I)*.65
+ const prior=s.twist||0
+ s.twistRate=((s.twistRate||0)+h*(input-k*prior)/I)/(1+h*(c+h*k)/I)
+ s.twist=prior+h*s.twistRate
+ if(Math.abs(k*s.twist)>(r.shaftLimit??4200)){
+  s.shaftBroken=true;s.twistRate=0
+  return 0
+ }
+ return k*s.twist+c*s.twistRate
 }

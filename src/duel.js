@@ -2,7 +2,7 @@ import * as sound7 from './vehicleSound.mjs'
 import * as stage7 from './stage7.mjs'
 import * as graphics from './graphics.mjs'
 import * as P4 from './phase4.mjs'
-import {clutch,dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
+import {shaft,clutch,dimensions,validateEngine,litres,induction,inductionStep,protectionStep} from './powertrain.mjs'
 import {barsFor,rollStep,wheelTilt,tireRate,tireAir} from './suspension.mjs'
 import * as workshop from './workshop.mjs'
 import * as T from 'three'
@@ -950,6 +950,7 @@ fxTime+=dt;if(fxTime>.06){fxTime=0;for(let a of actors)if(a.m.visible&&a.o.fx&&a
 if(car&&tune.fire)burst(p.clone().add(new V(0,.6,-1.45).applyQuaternion(player.quaternion)),'Fire',6)}
 let inv=Object.entries(bag).filter(([k,v])=>v>0).map(([k,v],i)=>(i===selectedItem?'› ':'')+k+' ×'+v)
 let text=[g.level, lastClimate+' '+Math.floor(hour).toString().padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')]
+if(rig)text.push(rig.shaftBroken?'DRIVESHAFT BROKEN · R reset':'Shaft twist '+((rig.twist||0)/rad).toFixed(2)+'°')
 if(rig)text.push('X clutch · '+Math.round((rig.engagement||0)*100)+'% engaged · '+((rig.clutchWear||0)*100).toFixed(2)+'% worn')
 if(rig)text.push(Math.round(rig.coolant??85)+' °C · Oil '+(rig.oilBar??0).toFixed(1)+' bar'+(rig.coolant>108?' · OVERHEAT':'')+(rig.oilBar<.65?' · LOW OIL':'')+(rig.engineDamage>.01?' · Engine damage '+Math.round(rig.engineDamage*100)+'%':''))
 if(rig)text.push((rig.gas<0?'R':(rig.def.auto?'D':'M')+(rig.gear+1))+' · '+Math.round(rig.rpm)+' rpm · '+(rig.boost??0).toFixed(2)+' bar · '+rig.hubs.filter(u=>u.load>0).length+'/'+rig.hubs.length+' loaded · '+Math.round(rig.damage*100)+'% max permanent strain')
@@ -1357,7 +1358,7 @@ let old=s.gear
 if(s.rpm>5600)s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<2400)s.gear=Math.max(0,s.gear-1)
 if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
-const open=(s===rig&&!!keys.KeyX)||elapsed<s.shift
+const open=s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
 const free=900+Math.abs(s.gas)*5800
 const coupled=Math.max(900+Math.abs(s.gas)*700,rpm*ratio)
 s.rpm+=((open?free:coupled+(free-coupled)*(1-(s.engagement??0)))-s.rpm)*(1-Math.exp(-17*dt))
@@ -1365,7 +1366,7 @@ let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 const demand=s.lostMount||s.rpm>6900||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
-s.perWheel=delivered*ratio*.9/sum
+s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum
 for(let u of s.hubs){let n=u.n
  if(n.layout==='Independent'){
   u.links??=s.beams.filter(b=>b.e.type==='Spring'&&b.a===u)
