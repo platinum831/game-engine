@@ -4,7 +4,7 @@
 
 Browse the 12 phases below. Expand a phase to see its features, tools and status. The downloadable version also filters by status and collection. Both views are read-only.
 
-🟢 Available **110** ・ 🟡 Partial **13** ・ 🔵 Planned **99** ・ ⚪ Later **3**
+🟢 Available **111** ・ 🟡 Partial **13** ・ 🔵 Planned **98** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 225 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -122,7 +122,7 @@ Partial means a narrower version exists. The 225 entries include overlapping goa
 | Blowouts | Tires | 🟢 Available |
 | Flat spotting | Tires | 🟢 Available |
 | Hydroplaning | Tires | 🟢 Available |
-| Mud buildup inside tread | Tires | 🔵 Planned |
+| Mud buildup inside tread | Tires | 🟢 Available |
 | Custom tread designer | Tires | 🔵 Planned |
 | Suspension Lab | Dedicated editors | 🔵 Planned |
 | Tire Lab | Dedicated editors | 🔵 Planned |

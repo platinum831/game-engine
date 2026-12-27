@@ -75,3 +75,11 @@ assert.equal(F.waterLift(tire,50,0),0);assert.equal(F.waterLift(tire,5,5),0)
 assert.ok(F.waterLift(tire,35,5)>.8)
 assert.ok(F.waterLift({...tire,pressure:15},20,5)>F.waterLift(tire,20,5))
 }
+
+{
+const u={n:{},angle:0,slip:.8}
+for(let i=0;i<720;i++)F.packMud(u,true,2,1/720)
+assert.ok(u.mud[24]>.6)
+for(let i=0;i<720;i++)F.packMud(u,false,25,1/720)
+assert.ok(u.mud[24]<.01)
+}

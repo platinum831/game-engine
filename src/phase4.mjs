@@ -75,6 +75,8 @@ export function coverage(n,i){
 }
 export function blockMesh(T,w,n){
  const mesh=new T.InstancedMesh(new T.BoxGeometry(n.width*.235,n.r*.038,n.r*.105),new T.MeshStandardMaterial({color:0x282b30,roughness:1}),144)
+ mesh.material.color.set(0xffffff)
+ const color=new T.Color(),brown=new T.Color(0x805532)
  const pose=new T.Object3D()
  mesh.frustumCulled=false;w.add(mesh)
  return function update(u){
@@ -85,10 +87,12 @@ export function blockMesh(T,w,n){
    for(let lane=0;lane<3;lane++)if(mask&(1<<lane)){
     pose.position.set((lane-1)*n.width*.27+(u.unseated||0)*n.width*.36,radius*Math.cos(a),radius*Math.sin(a))
     pose.rotation.x=a;pose.updateMatrix()
+    mesh.setColorAt(count,color.setRGB(.022,.025,.03).lerp(brown,u.mud?.[i]||0))
     mesh.setMatrixAt(count++,pose.matrix)
    }
   }
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
  }
 }
 
@@ -117,4 +121,13 @@ export function waterLift(u,speed,depth){
  const drainage=(1-coverage(u.n,sector(u.angle)))*(1-u.wear)
  const onset=4.6*Math.sqrt(Math.max(4,u.pressure))*(1+.25*drainage-.22*u.wear)
  return Math.min(.96,Math.max(0,(Math.abs(speed)/onset-.7)*1.8)*Math.min(1,depth/4))
+}
+
+export function packMud(u,mud,speed,h){
+ const pockets=u.mud??=new Float32Array(48)
+ const i=sector(u.angle),space=1-coverage(u.n,i)*.8
+ const pickup=mud?space*(1+Math.abs(u.slip))*6:0
+ const shed=(mud?.1:1)+Math.abs(speed)**2*.012
+ pockets[i]=Math.max(0,Math.min(1,pockets[i]+h*(pickup*(1-pockets[i])-shed*pockets[i])))
+ return pockets[i]
 }
