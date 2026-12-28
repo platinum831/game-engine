@@ -280,3 +280,39 @@ systems.push(({api,c,state,dock,open,updates})=>{
  updates.push(()=>api.power(c.vehicles[state.active]?.power??100))
  button(dock,'Garage',()=>open(garage))
 })
+
+panels.Repairs=(root,c)=>{
+ wallet(root,c)
+ const service=c.service??={fee:50}
+ field(root,service,'fee','Service cost','number')
+ node(root,'p','Standard trucks only. Restore engine and driveline, put out fires and patch flats.')
+}
+export function serviceTruck(t,state,fee,apply=false){
+ if(!t)return 'Requires a standard truck'
+ if(t.engine>=1&&t.shaft>=1&&!t.fire&&!t.flat.some(Boolean))return 'No repairs needed'
+ if(state.cash<fee)return 'Insufficient credits'
+ if(apply){
+  state.cash-=fee
+  t.engine=t.shaft=1
+  t.fire=false
+  t.flat.fill(false)
+  return 'Service complete'
+ }
+ return ''
+}
+systems.push(({api,c,state,dock,open})=>{
+ if(!c.service)return
+ const fee=c.service.fee
+ function service(root){
+  balance(root,state)
+  const truck=api.truck
+  if(truck)node(root,'p','Engine '+Math.round(truck.engine*100)+'% · Shaft '+Math.round(truck.shaft*100)+'% · Flats '+truck.flat.filter(Boolean).length)
+  const reason=serviceTruck(truck,state,fee)
+  if(reason)node(root,'p',reason)
+  else button(root,'Repair for '+fee,()=>{
+   const result=serviceTruck(truck,state,fee,true)
+   open(r=>{node(r,'p',result);service(r)})
+  })
+ }
+ button(dock,'Service',()=>open(service))
+})
