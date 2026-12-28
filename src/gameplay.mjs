@@ -1,0 +1,125 @@
+// Scene-authored controls and per-play state. No DOM from project strings.
+function node(parent,tag,text=''){
+ const el=document.createElement(tag)
+ el.textContent=text
+ parent.append(el)
+ return el
+}
+function button(parent,text,fn){
+ const b=node(parent,'button',text)
+ b.onclick=fn
+ return b
+}
+function field(parent,obj,key,label,options){
+ const wrap=node(parent,'label',label)
+ const input=node(wrap,Array.isArray(options)?'select':'input')
+ if(Array.isArray(options))for(const value of options)input.add(new Option(value,value))
+ else input.type=options||'text'
+ input.value=obj[key]
+ if(input.type==='number'){input.min=0;input.max=9999999}
+ input.oninput=()=>obj[key]=input.type==='number'?Math.max(0,Math.min(9999999,Math.floor(+input.value))):input.value
+ return input
+}
+function rows(parent,list,title,defaults,draw){
+ const box=node(parent,'div')
+ button(parent,'Add '+title,()=>{list.push({...defaults});render()})
+ function render(){
+  box.replaceChildren()
+  list.forEach((item,i)=>{
+   const row=node(box,'fieldset')
+   draw(row,item,i)
+   button(row,'Remove',()=>{list.splice(i,1);render()})
+  })
+ }
+ render()
+}
+function place(el,w){
+ Object.assign(el.style,{position:'absolute',left:w.x+'%',top:w.y+'%',color:w.color,width:'22%',height:'12%',overflow:'hidden',background:'#182433ea',borderRadius:'7px',display:'grid',placeItems:'center'})
+}
+function designer(root,c){
+ const board=node(root,'div')
+ board.className='gpBoard'
+ node(root,'p','Drag controls on the preview. Positions scale with the game window.')
+ const list=c.widgets??=[]
+ function preview(){
+  board.replaceChildren()
+  for(const w of list){
+   const el=node(board,'div',w.caption+' · '+w.kind)
+   place(el,w)
+   el.onpointerdown=e=>{
+    el.setPointerCapture(e.pointerId)
+    const x=w.x,y=w.y
+    el.onpointermove=m=>{
+     w.x=Math.max(0,Math.min(78,x+100*(m.clientX-e.clientX)/board.clientWidth))
+     w.y=Math.max(0,Math.min(88,y+100*(m.clientY-e.clientY)/board.clientHeight))
+     place(el,w)
+    }
+   }
+   el.onlostpointercapture=()=>el.onpointermove=null
+  }
+ }
+ rows(root,list,'control',{caption:'Points',kind:'Score',color:'#83f3d0',x:5,y:15},(r,w)=>{
+  field(r,w,'caption','Caption')
+  field(r,w,'kind','Binding',['Label','Score','Time','Restart'])
+  field(r,w,'color','Ink','color')
+ })
+ root.oninput=preview
+ root.onclick=preview
+ preview()
+}
+const panels={'UI designer':designer}
+const systems=[]
+export function gameplay(api){
+ const dialog=node(document.body,'dialog')
+ dialog.className='gpPanel'
+ dialog.onkeydown=e=>e.stopPropagation()
+ const layer=node(document.body,'div')
+ layer.className='gpLayer'
+ document.getElementById('gameplay').onclick=()=>{
+  const draft=structuredClone(api.project().gameplay||{})
+  dialog.replaceChildren()
+  const bar=node(dialog,'div')
+  const body=node(dialog,'div')
+  function select(name){
+   body.replaceChildren()
+   body.onclick=body.oninput=null
+   for(const tab of bar.children)tab.setAttribute('aria-pressed',tab.textContent===name)
+   panels[name](body,draft)
+  }
+  for(const name in panels)button(bar,name,()=>select(name))
+  select('UI designer')
+  button(dialog,'Apply gameplay',()=>{api.commit(draft);dialog.close()})
+  button(dialog,'Cancel',()=>dialog.close())
+  dialog.showModal()
+ }
+ let updates=[]
+ function stop(){
+  updates=[]
+  layer.replaceChildren()
+  dialog.close()
+ }
+ function begin(){
+  stop()
+  const c=api.project().gameplay
+  if(!c)return
+  const state={}
+  const dock=node(layer,'div')
+  dock.className='gpDock'
+  function open(draw){
+   dialog.replaceChildren()
+   draw(dialog)
+   button(dialog,'Resume',()=>dialog.close())
+   if(!dialog.open)dialog.showModal()
+  }
+  for(const w of c.widgets||[]){
+   const el=w.kind==='Restart'?button(layer,w.caption,api.restart):node(layer,'div',w.caption)
+   place(el,w)
+   if(['Score','Time'].includes(w.kind))updates.push(()=>{
+    const value=w.caption+' '+Math.floor(w.kind==='Score'?api.score:api.time)
+    if(el.textContent!==value)el.textContent=value
+   })
+  }
+  for(const setup of systems)setup({api,c,state,dock,open,dialog,updates})
+ }
+ return {begin,stop,get paused(){return dialog.open},tick(){for(const update of updates)update()}}
+}

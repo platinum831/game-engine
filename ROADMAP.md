@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **198** ・ 🟡 Partial **5** ・ 🔵 Planned **255** ・ ⚪ Later **3**
+🟢 Available **200** ・ 🟡 Partial **5** ・ 🔵 Planned **253** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -275,7 +275,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Drag-and-drop UI designer | Gameplay | 🔵 Planned |
+| Drag-and-drop UI designer | Gameplay | 🟢 Available |
 | Main menu creator | Gameplay | 🔵 Planned |
 | Mission and objective editor | Gameplay | 🟡 Partial |
 | Dialogue system | Gameplay | 🔵 Planned |
@@ -295,7 +295,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | AI vehicle recovery | AI & scripting | 🔵 Planned |
 | Animation Studio | Dedicated editors | 🟡 Partial |
 | Logic Editor | Dedicated editors | 🟡 Partial |
-| UI Designer | Dedicated editors | 🔵 Planned |
+| UI Designer | Dedicated editors | 🟢 Available |
 | Lua scripts | Game tools | 🟢 Available |
 | Visual rules | Game tools | 🟢 Available |
 | Keyframe animation | Game tools | 🟢 Available |

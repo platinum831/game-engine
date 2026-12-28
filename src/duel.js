@@ -1,3 +1,4 @@
+import {gameplay} from './gameplay.mjs'
 import * as worlds from './phase9.mjs'
 import * as equipment from './equipment.mjs'
 import * as earth from './terrain.mjs'
@@ -153,10 +154,10 @@ function start(){
 if(!standalone)sound7.unlock()
 if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
 player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert('Assign Player behavior to an object first.')
-if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset()
+if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){simulateTick(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -212,7 +213,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
-if(running){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
+if(running)playTools.tick();if(running&&!playTools.paused){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
 stage7.quality(renderer,g.detailPreset,delta);const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
@@ -256,7 +257,7 @@ $('model').onchange=async e=>{try{let f=e.target.files[0],data=await new Promise
 $('file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());await prepare(data);if(running)return;checkpoint();g=data;idx=0;home();build();world()}catch(err){alert(err.message)}finally{e.target.value=''}}
 window.onkeydown=e=>{
 if($('arenaDlg').open||lab.open||e.target.matches('input,select,textarea')||$('dialog').open||setup.open)return
-if(running&&$('tapeDialog').open)return;if(running){inputExtra(e);if(!e.repeat){fleetKey(e.code);toggleDamage(e.code)};keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR')reset();if(e.code==='Escape'&&!standalone)stop();return}
+if(playTools.paused||running&&$('tapeDialog').open)return;if(running){inputExtra(e);if(!e.repeat){fleetKey(e.code);toggleDamage(e.code)};keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR')reset();if(e.code==='Escape'&&!standalone)stop();return}
 let action=e.ctrlKey?{KeyS:'save',KeyZ:'undo',KeyY:'redo',KeyD:duplicate}[e.code]:{KeyW:'translate',KeyE:'rotate',KeyR:'scale',KeyF:'focus',Delete:del}[e.code]
 if(action){e.preventDefault();typeof action==='string'?$(action).click():action()}}
 window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>keys={}
@@ -906,7 +907,7 @@ function beginCampaign(){entryBag={};entryPoints=0;initialGame=g;sceneList=scene
 function goNext(){
 if(stage+1>=sceneList.length){won=true;return}
 if(!sceneList[stage+1].objects.some(x=>x.role==='Player')){fault='Next scene needs a player';return}
-rig=null;let points=score,items={...bag};entryBag=items;entryPoints=points;cleanCrash();clearRuntime();g={...sceneList[++stage]};idx=0;build();player=meshes[g.objects.findIndex(o=>o.role==='Player')];reset();score=points;bag=items;going=false
+rig=null;let points=score,items={...bag};entryBag=items;entryPoints=points;cleanCrash();clearRuntime();g={...sceneList[++stage]};idx=0;build();player=meshes[g.objects.findIndex(o=>o.role==='Player')];reset();score=points;bag=items;going=false;playTools.begin()
 }
 
 let bag={},effects=[],fragments=[],actors=[],tiles=new Map(),objectsWorld=[],tune={},liquid,cloud,ambient=scene.children.find(m=>m.isHemisphereLight),worldGroup=new T.Group(),lastClimate='',lastTile='',fxTime=0,netClock=0,selectedItem=0
@@ -3252,4 +3253,8 @@ function prefabRow(entry){
  })
  button(line,'Delete',()=>{if(confirm('Remove prefab '+entry.title+' from this browser?'))library('delete',entry.id).then(showLibrary).catch(localError)})
 }
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
+const playTools=gameplay({
+ project:()=>g,commit:value=>{checkpoint();g.gameplay=value},restart:()=>{reset();playTools.begin()},
+ get score(){return score},get time(){return elapsed},
+})
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
