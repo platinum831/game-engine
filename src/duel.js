@@ -3268,5 +3268,16 @@ const playTools=gameplay({
   player.material.roughness=profile.finish==='Matte'?.9:.2
   player.material.metalness=profile.finish==='Metal'?.8:0
  },
+ snapshot:()=>({score,elapsed,bag,pickups:meshes.map((m,i)=>g.objects[i].role==='Pickup'&&m.visible)}),
+ restore:data=>{
+  if(!Number.isFinite(data?.score)||!Number.isFinite(data.elapsed)||data.elapsed<0||
+     !data.bag||typeof data.bag!=='object'||Array.isArray(data.bag)||
+     !Object.values(data.bag).every(v=>Number.isFinite(v)&&v>=0)||
+     !Array.isArray(data.pickups)||data.pickups.length!==meshes.length||
+     data.pickups.some(v=>typeof v!=='boolean'))return false
+  score=data.score;elapsed=data.elapsed;bag={...data.bag};remaining=0
+  meshes.forEach((m,i)=>{if(g.objects[i].role==='Pickup'&&(m.visible=data.pickups[i]))remaining++})
+  return true
+ },
 })
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()

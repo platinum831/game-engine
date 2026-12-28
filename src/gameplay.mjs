@@ -345,3 +345,50 @@ systems.push(({api,c,state,dock,open,updates})=>{
  updates.push(refresh)
  refresh()
 })
+
+panels.Saves=(root,c)=>{
+ c.saveId??=crypto.randomUUID()
+ node(root,'p','Three local progress slots enabled. Saves include score, clock, inventory, pickups and gameplay progress. Physics and world geometry stay live.')
+ button(root,'Disable saves',()=>{delete c.saveId;root.replaceChildren()})
+}
+function compatible(template,value){
+ if(Array.isArray(template))return Array.isArray(value)&&value.every(Number.isSafeInteger)
+ if(typeof template==='object')return !!value&&typeof value==='object'&&
+  Object.keys(template).length===Object.keys(value).length&&
+  Object.keys(template).every(k=>Object.hasOwn(value,k)&&compatible(template[k],value[k]))
+ return typeof template===typeof value&&(typeof value!=='number'||Number.isFinite(value))
+}
+systems.push(({api,c,state,dock,open})=>{
+ if(!c.saveId)return
+ const layout=JSON.stringify(c)
+ function slots(root){
+  node(root,'h2','Local progress')
+  const message=node(root,'p')
+  for(let slot=1;slot<=3;slot++){
+   const key='relay.progress.'+c.saveId+'.'+slot
+   const row=node(root,'fieldset')
+   node(row,'strong','Slot '+slot)
+   button(row,'Save '+slot,()=>{
+    try{
+     localStorage.setItem(key,JSON.stringify({version:1,layout,state,game:api.snapshot()}))
+     message.textContent='Saved slot '+slot
+    }catch{message.textContent='Storage unavailable'}
+   })
+   button(row,'Load '+slot,()=>{
+    try{
+     const value=localStorage.getItem(key)
+     if(!value){message.textContent='Empty slot';return}
+     const data=JSON.parse(value)
+     if(data.version!==1||layout!==data.layout||!compatible(state,data.state)||!api.restore(data.game))throw Error()
+     Object.assign(state,data.state)
+     message.textContent='Loaded slot '+slot
+    }catch{message.textContent='Unreadable or incompatible save'}
+   })
+   button(row,'Delete '+slot,()=>{
+    try{localStorage.removeItem(key);message.textContent='Cleared slot '+slot}
+    catch{message.textContent='Storage unavailable'}
+   })
+  }
+ }
+ button(dock,'Saves',()=>open(slots))
+})
