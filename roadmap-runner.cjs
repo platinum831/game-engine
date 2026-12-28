@@ -78,7 +78,14 @@ function start(run=launch, ready) {
     const url=origin+'/#owner='+token
     if (ready) return ready(url)
     console.log('Relay roadmap is running. Keep this window open. Do not share the private link.\n'+url)
-    spawn('explorer.exe',[url],{windowsHide:true})
+    const edge=['ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA']
+      .map(key=>path.join(process.env[key]||'','Microsoft','Edge','Application','msedge.exe'))
+      .find(file=>path.isAbsolute(file)&&fs.existsSync(file))
+    const fallback=()=>spawn('explorer.exe',[url],{windowsHide:true})
+    if(!edge) return fallback()
+    const window=spawn(edge,['--app='+url],{detached:true,stdio:'ignore'})
+    window.once('error',fallback)
+    window.unref()
   })
   return server
 }
