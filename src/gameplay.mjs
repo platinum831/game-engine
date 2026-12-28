@@ -241,3 +241,42 @@ systems.push(({api,c,state,dock,open})=>{
  }
  button(dock,'Shop',()=>open(shop))
 })
+
+panels.Vehicles=(root,c)=>{
+ wallet(root,c)
+ node(root,'p','Each purchase unlocks a truck variant. Select it to change power in standard truck scenes.')
+ rows(root,c.vehicles??=[],'vehicle',{name:'Rally',price:300,resale:200,power:125},(row,v)=>{
+  prices(row,v)
+  field(row,v,'power','Power %','number')
+ })
+}
+systems.push(({api,c,state,dock,open,updates})=>{
+ if(!c.vehicles?.length)return
+ state.owned=[]
+ state.active=-1
+ function garage(root){
+  balance(root,state)
+  c.vehicles.forEach((v,i)=>{
+   const row=node(root,'fieldset')
+   node(row,'strong',v.name+' · '+v.power+'%')
+   if(!state.owned.includes(i)){
+    button(row,'Purchase '+v.price,()=>{
+     state.cash-=v.price
+     state.owned.push(i)
+     open(garage)
+    }).disabled=v.price>state.cash
+    return
+   }
+   const value=Math.min(v.price,v.resale)
+   button(row,state.active===i?'Selected':'Equip',()=>{state.active=i;open(garage)})
+   button(row,'Sell vehicle '+value,()=>{
+    if(state.active===i)state.active=-1
+    state.owned=state.owned.filter(id=>id!==i)
+    state.cash+=value
+    open(garage)
+   })
+  })
+ }
+ updates.push(()=>api.power(c.vehicles[state.active]?.power??100))
+ button(dock,'Garage',()=>open(garage))
+})

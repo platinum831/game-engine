@@ -1331,7 +1331,7 @@ earth.ingress(t,driver,depth,crush?.damage||0,dt)
 body.velocity.y-=9.81*dt*(t.bilge+t.tank)/body.mass
 t.gas=gas
 torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
-let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft:0
+let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft*(t.variant??1):0
 let axles=[d.drive!=='RWD',d.drive!=='FWD'],per=force/(axles.filter(Boolean).length||1)
 for(let i=0;i<4;i++){
 let w=car.wheelInfos[i],flat=t.flat[i],lost=t.lost[i]
@@ -3260,5 +3260,6 @@ const playTools=gameplay({
  count:key=>Object.hasOwn(bag,key)?bag[key]:0,award:n=>score+=n,
 
  give,
+ power:percent=>{if(car)tune.variant=Math.min(5,percent/100)},
 })
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
