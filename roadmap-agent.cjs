@@ -2,7 +2,7 @@ const {tasks,launch}=require('./roadmap-runner.cjs')
 const fs=require('node:fs'),path=require('node:path')
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function runAgent(token){
- const dir=path.join(require('node:os').homedir,'Documents','Relay Private')
+ const dir=path.join(require('node:os').homedir(),'Documents','Relay Private')
  const secure=await require('./relay-channel.cjs')(fs.readFileSync(path.join(dir,'Relay.key'),'utf8').trim())
  const send=async msg=>{
   const res=await fetch('https://relay-engine-roadmap.spunkypiece8.chatgpt.site/api/worker',{
