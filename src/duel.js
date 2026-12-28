@@ -3256,5 +3256,6 @@ function prefabRow(entry){
 const playTools=gameplay({
  project:()=>g,commit:value=>{checkpoint();g.gameplay=value},restart:()=>{reset();playTools.begin()},
  get score(){return score},get time(){return elapsed},
+
 })
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()

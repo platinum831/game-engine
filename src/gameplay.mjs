@@ -123,3 +123,21 @@ export function gameplay(api){
  }
  return {begin,stop,get paused(){return dialog.open},tick(){for(const update of updates)update()}}
 }
+
+panels['Main menu']=(root,c)=>{
+ const m=c.menu??={title:'New adventure',subtitle:'',start:'Begin',accent:'#80eacc'}
+ field(root,m,'title','Title')
+ field(root,m,'subtitle','Subtitle')
+ field(root,m,'start','Play button')
+ field(root,m,'accent','Accent','color')
+ button(root,'Disable menu',()=>{delete c.menu;root.replaceChildren()})
+}
+systems.push(({c,dialog})=>{
+ if(!c.menu)return
+ const m=c.menu
+ dialog.replaceChildren()
+ node(dialog,'h1',m.title).style.color=m.accent
+ node(dialog,'p',m.subtitle)
+ button(dialog,m.start||'Start',()=>dialog.close())
+ dialog.showModal()
+})
