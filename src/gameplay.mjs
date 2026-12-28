@@ -201,3 +201,43 @@ systems.push(({c,dock,open,dialog})=>{
  }
  button(dock,'Talk',()=>visit(1))
 })
+
+function wallet(root,c){
+ c.credits??=500
+ field(root,c,'credits','Starting credits','number')
+}
+function prices(row,item){
+ field(row,item,'name','Name')
+ field(row,item,'price','Price','number')
+ field(row,item,'resale','Resale','number')
+}
+panels.Shop=(root,c)=>{
+ wallet(root,c)
+ rows(root,c.goods??=[],'item',{name:'Fuel',price:20,resale:10},prices)
+}
+function balance(root,state){node(root,'h2',state.cash+' credits')}
+systems.push(({api,c,state,dock,open})=>{
+ state.cash=c.credits??500
+ if(!c.goods?.length)return
+ function shop(root){
+  balance(root,state)
+  for(const item of c.goods){
+   const {name,price}=item
+   if(!name.trim()||Object.hasOwn(Object.prototype,name)||name==='prototype')continue
+   const row=node(root,'fieldset')
+   const count=api.count(name),value=Math.min(price,item.resale)
+   node(row,'strong',name+' × '+count)
+   button(row,'Buy '+price,()=>{
+    api.give(name,1)
+    state.cash-=price
+    open(shop)
+   }).disabled=state.cash<price
+   button(row,'Sell '+value,()=>{
+    api.give(name,-1)
+    state.cash+=value
+    open(shop)
+   }).disabled=count<1
+  }
+ }
+ button(dock,'Shop',()=>open(shop))
+})

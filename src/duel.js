@@ -3259,5 +3259,6 @@ const playTools=gameplay({
 
  count:key=>Object.hasOwn(bag,key)?bag[key]:0,award:n=>score+=n,
 
+ give,
 })
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
