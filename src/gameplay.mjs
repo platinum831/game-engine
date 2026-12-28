@@ -316,3 +316,32 @@ systems.push(({api,c,state,dock,open})=>{
  }
  button(dock,'Service',()=>open(service))
 })
+
+function appearance(root,profile){
+ field(root,profile,'name','Display name')
+ field(root,profile,'color','Outfit','color')
+ field(root,profile,'finish','Finish',['Matte','Gloss','Metal'])
+}
+panels.Character=(root,c)=>{
+ node(root,'p','Customize the player primitive. Imported models and trucks retain their materials.')
+ appearance(root,c.profile??={name:'Scout',color:'#ff814b',finish:'Matte'})
+}
+systems.push(({api,c,state,dock,open,updates})=>{
+ if(!c.profile)return
+ state.profile={...c.profile}
+ const badge=button(dock,'Character',()=>open(root=>{
+  const draft={...state.profile}
+  appearance(root,draft)
+  button(root,'Wear',()=>{state.profile=draft;refresh()})
+ }))
+ let last
+ function refresh(){
+  if(last===state.profile)return
+  last=state.profile
+  badge.textContent=last.name||'Character'
+  badge.style.color=last.color
+  api.dress(last)
+ }
+ updates.push(refresh)
+ refresh()
+})

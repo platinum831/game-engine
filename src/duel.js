@@ -3262,5 +3262,11 @@ const playTools=gameplay({
  give,
  power:percent=>{if(car)tune.variant=Math.min(5,percent/100)},
  get truck(){return car?tune:null},
+ dress:profile=>{
+  if(driver.model||driver.rig||driver.shape==='Truck'||!player.material?.color)return
+  player.material.color.set(profile.color)
+  player.material.roughness=profile.finish==='Matte'?.9:.2
+  player.material.metalness=profile.finish==='Metal'?.8:0
+ },
 })
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
