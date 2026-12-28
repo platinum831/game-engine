@@ -141,3 +141,36 @@ systems.push(({c,dialog})=>{
  button(dialog,m.start||'Start',()=>dialog.close())
  dialog.showModal()
 })
+
+panels.Missions=(root,c)=>{
+ node(root,'p','Objectives with the same mission name run in order. All missions start together.')
+ rows(root,c.goals??=[],'objective',{mission:'Training',name:'Hold out',metric:'Seconds',item:'Fuel',target:10,reward:5},(r,o)=>{
+  field(r,o,'mission','Mission')
+  field(r,o,'name','Objective')
+  field(r,o,'metric','Measure',['Seconds','Score','Inventory'])
+  field(r,o,'item','Inventory item')
+  field(r,o,'target','Target','number')
+  field(r,o,'reward','Reward points','number')
+ })
+}
+function measure(api,o){
+ return Math.floor(o.metric==='Seconds'?api.time:o.metric==='Score'?api.score:api.count(o.item))
+}
+systems.push(({api,c,state,dock,open,updates})=>{
+ if(!c.goals?.length)return
+ state.done=[]
+ const journal=button(dock,'Missions',()=>open(root=>{
+  for(const [i,o] of c.goals.entries())node(root,'p',o.mission+' / '+o.name+' · '+(state.done.includes(i)?'Complete':measure(api,o)+' / '+o.target+' '+(o.metric==='Inventory'?o.item:o.metric)))
+ }))
+ updates.push(()=>{
+  const blocked=new Set()
+  c.goals.forEach((o,i)=>{
+   if(state.done.includes(i)||blocked.has(o.mission))return
+   if(measure(api,o)<o.target){blocked.add(o.mission);return}
+   state.done.push(i)
+   api.award(o.reward)
+  })
+  const title='Missions '+state.done.length+'/'+c.goals.length
+  if(journal.textContent!==title)journal.textContent=title
+ })
+})
