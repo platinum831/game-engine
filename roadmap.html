@@ -61,7 +61,33 @@ const owner=local && (location.hash.match(/^#owner=([a-f0-9]{64})$/)?.[1] || ses
 const panel=el('section',''),report=el('div',''),refresh=el('button','Reload roadmap')
 panel.className='job';report.setAttribute('role','status')
 panel.append(report,refresh);$('count').before(panel)
-refresh.onclick=()=>location.reload()
+const syncInfo=el('p','')
+syncInfo.id='syncInfo'
+$('stats').before(syncInfo)
+refresh.textContent='Refresh now'
+refresh.onclick=()=>syncRoadmap()
+let syncId=0
+async function syncRoadmap(){
+ const id=++syncId
+ try{
+  const res=await (owner?request('/roadmap'):fetch('https://raw.githubusercontent.com/platinum831/game-engine/main/ROADMAP.md?minute='+Math.floor(Date.now()/60000),{cache:'no-store',credentials:'omit'}))
+  if(!res.ok)throw Error()
+  const md=await res.text()
+  if(id!==syncId)return
+  const next=new Map()
+  for(const [,name,area,status] of md.matchAll(/^\| ([^|\r\n]+) \| ([^|\r\n]+) \| [^ ]+ (Available|Partial|Planned|Later) \|\r?$/gm))
+   next.set(area+'/'+name,states.indexOf(status))
+  if(!rows.every(r=>next.has(r.id)))throw Error()
+  const changed=rows.some(r=>r.status!==next.get(r.id))
+  if(changed){
+   for(const r of rows)r.status=next.get(r.id)
+   draw()
+  }
+  syncInfo.textContent=(owner?'Local project':'GitHub')+' · Synced '+new Date().toLocaleTimeString()+' · Auto-refresh on'
+ }catch{
+  if(id===syncId)syncInfo.textContent='Showing the last saved view. Sync unavailable. Retrying in one minute.'
+ }
+}
 refresh.hidden=true
 const progress=el('button','')
 progress.className='progress';progress.hidden=true
@@ -111,11 +137,13 @@ async function poll(){
   const res=await request('/status')
   if(!res.ok)throw Error()
   const state=await res.json()
+  const finished=busy&&!state.busy
   showProgress(state)
   report.textContent=state.text
   lock(state.busy)
   refresh.hidden=state.busy
   if(state.busy)setTimeout(poll,2000)
+  if(finished)await syncRoadmap()
  }catch{progress.hidden=true;lock(true);report.textContent='Connection lost. Retrying in 3 seconds…';setTimeout(poll,3000)}
 }
 if(owner){
@@ -123,7 +151,10 @@ if(owner){
  history.replaceState(null,'','/')
  document.querySelector('header strong:last-child').textContent='LOCAL CODEX'
  lock(true);poll()
-}else report.textContent='Copy a task into Codex, or open Relay-Roadmap.cmd on your PC to run tasks directly. Section actions include all unfinished entries, even when filtered.'
+}else{
+ report.textContent='Copy a task into Codex. Section actions include every unfinished item in the section.'
+ refresh.hidden=false
+}
 function taskButton(r,section=false){
  const items=rows.filter(t=>t.phase===r.phase&&t.group===r.group&&[1,2].includes(t.status)&&(section||t===r))
  const key=r.phase+'/'+r.group+(section?'':'/'+r.name)
@@ -172,5 +203,12 @@ phaseActivity()
 for(let id of ['phase','q','type'])$(id).oninput=draw
 $('clear').onclick=()=>{filter=-1;for(let id of ['q','type','phase'])$(id).value='';draw()}
 if(location.hash==='#garage')location.replace('junkyard-garage/roadmap.html')
-else draw()
+else {
+ draw()
+ if(owner||location.protocol==='https:'||location.protocol==='http:'){
+  if(!owner)syncRoadmap()
+  setInterval(syncRoadmap,60000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncRoadmap()})
+ }
+}
 </script></html>

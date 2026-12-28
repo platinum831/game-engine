@@ -33,7 +33,7 @@ The 461 entries across 24 phases include 371 feature goals, 15 editors, 33 test 
 
 On Windows, open **Relay-Roadmap.cmd** in a trusted checkout with Node.js and the signed-in Codex CLI installed. Keep the launcher window open and its private link to yourself. Use one launcher per checkout.
 
-Choose **Run feature** for one item or **Run section** for every unfinished item in that area of the phase, including filtered items. Confirm the scope to start a separate local Codex job. Available and deferred items have no action. The browser shows the latest message. Reload the roadmap after the job finishes.
+Choose **Run feature** for one item or **Run section** for every unfinished item in that area of the phase, including filtered items. Confirm the scope to start a separate local Codex job. Available and deferred items have no action. The browser tab displays activity and refreshes the local status counts when the job ends. Hosted copies check GitHub every minute and when the tab becomes visible.
 
 Each job can edit the checkout and requests testing and GitHub publication of verified changes. Access depends on local permissions and credentials. Check the final report for any steps that still need attention. The public HTML only copies a prompt to paste into Codex.
 

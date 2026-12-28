@@ -70,6 +70,7 @@ function start(run=launch, ready) {
     if (req.method==='GET' && req.url==='/') return send(200,read('roadmap.html'),'text/html')
     if (req.method!=='POST'||req.headers.origin!==origin||req.headers.authorization!=='Bearer '+token) return send(403)
     if (req.url==='/status') return send(200,JSON.stringify(state),'application/json')
+    if (req.url==='/roadmap') return send(200,read('ROADMAP.md'))
     if (req.url!=='/start') return send(404)
     let body=''
     req.setEncoding('utf8')
@@ -102,7 +103,7 @@ function start(run=launch, ready) {
       .find(file=>path.isAbsolute(file)&&fs.existsSync(file))
     const fallback=()=>spawn('explorer.exe',[url],{windowsHide:true})
     if(!edge) return fallback()
-    const window=spawn(edge,['--app='+url],{detached:true,stdio:'ignore'})
+    const window=spawn(edge,[url],{detached:true,stdio:'ignore'})
     window.once('error',fallback)
     window.unref()
   })
