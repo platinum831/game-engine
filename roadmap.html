@@ -2,6 +2,8 @@
 <style>
 *{box-sizing:border-box}body{background:#101419;color:#edf1f7;font:15px/1.5 system-ui;margin:0}main{max-width:1160px;margin:auto;padding:32px 4%}header,.row,nav,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}strong,small,a{color:#76efcc}strong,small{letter-spacing:2px;font: bold 12px monospace}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.05em;margin:30px 0 0}p,span{color:#a9b7c7}p{margin:6px 0 22px}button,input,select,.file{font:inherit;background:#1c242e;color:inherit;padding:10px 14px;border:1px solid #35404c;border-radius:8px;max-width:100%}button,select,.file,summary{cursor:pointer}button:hover,.file:hover,summary:hover{color:#76efcc}button.active{background:#76efcc;color:#101419;border-color:transparent}nav button{flex:auto;text-align:left}b{display:block;font-size:23px}.tools{margin:16px 0}#q{flex:1;min-width:180px}details{margin:12px 0;background:#171e26;border-radius:12px;border:1px solid #303a45}summary{padding:18px;font-weight:600}summary span{float:right;font-weight:400}.row{border-top:1px solid #2b3440;padding:10px 16px}.row label{flex:1;min-width:180px}.row input{width:28%;font-size:14px}.row select{width:145px;font-size:14px;color:var(--c)}option{color:white}#bar{display:flex;height:6px;overflow:hidden;border-radius:6px;margin:18px 0}#msg{color:#ffcd86}footer{margin:32px 0;color:#a9b7c7}@media(max-width:670px){.row input{width:100%}summary span{float:none;display:block}nav button{min-width:28%}.row label{min-width:120px}header{gap:20px}}
 .job{padding:12px 16px;background:#142631;border-radius:10px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:42vh;overflow:auto}.job button{margin-top:8px}.task{color:#76efcc;padding:6px 10px;font-size:14px}.task:disabled{opacity:.55;cursor:wait}.area{background:#202c38;justify-content:space-between;font-weight:600}
+.progress{position:fixed;z-index:10;bottom:16px;left:50%;transform:translateX(-50%);width:min(92vw,720px);background:#76efcc;color:#101419;font-weight:700;box-shadow:0 4px 24px #0008}.progress:hover{color:#101419;background:#a3ffe4}body:has(.progress:not([hidden])){padding-bottom:85px}
+.phaseWork{display:block;clear:both;margin-top:12px;padding:12px 15px;border-left:4px solid #76efcc;background:#10332f;border-radius:6px;color:#a9ffe7;white-space:pre-line;overflow-wrap:anywhere;font-size:14px;line-height:1.65}.phaseWork::first-line{font-weight:800;color:white}details:has(.phaseWork){border-color:#76efcc}
 </style>
 <main><header><strong>◢ RELAY &nbsp; / &nbsp; 3D</strong><strong>READ ONLY</strong></header>
 <h1>Engine roadmap</h1><p>24 engine phases · 461 entries &nbsp; <a href="https://github.com/platinum831/game-engine">GitHub ↗</a></p>
@@ -61,7 +63,44 @@ panel.className='job';report.setAttribute('role','status')
 panel.append(report,refresh);$('count').before(panel)
 refresh.onclick=()=>location.reload()
 refresh.hidden=true
-let busy=false
+const progress=el('button','')
+progress.className='progress';progress.hidden=true
+progress.onclick=()=>{
+ if(activeJob && !$('p'+(activeJob.phase-1)))$('clear').click()
+ const phase=activeJob && $('p'+(activeJob.phase-1))
+ if(phase)phase.open=true
+ ;(phase||panel).scrollIntoView({block:'start'})
+}
+document.body.append(progress)
+let busy=false,observed=0,activeJob=null
+function phaseActivity(){
+ document.querySelectorAll('.phaseWork').forEach(e=>e.remove())
+ if(!activeJob)return
+ const {phase,group,feature,index,total,text}=activeJob
+ const summary=$('p'+(phase-1))?.querySelector('summary')
+ if(!summary)return
+ const step=index&&total>1?' · '+index+' of '+total:''
+ const title='● Running · '+group+step
+ const latest=text.split('\n').slice(1).join(' ').trim()
+ const lines=[title,feature?'Working on '+feature:'',latest||'Waiting for the next Codex update']
+ const badge=el('div',[...new Set(lines.filter(Boolean))].join('\n').slice(0,520))
+ badge.className='phaseWork';summary.append(badge)
+}
+function showProgress(state){
+ const legacy=state.text.match(/^Relay phase (\d+)\/([^\n]+)/)
+ const first=!activeJob
+ activeJob=state.busy?{...state,phase:state.phase||Number(legacy?.[1]),group:state.group||legacy?.[2]?.replace(' — starting Codex','')}:null
+ phaseActivity()
+ if(first&&activeJob)progress.click()
+ progress.hidden=!state.busy
+ document.title=state.busy?'Running • Relay roadmap':'Relay • Private roadmap'
+ if(!state.busy){observed=0;return}
+ observed ||= Date.now()
+ const secs=Math.max(0,Math.floor((Date.now()-(state.started||observed))/1000))
+ const elapsed=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')
+ const count=state.events==null?'monitoring for '+elapsed:elapsed+' · '+state.events+(state.events===1?' update':' updates')
+ progress.textContent='● Phase '+activeJob.phase+' running · '+count+' · View activity'
+}
 const request=(url,body='')=>fetch(url,{method:'POST',headers:{Authorization:'Bearer '+owner},body})
 function lock(value){
  busy=value
@@ -72,12 +111,12 @@ async function poll(){
   const res=await request('/status')
   if(!res.ok)throw Error()
   const state=await res.json()
-  document.title='Relay • Private roadmap'
+  showProgress(state)
   report.textContent=state.text
   lock(state.busy)
   refresh.hidden=state.busy
   if(state.busy)setTimeout(poll,2000)
- }catch{lock(true);report.textContent='Launcher unavailable. Reopen Relay-Roadmap.cmd.'}
+ }catch{progress.hidden=true;lock(true);report.textContent='Connection lost. Retrying in 3 seconds…';setTimeout(poll,3000)}
 }
 if(owner){
  sessionStorage.setItem('relayOwner',owner)
@@ -100,7 +139,7 @@ function taskButton(r,section=false){
    return
   }
   if(!confirm('Start a local Codex task for Relay phase '+r.phase+' · '+r.group+'?\n\n'+items.map(t=>t.name).join('\n')+'\n\nThis can change files and publish tested work to GitHub main.'))return
-  lock(true);panel.scrollIntoView({block:'center'})
+  lock(true);report.textContent='Submitting '+key+'…';panel.scrollIntoView({block:'center'})
   try{
    const res=await request('/start',key)
    if(res.ok||res.status===409)return poll()
@@ -128,6 +167,7 @@ for(const group of new Set(a.map(r=>r.group))){
   d.append(div)
  }
 }list.append(d)})
+phaseActivity()
 }
 for(let id of ['phase','q','type'])$(id).oninput=draw
 $('clear').onclick=()=>{filter=-1;for(let id of ['q','type','phase'])$(id).value='';draw()}

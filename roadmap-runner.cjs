@@ -23,20 +23,33 @@ function tasks(md) {
   return jobs
 }
 
+function activity(e) {
+  if(e.type==='thread.started') return 'Connected to Codex'
+  if(e.type==='turn.started') return 'Reviewing the section'
+  if(e.type==='turn.failed'||e.type==='error') return e.error?.message||e.message||'Codex reported an error'
+  const item=e.item
+  if(!item) return ''
+  const done=e.type==='item.completed'
+  if(item.type==='agent_message') return item.text
+  if(item.type==='command_execution') return done ?
+    (item.exit_code ? 'Command exited with code '+item.exit_code : 'Command completed') : 'Running a project command'
+  if(item.type==='file_change') return done?'Updated project files':'Editing project files'
+  if(item.type==='mcp_tool_call') return (done?'Finished ':'Using ')+(item.tool||'a tool')
+  return ''
+}
+
 function launch(prompt, report, finish) {
   const child = spawn('codex.exe',['exec','--sandbox','workspace-write','--json','-'],
     {cwd:__dirname,windowsHide:true,stdio:['pipe','pipe','inherit']})
-  child.stdin.on('error',()=>{})
+  child.stdin.on('error',err=>report('Could not submit task: '+err.message))
   child.stdin.end(prompt)
   let answer = ''
   createInterface({input:child.stdout}).on('line', line=>{
     let e
     try { e=JSON.parse(line) } catch { return }
-    if (e.type==='item.completed' && e.item?.type==='agent_message') {
-      answer=e.item.text
-      report(answer)
-    }
-    if (e.type==='error') report(e.message)
+    if (e.type==='item.completed' && e.item?.type==='agent_message') answer=e.item.text
+    const message=activity(e)
+    if(message)report(message)
   })
   child.on('error',err=>report(err.message))
   child.on('close',code=>finish(code,answer))
@@ -66,10 +79,16 @@ function start(run=launch, ready) {
       const names=tasks(read('ROADMAP.md')).get(body)
       if (!names) return send(400,'Unavailable task. Reload the roadmap.')
       const label='Relay phase '+body
-      state={busy:true,text:label+' — starting Codex'}
-      run('Work in platinum831/game-engine. Implement only these unfinished Relay engine items in '+label+': '+JSON.stringify(names)+'. Follow AGENTS.md. Test each feature, regenerate and check both roadmaps, then commit and publish each tested feature to GitHub main if authorized access is available. Preserve unrelated changes and leave Junkyard Garage, multiplayer and mobile exports alone. Report results and any blockers. Never mark unverified work available.',
-        message=>{state.text=label+'\n'+message},
-        (code,answer)=>{state={busy:false,text:label+(code===0?' — task ended':' — failed, check launcher')+'\n'+(answer||state.text)}})
+      const [phase,group]=body.split('/')
+      state={busy:true,text:label+' — starting Codex',started:Date.now(),events:0,
+        phase:Number(phase),group,feature:names.length===1?names[0]:'',total:names.length}
+      run('Work in platinum831/game-engine. Implement only these unfinished Relay engine items in '+label+': '+JSON.stringify(names)+'. Work through the items in order. Before starting each one, send a progress message on its own line saying Working on followed by a space and the exact item name. Follow AGENTS.md. Test each feature, regenerate and check both roadmaps, then commit and publish each tested feature to GitHub main if authorized access is available. Preserve unrelated changes and leave Junkyard Garage, multiplayer and mobile exports alone. Report results and any blockers. Never mark unverified work available.',
+        message=>{
+          const current=names.find(name=>message.includes('Working on '+name))
+          if(current){state.feature=current;state.index=names.indexOf(current)+1}
+          state.events++;state.text=label+'\n'+message
+        },
+        (code,answer)=>{state={busy:false,text:label+(code===0?' — task ended':' — failed, check launcher')+'\n'+(code===0&&answer?answer:state.text)}})
       send(202,'Task started')
     })
   })
@@ -90,4 +109,4 @@ function start(run=launch, ready) {
   return server
 }
 if(require.main===module) start()
-module.exports={start,tasks}
+module.exports={start,tasks,activity}
