@@ -392,3 +392,40 @@ systems.push(({api,c,state,dock,open})=>{
  }
  button(dock,'Saves',()=>open(slots))
 })
+
+panels.Progression=(root,c)=>{
+ c.levelStep??=100
+ field(root,c,'levelStep','XP per level','number')
+ rows(root,c.badges??=[],'achievement',{name:'First steps',metric:'Score',target:10,item:'Fuel',xp:100},(row,o)=>{
+  field(row,o,'name','Achievement')
+  field(row,o,'metric','Requirement',['Score','Seconds','Inventory','Objectives','Vehicles','Credits'])
+  field(row,o,'item','Inventory item')
+  field(row,o,'target','Threshold','number')
+  field(row,o,'xp','XP','number')
+ })
+}
+systems.push(({c,state,api,dock,open,updates})=>{
+ if(!c.badges?.length)return
+ state.unlocked=[]
+ state.xp=0
+ const step=Math.max(1,c.levelStep)
+ function progress(o){
+  if(o.metric==='Objectives')return state.done?.length||0
+  if(o.metric==='Vehicles')return state.owned?.length||0
+  if(o.metric==='Credits')return state.cash
+  return measure(api,o)
+ }
+ const status=button(dock,'Progress',()=>open(root=>{
+  node(root,'h2',state.xp+' XP · '+(step-state.xp%step)+' to next level')
+  c.badges.forEach((o,i)=>node(root,'p',o.name+' · '+(state.unlocked.includes(i)?'Unlocked':progress(o)+' / '+o.target+' '+o.metric)+' · '+o.xp+' XP'))
+ }))
+ updates.push(()=>{
+  c.badges.forEach((o,i)=>{
+   if(state.unlocked.includes(i)||progress(o)<o.target)return
+   state.unlocked.push(i)
+   state.xp+=o.xp
+  })
+  const text='Level '+(1+Math.floor(state.xp/step))
+  if(status.textContent!==text)status.textContent=text
+ })
+})

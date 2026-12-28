@@ -3279,5 +3279,6 @@ const playTools=gameplay({
   meshes.forEach((m,i)=>{if(g.objects[i].role==='Pickup'&&(m.visible=data.pickups[i]))remaining++})
   return true
  },
+
 })
 async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
