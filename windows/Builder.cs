@@ -35,7 +35,8 @@ class Builder {
     }
    }
    string text=File.ReadAllText(html);
-   if(!text.Contains("id=\"data\"")||!text.Contains("id=\"telemetry\"")||text.Contains("application/json\">null</script>"))throw new Exception("Choose Export HTML from the Workshop edition first.");
+   bool locked=text.Contains("<meta name=\"relay-protected\" content=\"1\">")&&text.Contains("const payload=\"");
+   if(!locked&&(!text.Contains("id=\"data\"")||!text.Contains("id=\"telemetry\"")||text.Contains("application/json\">null</script>")))throw new Exception("Select a Relay HTML or protected export.");
    if(Directory.Exists(dest))throw new IOException("Choose a new output folder. No files were replaced.");
    string game=Path.Combine(dest,"Game");Directory.CreateDirectory(game);
    foreach(string f in Directory.GetFiles(kit))if(f.EndsWith(".dll")||f.EndsWith(".txt"))File.Copy(f,Path.Combine(game,Path.GetFileName(f)));

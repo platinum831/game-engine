@@ -110,4 +110,4 @@ function start(run=launch, ready) {
   return server
 }
 if(require.main===module) start()
-module.exports={start,tasks,activity}
+module.exports={start,tasks,activity,launch}

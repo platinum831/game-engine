@@ -224,11 +224,14 @@ let link=document.createElement('a');link.download=(g.title||'Relay')+'.'+ext;li
 click('save',()=>download(JSON.stringify(g),'json'))
 const template=document.documentElement.cloneNode(true)
 click('export',()=>publish(false))
-function publish(exe){
+import {addProtectedExport} from './protect.mjs'
+if(!standalone)addProtectedExport($('export'),exportPage,download)
+function publish(exe){const html=exportPage();if(html)download(html,'html')}
+function exportPage(){
 if(scenes(g).some(s=>!s.objects.some(o=>o.role==='Player')))return alert('Every scene needs a player.')
 let page=template.cloneNode(true);page.querySelector('canvas')?.remove();page.querySelector('title').textContent=g.title;page.querySelector('#data').textContent=JSON.stringify(g).replaceAll('<','\\u003c');
 let html='<!doctype html>'+page.outerHTML
-download(html,'html')}
+return html}
 click('open',()=>$('file').click())
 async function model(src){
 if(cache.has(src))return
