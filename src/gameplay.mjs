@@ -174,3 +174,30 @@ systems.push(({api,c,state,dock,open,updates})=>{
   if(journal.textContent!==title)journal.textContent=title
  })
 })
+
+panels.Dialogue=(root,c)=>{
+ node(root,'p','Start at line 1. Enter a destination line number for each choice, or 0 to finish.')
+ rows(root,c.dialogue??=[],'line',{speaker:'Guide',text:'Ready?',a:'Yes',next:0,b:'',other:0},(r,o,i)=>{
+  node(r,'legend','Line '+(i+1))
+  field(r,o,'speaker','Speaker')
+  field(r,o,'text','Line')
+  field(r,o,'a','Choice A')
+  field(r,o,'next','A goes to','number')
+  field(r,o,'b','Choice B')
+  field(r,o,'other','B goes to','number')
+ })
+}
+systems.push(({c,dock,open,dialog})=>{
+ if(!c.dialogue?.length)return
+ function visit(index){
+  const line=c.dialogue[index-1]
+  if(!line)return dialog.close()
+  open(root=>{
+   node(root,'h2',line.speaker)
+   node(root,'p',line.text)
+   if(line.a)button(root,line.a,()=>visit(line.next))
+   if(line.b)button(root,line.b,()=>visit(line.other))
+  })
+ }
+ button(dock,'Talk',()=>visit(1))
+})
