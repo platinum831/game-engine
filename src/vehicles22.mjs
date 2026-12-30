@@ -92,7 +92,7 @@ export function start(api){
   for(const wheel of s.axles)wheel.rotation.x-=dt*s.speed/(s.radius||.4)
   s.root.rotation.set(s.pitch,s.yaw,s.roll,'YXZ')
   if(s.time>=next){
-   hud.textContent=s.type.name+' · '+(Math.abs(s.speed)*3.6).toFixed(1)+' km/h\n'+s.info+'\n'+(s.type.help||'W/S drive · A/D steer · Space brake')
+   hud.textContent=s.type.name+' · '+(Math.abs(s.speed)*3.6).toFixed(1)+' km/h\n'+s.info+(s.links?'\n'+s.links:'')+'\n'+(s.type.help||'W/S drive · A/D steer · Space brake')
    hud.dataset.travel=p.distanceTo(s.start).toFixed(2);hud.dataset.heading=s.yaw.toFixed(3);next=s.time+.08
   }
   return s
@@ -105,6 +105,7 @@ function tracked(s){
  box(p,color,0,.83,0,2.05,.64,3.6);cab(p,color,1.1,.38)
  for(const side of [-1,1]){
   box(p,dark,side*1.02,.45,0,.52,.8,3.95)
+  links(s,side)
   const hubs=Array.from({length:5},(_,i)=>wheel(p,side*1.02,.45,(i-2)*.78,.37,.55))
   s.updates.push(dt=>{
    const belt=s.speed+side*s.steer*s.turn
@@ -114,4 +115,36 @@ function tracked(s){
  }
 }
 register('crawler','Tracked carrier',tracked)
+function links(s,side){
+ const radius=.42,length=3.16,arc=Math.PI*radius,total=2*(length+arc),count=42,step=total/count
+ const chain=Array.from({length:count},(_,i)=>({m:box(s.root,metal,side*1.02,0,0,.61,.09,step*.92),u:i*step,v:0,y:0,vy:0}))
+ function pose(q){
+  const t=((q.u%total)+total)%total
+  let z,h,a
+  if(t<length){z=t-length/2;h=-radius;a=0}
+  else if(t<length+arc){a=(t-length)/radius;z=length/2+radius*Math.sin(a);h=-radius*Math.cos(a)}
+  else if(t<2*length+arc){z=length*1.5+arc-t;h=radius;a=Math.PI}
+  else{a=Math.PI+(t-2*length-arc)/radius;z=-length/2+radius*Math.sin(a);h=-radius*Math.cos(a)}
+  q.m.position.set(side*1.02,.46+h+q.y,z);q.m.rotation.x=-a
+ }
+ chain.forEach(pose)
+ s.updates.push(dt=>{
+  const belt=s.speed+side*s.steer*s.turn
+  let contacts=0
+  for(const q of chain){
+   q.v+=(belt-q.v)*Math.min(1,dt*22);q.u+=dt*q.v
+   const p=q.m.position,ground=s.sample(p.x,p.z)-s.p.y
+   const compression=clamp(ground+.055-p.y+q.y,0,.19)
+   if(compression>0)contacts++
+   q.vy+=(compression*850-q.y*500-q.vy*36)*dt;q.y+=q.vy*dt
+   if(compression)q.v*=Math.exp(-compression*dt*6)
+  }
+  for(let pass=0;pass<3;pass++)chain.forEach((q,i)=>{
+   const next=chain[(i+1)%count],error=(next.u+(i===count-1?total:0)-q.u-step)*.5
+   q.u+=error;next.u-=error
+  })
+  chain.forEach(pose)
+  if(side===1)s.links='84 links · right contacts '+contacts
+ })
+}
 // tools
