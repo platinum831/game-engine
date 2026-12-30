@@ -378,5 +378,24 @@ add('lod','Automatic LOD','',f=>{
  })
  f.clean.push(()=>{for(const q of [...list])f.releaseLOD(q.m)})
 })
+add('pom','Parallax occlusion',`
+ if(dist<42.&&normal.y>.65){
+  vec2 coord=p.xz*1.65;
+  vec2 stepUV=ray.xz*.046/(max(.15,abs(ray.y))*12.);
+  float layer=0.;
+  for(int i=0;i<12;i++){
+   float height=stone18(coord);
+   if(layer>=1.-height)break;
+   coord+=stepUV;layer+=1./12.;
+  }
+  float cavity=stone18(coord);
+  float rim=stone18(coord+vec2(.006,.004));
+  col*=mix(1.,clamp(.77+.28*cavity+(cavity-rim)*.75,.5,1.35),1.-smoothstep(20.,42.,dist));
+ }`,null,`
+ float stone18(vec2 p){
+  vec2 q=fract(p);
+  float edge=min(min(q.x,q.y),min(1.-q.x,1.-q.y));
+  return smoothstep(.005,.07,edge)*(.67+.2*rand18(floor(p*32.)));
+ }`)
 // passes
 

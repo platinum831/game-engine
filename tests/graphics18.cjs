@@ -20,6 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['gpu',async()=>{await wait(/2048 particles/)}],
  ['pages',async()=>{await wait(/Resident pages [1-9]/)},async()=>{await p.getByText('+ Sphere',{exact:true}).click()}],
  ['lod',async()=>{await wait(/LOD · [1-9].* · [1-9]\d* triangles saved/)},async()=>{await p.getByText('+ Sphere',{exact:true}).click()}],
+ ['pom',async()=>{await wait(/Parallax occlusion/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')
