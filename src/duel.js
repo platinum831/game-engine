@@ -169,7 +169,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){dev20.runTest(dt,keys);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -1040,7 +1040,7 @@ let perf
 import * as dev20 from './dev20.mjs'
 let close20
 function tools20(){
- dev20.openDev({g,library,prepare,async restore(data){const next=structuredClone(data);await prepare(next);checkpoint();g=next;idx=0;home();build();world()},read:()=>({speed:0,rpm:0,damage:0,score:0,time:0,objects:g.objects.length}),selected:idx,compile,commit(fn){checkpoint();fn();if(!running){build();world()}},running})
+ dev20.openDev({g,start,library,prepare,async restore(data){const next=structuredClone(data);await prepare(next);checkpoint();g=next;idx=0;home();build();world()},read:()=>({speed:0,rpm:0,damage:0,score:0,time:0,objects:g.objects.length}),selected:idx,compile,commit(fn){checkpoint();fn();if(!running){build();world()}},running})
 }
 const perfButton=document.createElement('button')
 perfButton.id='perf19';perfButton.textContent='Runtime';visual18.after(perfButton)

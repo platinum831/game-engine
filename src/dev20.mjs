@@ -722,6 +722,53 @@ tool('Build profiles',({g,panel,q,commit,say})=>{
   refresh();say('Active '+name)
  }
 })
+let pending,active
+export function runTest(dt,keys){active?.(dt,keys)}
+const course20=[
+ {seconds:1.5,keys:['KeyW'],metric:'speed',min:1},
+ {seconds:.5,keys:['KeyW','KeyD'],metric:'rpm',min:10},
+ {seconds:.5,keys:[],metric:'damage',max:100}
+]
+tool('Game tests',({g,panel,q,say,d,commit,start})=>{
+ panel.innerHTML=`<p>Each step holds driving keys, then checks one metric against min and/or max. Speed uses m/s. Metrics include speed, rpm, damage, score and time. Disable Runtime benchmarks before running.</p>
+ <textarea id="course20"></textarea><button id="test20">Save and run</button>`
+ const source=q('#course20')
+ source.value=JSON.stringify(g.tests20||course20,null,2)
+ q('#test20').onclick=()=>{
+  try{
+   if(g.runtime19?.bench||g.runtime19?.regression||g.runtime19?.repeatRun)throw Error('Disable Runtime benchmarks and replay first')
+   const steps=JSON.parse(source.value)
+   if(!Array.isArray(steps)||!steps.length||!steps.every(s=>Number.isFinite(s.seconds)&&s.seconds>0&&s.seconds<=300&&s.keys.every(k=>['KeyW','KeyS','KeyA','KeyD','Space','KeyE'].includes(k))&&signals.includes(s.metric)&&(s.min!=null||s.max!=null)&&[s.min,s.max].every(n=>n==null||Number.isFinite(n))))throw Error('Check steps, metrics and limits')
+   commit(()=>g.tests20=steps);d.close();pending=steps
+   try{start()}finally{pending=null}
+  }catch(err){say(err.message)}
+ }
+})
+live.push(api=>{
+ if(!pending)return
+ const steps=pending,results=[],box=document.createElement('section')
+ box.id='results20';box.style.cssText='position:fixed;top:90px;left:20px;z-index:50;background:#142433;padding:12px;color:#aceed8;white-space:pre-line;max-height:55vh;overflow:auto'
+ document.body.append(box)
+ let index=0,time=0,held
+ function release(){if(held)for(const k of steps[index]?.keys||[])held[k]=false}
+ active=(dt,keys)=>{
+  held=keys
+  if(time+1e-8>=steps[index].seconds){
+   const s=steps[index],value=api.read()[s.metric]
+   const pass=Number.isFinite(value)&&value>=(s.min??-Infinity)&&value<=(s.max??Infinity)
+   results.push({...s,value,pass});release();time=0;index++
+   if(index===steps.length){
+    active=null
+    box.textContent=(results.every(r=>r.pass)?'PASS':'FAIL')+' · '+index+' steps\n'+results.map(r=>(r.pass?'✓ ':'✗ ')+r.metric+' '+Number(r.value).toFixed(2)).join('\n')+'\n'
+    const b=document.createElement('button');b.textContent='Save report';b.onclick=()=>save('game-tests.json',JSON.stringify(results,null,2));box.append(b);return
+   }
+  }
+  if(!time)box.textContent='Running '+(index+1)+' / '+steps.length
+  for(const k of steps[index].keys)keys[k]=true
+  time+=dt
+ }
+ return ()=>{release();active=null;box.remove()}
+})
 // tools
 export function start(api){
  const cleanup=[]
