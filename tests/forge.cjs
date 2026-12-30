@@ -13,6 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await mode('Sketch');for(const [x,y] of [[20,100],[210,100],[100,20]])await el('#sketch15').click({position:{x,y}});assert.match(await read(),/nodes/)},
  async()=>{await mode('Tube frame');await fill('radius',.05);assert.match(await read(),/panels/)},
  async()=>{await mode('Tube frame');await fill('bend',0);const raw=await read();await fill('bend',.28);assert.notEqual(await read(),raw)},
+ async()=>{await mode('Folded sheet');await fill('fold',90);await fill('gaugeMM',3);assert.match(await read(),/panels/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()

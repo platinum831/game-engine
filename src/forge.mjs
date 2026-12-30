@@ -4,7 +4,9 @@ const V=T.Vector3
 const modes=['Solid']
 modes.push("Sketch")
 modes.push("Tube frame")
+modes.push("Folded sheet")
 const specs={
+ flange:[.13,.03,1],fold:[75,0,140],gaugeMM:[2,.3,12],
  bend:[.14,0,1],
  radius:[.045,.025,.2],
  width:[1,.08,6],height:[.25,.08,6],depth:[.45,.08,6],x:[0,-6,6],y:[1.2,-3,6],z:[-1,-8,8],
@@ -41,6 +43,14 @@ function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
  case 'Tube frame':return tubes(d)
+ case 'Folded sheet':{
+  const w=d.width/2,t=d.gaugeMM/1000,a=d.fold*Math.PI/180
+  const p=[[-w-d.flange*Math.cos(a),d.flange*Math.sin(a)],[-w,0],[w,0],[w+d.flange*Math.cos(a),d.flange*Math.sin(a)]]
+  const mesh=new T.BufferGeometry(),v=[]
+  for(let i=0;i<3;i++)for(const [j,k] of [[0,-1],[1,-1],[1,1],[0,-1],[1,1],[0,1]])v.push(...p[i+j],k*d.depth/2)
+  mesh.userData.sheetMass=(2*w+2*d.flange)*d.depth*t*7850
+  return mesh.setAttribute('position',new T.Float32BufferAttribute(v,3))
+ }
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
  throw Error('Unknown part')
@@ -78,6 +88,7 @@ function bake(r,d,g,point,link){
   const anchors=pins.filter(q=>v.distanceTo(q.n)>.02).sort((a,b)=>v.distanceTo(a.n)-v.distanceTo(b.n))
   for(const q of anchors.slice(0,2))tie(i,q.i,'Brace')
  }
+ if(g.userData.sheetMass)for(const n of r.nodes.slice(start))n.m=Math.max(.5,g.userData.sheetMass/(r.nodes.length-start))
  return id
 }
 export function forge(plan,point,link,check,commit){
