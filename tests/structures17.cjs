@@ -33,6 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{},async()=>{await act('Find worst');await wait(/Strain .*peak (?!0\.000)/);await act('Inspect');await act('Inspect');await wait(/damage \d+%/)}],
  [{},async()=>{await act('Stress map');await wait(/peak utilization (?!0\.00)/)}],
  [{},async()=>{await act('Earthquake');await wait(/ground shift [1-9]/)}],
+ [{},async()=>{await act('Breaker');await act('Replace member');await wait(/Replaced #/);await act('Undercut base');await wait(/Unsupported [1-9]/);await act('Rebuild frame');await wait(/Frame restored/);await wait(/0 failed/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')
@@ -46,6 +47,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await test();await p.keyboard.up('w');await click('play')
   assert.equal(await el('#live17').count(),0);assert.deepEqual(errors,[])
   console.log('Structure',i+1,'passed')
+ }
+ if(!process.argv[2]||process.argv[2]==='combined'){
+  await click('fresh');await click('structures17')
+  await el('#s17_kind').selectOption('Bridge');await el('#s17_cables').selectOption('On')
+  await el('#s17_rating').fill('5');await click('rig17')
+  assert.equal(await el('#live17').count(),0)
+  const [dl]=await Promise.all([p.waitForEvent('download'),click('save')])
+  const data=JSON.parse(require('fs').readFileSync(await dl.path()))
+  assert.equal(data.structure17.rating,5)
+  assert.equal(data.structure17.cables,'On')
+  data.title='Bridge replay'
+  await click('fresh')
+  await el('#file').setInputFiles({name:'bridge.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+  await p.waitForFunction(()=>document.querySelector('#name').value==='Bridge replay')
+  await click('play');await p.keyboard.down('w')
+  await wait(/Cables 38/);await wait(/Deck load (?!0\.00)\d/)
+  await p.keyboard.up('w');await act('Earthquake');await wait(/ground shift [1-9]/)
+  await act('Stress map');await wait(/peak utilization/);await click('play')
+  assert.deepEqual(errors,[]);console.log('Bridge project round trip with earthquake and stress view passed')
  }
  }finally{await browser.close()}
 })()

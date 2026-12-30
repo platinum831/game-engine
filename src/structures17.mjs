@@ -23,10 +23,12 @@ export function editor(saved,apply){
  box.innerHTML=`<style>
  #structure17{background:#111f2c;color:#e4f1f7;width:min(650px,92vw);border:1px solid #486077;border-radius:12px;padding:20px;max-height:88vh;overflow:auto}
  #structure17 p{color:#add0de;line-height:1.5}
- #structure17 section{display:grid;grid-template-columns:1fr 1fr;gap:6px}
- #structure17 label{display:flex;align-items:center;justify-content:space-between;background:#20384a;gap:5px;padding:8px;border-radius:4px}
+ #structure17 section{display:grid;grid-template-rows:none;grid-template-columns:1fr 1fr;gap:6px}
+ #structure17 label{margin:0;display:flex;align-items:center;justify-content:space-between;background:#20384a;gap:5px;padding:8px;border-radius:4px}
  #structure17 input,#structure17 select{width:96px;min-width:0;color:#dcf5ff;background:#0e1e29;padding:4px}
- #structure17 footer{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+ #structure17 footer{position:sticky;bottom:-20px;background:#111f2c;padding:10px 0;display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+ #structure17 h2{margin:0}#structure17 input{max-width:40%}
+ @media(max-width:660px){#structure17 section{grid-template-columns:1fr}}
  #structure17 button:last-child{background:#7ce4c6;color:#153133}
  </style><h2>Structures</h2><p>Place a structure along negative Z. Apply keeps the current scene. A new range replaces it and places a vehicle facing the structure. Press Play to simulate.</p>
  <section></section><footer><button id="cancel17">Cancel</button><button id="clear17">Remove</button><button id="truck17">New truck range</button><button id="rig17">New rig range</button><button id="apply17">Apply</button></footer>`
@@ -39,6 +41,14 @@ export function editor(saved,apply){
   e.id='s17_'+key;e.value=saved?.[key]??(list?base[0]:base)
   label.append(title,e);box.querySelector('section').append(label);entries.push([key,e,list])
  }
+ function relevant(){
+  const bridge=box.querySelector('#s17_kind').value==='Bridge'
+  for(const [key,input] of entries){
+   const active=['rating','span','cables'].includes(key)?bridge:['pad','soilKPa','floors','walls'].includes(key)?!bridge:true
+   input.parentElement.style.display=active?'flex':'none'
+  }
+ }
+ box.querySelector('#s17_kind').onchange=relevant;relevant()
  box.onclick=e=>{
   if(e.target.tagName!=='BUTTON')return
   const id=e.target.id
@@ -218,6 +228,7 @@ layers.push(w=>{
 layers.push(w=>{
  if(!w.bridge)return
  let fatigue=0
+ w.resetWork.push(()=>fatigue=0)
  w.updates.push(dt=>{
   const ratio=w.tons/w.c.rating
   fatigue+=dt*Math.max(0,ratio-1)
@@ -231,6 +242,7 @@ layers.push(w=>{
 layers.push(w=>{
  if(w.c.material!=='Steel'||w.c.fracture==='Brittle')return
  const yielded=new Set()
+ w.resetWork.push(()=>yielded.clear())
  w.hooks.push((e,h)=>{
   if(e.tension||Math.abs(e.strain)<w.c.yieldPct/100||Math.abs(e.strain)>e.limit)return
   const old=e.rest
@@ -246,6 +258,7 @@ layers.push(w=>{
 layers.push(w=>{
  const queue=[]
  let secondary=0
+ w.resetWork.push(()=>{queue.length=0;secondary=0})
  w.onBreak.push(e=>{
   const shared=new Set([...e.a.links,...e.b.links])
   const live=[...shared].filter(b=>!b.broken)
@@ -265,13 +278,14 @@ layers.push(w=>{
 layers.push(w=>{
  const menu=document.createElement('select')
  menu.id='member17';menu.setAttribute('aria-label','Structural member')
- menu.style.cssText='display:block;width:100%;padding:5px;background:#193445;color:white'
+ menu.style.cssText='grid-column:1/-1;display:block;width:100%;padding:5px;background:#193445;color:white'
  for(const e of w.edges)menu.add(new Option('#'+e.id+' '+e.type+' · '+e.a.id+' → '+e.b.id,e.id))
  w.panel.lastChild.append(menu)
  w.selected=()=>w.edges[+menu.value]
  const index=w.edges.findIndex(e=>e.type==='Column'&&e.a.p.x===w.c.x)
  menu.selectedIndex=Math.max(0,index)
  const marker=w.mesh(new T.SphereGeometry(.17,10,8),0xffd058)
+ marker.visible=!w.api.preview
  w.render.push(()=>{
   const e=w.selected()
   if(e)marker.position.lerpVectors(e.a.p,e.b.p,.5)
@@ -295,6 +309,7 @@ layers.push(w=>{
 })
 layers.push(w=>{
  let heating,clock=0
+ w.resetWork.push(()=>heating=null)
  w.action('Toggle torch',()=>{heating=heating?null:w.selected()})
  w.updates.push(dt=>{
   clock+=dt
@@ -459,6 +474,7 @@ layers.push(w=>{
 })
 layers.push(w=>{
  let since=-1
+ w.resetWork.push(()=>since=-1)
  w.action('Earthquake',()=>since=0)
  w.updates.push(dt=>{
   if(since<0)return
@@ -474,22 +490,46 @@ layers.push(w=>{
   if(since===8)since=-1
  })
 })
+layers.push(w=>{
+ let repairs=0
+ function fix(e){
+  const length=e.a.p.distanceTo(e.b.p)
+  if(length<.05||Math.abs(e.initial-length)>e.initial*.25)return false
+  w.rejoin(e,1)
+  e.rest=e.initial;e.cracked=false;e.width=e.originalWidth;e.cycles=e.peak=0
+  e.body?.remove();e.body=null
+  repairs++
+  return true
+ }
+ w.action('Replace member',()=>{const e=w.selected();if(e)w.stats.work=fix(e)?'Replaced #'+e.id:'Realign frame before replacing'})
+ w.action('Rebuild frame',()=>{
+  for(const n of w.nodes){n.p.copy(n.origin);n.old.copy(n.origin);n.v.set(0,0,0)}
+  for(const e of w.edges)fix(e)
+  for(const b of w.bases||[])b.sink=0
+  for(const b of w.debris||[]){b.body?.remove();b.m.visible=false}
+  if(w.debris)w.debris.length=0
+  for(const fn of w.resetWork)fn()
+  w.stats.work='Frame restored'
+ })
+ w.updates.push(()=>{w.stats.repairs='Repairs '+repairs})
+})
 // stage
 export function simulate(c,api){
  if(!c)return
  const nodes=[],edges=[],stats={},updates=[],hooks=[],onBreak=[],render=[]
  const panel=document.createElement('details')
  panel.id='live17';panel.open=true
- panel.style.cssText='position:fixed;right:14px;top:68px;z-index:41;padding:10px 13px;max-height:45vh;overflow:auto;max-width:370px;background:#0b1b29eb;color:#d3edf7;border-left:3px solid #76dfc1;border-radius:6px;font:12px/1.55 system-ui'
+ panel.style.cssText='position:fixed;right:14px;top:68px;z-index:41;padding:10px 13px;max-height:60vh;overflow:auto;max-width:370px;background:#0b1b29eb;color:#d3edf7;border-left:3px solid #76dfc1;border-radius:6px;font:12px/1.55 system-ui'
  panel.innerHTML='<summary style="cursor:pointer">STRUCTURES · LIVE</summary><div style="white-space:pre-line"></div><section></section>'
- document.body.append(panel)
+ panel.lastChild.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;width:310px;max-width:100%'
+ if(!api.preview)document.body.append(panel)
  function action(text,fn){
-  const b=document.createElement('button');b.textContent=text;b.style.margin='3px'
+  const b=document.createElement('button');b.textContent=text;b.style.cssText='margin:2px;padding:6px 4px;font-size:12px'
   b.onclick=()=>{fn();b.blur()};panel.lastChild.append(b);return b
  }
  function mesh(geo,color){
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,side:T.DoubleSide}))
-  api.group.add(m);return m
+  m.castShadow=m.receiveShadow=true;api.group.add(m);return m
  }
  function node(x,y,z,fixed=false){
   const p=new V(x,y,z),n={id:nodes.length,p,origin:p.clone(),old:p.clone(),v:new V(),fixed,m:c.mass,links:[]}
@@ -511,7 +551,7 @@ export function simulate(c,api){
   for(const fn of onBreak)fn(e)
  }
  const ground=api.height(c.x,c.z),y=Number.isFinite(ground)?ground:0
- const w={c,api,nodes,edges,stats,action,updates,hooks,onBreak,render,panel,node,tie,quad,mesh,sever,y,time:0,contacts:0}
+ const w={resetWork:[],c,api,nodes,edges,stats,action,updates,hooks,onBreak,render,panel,node,tie,quad,mesh,sever,y,time:0,contacts:0}
  if(c.kind==='Building'){
   const rows=[]
   for(let j=0;j<=Math.round(c.floors);j++){
@@ -529,7 +569,7 @@ export function simulate(c,api){
   w.rows=rows
  }
  for(const layer of layers)layer(w)
- for(const e of edges){e.originalK=e.k;e.originalLimit=e.limit}
+ for(const e of edges){e.originalWidth=e.width;e.originalK=e.k;e.originalLimit=e.limit}
  const axis=new V(0,1,0),dir=new V(),closest=new V()
  function hit(e,velocity,mass,where){
   if(e.broken||velocity<.4)return
@@ -556,6 +596,8 @@ export function simulate(c,api){
   for(const n of nodes){
    n.old.copy(n.p)
    if(n.fixed)continue
+   const wind=api.wind?.()
+   if(wind)n.v.addScaledVector(wind,.5*wind.length()*h/n.m)
    n.v.y-=(9.81+(n.extra||0))*h;n.p.addScaledVector(n.v,h)
   }
   for(const e of edges)e.lambda=0

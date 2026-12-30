@@ -38,10 +38,11 @@ liveReflection?.dispose();liveReflection=null
 fill(g,options);if(g.extent==="Endless"&&!g.land)g.land=Array(4225).fill(0)
 settings()
 if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=true;$('terrain').classList.remove('active')}landMesh()
-for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();graphics.release(root);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
+for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();for(const child of root.children)if(child.name==='Structure preview')child.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});graphics.release(root);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
 meshes=g.objects.map((o,i)=>{
 let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
 surfaceMaterial(m,o);if(o.kind==='Glass'){m.material.transparent=true;m.material.opacity=.42;m.material.depthWrite=false}m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);worlds.restoreDamage(m,o,i);root.add(m);return m})
+previewStructure()
 liveReflection=graphics.reflections(T,g.objects,meshes)
 scene.background=new T.Color(g.sky);if(!running)select(idx)
 }
@@ -992,15 +993,26 @@ structureButton.onclick=()=>structureEditor(g.structure17,(c,id)=>{
  if(id==='truck17'||id==='rig17'){
   g=project();g.title='Structural test range';g.soil='Rigid'
   const truck=vehicle(c.x,1.15,c.z+7)
-  if(id==='rig17')Object.assign(truck,{shape:'Rig',rig:demoRig(),s:[1,1,1],p:[c.x,.12,c.z+7]})
+  if(id==='rig17')Object.assign(truck,{name:'Ridgeback',shape:'Rig',rig:demoRig(),s:[1,1,1],p:[c.x,.12,c.z+7]})
   g.objects=[truck];idx=0
   g.land=Array.from({length:4225},(_,i)=>{const z=Math.floor(i/65)-32;return c.kind==='Bridge'&&z<c.z&&z>c.z-c.span&&Math.abs(i%65-32-c.x)<7?-4:0})
  }
  g.structure17=c;build();world()
 })
+function previewStructure(){
+ if(!g.structure17||running)return
+ const group=new T.Group()
+ group.name='Structure preview'
+ simulateStructure(g.structure17,{group,preview:true,height:groundSample,box:()=>null})
+ root.add(group)
+}
 function begin17(){
+ for(const child of [...root.children])if(child.name==='Structure preview'){
+  child.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});root.remove(child)
+ }
  live17=simulateStructure(g.structure17,{
   group:worldGroup,height:groundSample,burst,player:()=>player.position,
+  wind:()=>live16?.wind,
   shake(accel,dt){
    if(car)body.velocity.x+=accel*dt
    for(const s of fleet)for(const u of s.nodes)u.v.x+=accel*dt

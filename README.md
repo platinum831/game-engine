@@ -39,6 +39,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Structural driving guide](guides/Structures.md) covers node-and-beam buildings, bridge loads, demolition, inspection and repairs.
+
 [World Lab driving guide](guides/World-Lab.md) covers deformable ground, storms, wildfire, water and fluid spills.
 
 [Vehicle fabrication guide](guides/Fabrication.md) covers the 3D part editor, mesh imports and testing new parts in Play.

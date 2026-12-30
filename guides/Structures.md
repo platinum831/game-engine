@@ -1,3 +1,41 @@
+# Structures in Play
+
+Select **Structures** beside World Lab. Choose **Building** or **Bridge**, then **New truck range** or **New rig range**. Press **Play**, accelerate with **W** and brake with **Space**. The rig range uses the Ridgeback soft-body vehicle. A range replaces the scene. Save your work first or use Undo after stopping.
+
+**Apply** keeps the existing vehicles and landscape. One structure setup is saved per scene. **Remove** clears that setup. The editor shows a preview. Simulation damage and repairs last for the current run. Stop and replay to start from the saved configuration.
+
+## Placement
+
+The centre X and near end Z fields use metres. The structure extends along negative Z. The test vehicle starts seven metres in front. In an existing scene, leave room along that direction and avoid placing the structure inside another solid. The near end samples the terrain for its starting elevation. The bridge range includes an excavated channel. Applying a bridge to an existing scene preserves its terrain, so place it over an existing gap.
+
+## Experiments
+
+| Experiment | Setup and observations |
+| --- | --- |
+| Frame | Set the story count and joint mass. Watch the node count, impacts and member failures. Toggle bearing walls and compare the axial loads. |
+| Foundation | Try 0.4 m footings with 5 kPa soil, then 1.1 m footings with stronger soil. Compare settlement. Terrain cuts can also lower supports. |
+| Collapse | Use **Undercut base**. Watch unsupported nodes, roof drop and settled fragments. Increasing failure transfer raises the damage passed to adjacent members. |
+| Concrete | Select reinforced concrete and use **Spall column**. The exposed steel member retains reduced stiffness until it fails. |
+| Bridge | Set the span and toggle suspension cables. Cross the deck to see load and centre sag. Compare a 0.15 t rating with 8 t. Sustained overload opens a gap in the deck. |
+| Steel | Select steel and use **Bend test**. A permanent change to a member’s unloaded length indicates yielding. |
+| Fracture | Choose ductile, brittle or fatigue behavior. Set strain and impact limits. Brittle members use 55% of the strain threshold and skip steel yielding. Fatigue accumulates under repeated stress. |
+| Earthquake | Set peak acceleration and frequency. **Earthquake** drives the supports for eight seconds and shakes vehicles. Try **Stress map** while the ground moves. |
+
+## Inspection and tools
+
+Use the numbered member selector in **Structures · Live**. A gold marker identifies the selected member. **Inspect** shows length, axial force, current and peak strain and damage. **Find worst** selects the highest recorded strain relative to its limit. **Stress map** shades members from blue to red by current strain utilization and fades the wall surfaces.
+
+- **Breaker** severs one member. **Wrecking ball** applies a localized impact to nearby nodes.
+- **Toggle torch** heats a selected member until it separates. Switching it off early allows cooling.
+- **Weld** reconnects a broken member within 0.25 m of its original length at 80% strength. **Replace member** restores its original properties when the endpoints are within 25% of their original spacing.
+- **Rebuild frame** resets structural positions, connections, foundation settlement and rubble. Move the vehicle clear before rebuilding.
+
+## Simulation scope
+
+Relay uses a real-time constraint solver with lumped joint masses. Cable links carry tension only. Bridge loading approximates a moving load over neighboring joints. Soft-body vehicles contact moving wall triangles and beams. Stock trucks use oriented boxes that follow the structure. Rubble is capped at 96 pieces. Structural values are game parameters and are unsuitable for engineering or safety decisions.
+
+---
+
 # Phase 2 · Frame Lab structures and collision tests
 
 ## Fatigue
