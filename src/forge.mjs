@@ -3,7 +3,9 @@ import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
 const V=T.Vector3
 const modes=['Solid']
 modes.push("Sketch")
+modes.push("Tube frame")
 const specs={
+ radius:[.045,.025,.2],
  width:[1,.08,6],height:[.25,.08,6],depth:[.45,.08,6],x:[0,-6,6],y:[1.2,-3,6],z:[-1,-8,8],
  pitch:[0,-180,180],yaw:[0,-180,180],roll:[0,-180,180],
 }
@@ -13,9 +15,22 @@ function profile(d){
  const shape=new T.Shape(pts.map(([x,y])=>new T.Vector2(x*d.width/2,y*d.height/2)))
  return shape
 }
+function tubes(d){
+ const merged=[]
+ for(const line of d.rails.split('|')){
+  const pts=line.trim().split(/\s+/).map(s=>new V(...s.split(',').map(Number)))
+  if(pts.length<2||pts.length>24||pts.some(v=>!(v.length()<20)))throw Error('Check rail points')
+  const curve=new T.CurvePath()
+  for(let i=1;i<pts.length;i++)curve.add(new T.LineCurve3(pts[i-1],pts[i]))
+  const tube=new T.TubeGeometry(curve,Math.max(pts.length-1,Math.ceil(curve.getLength()/.3)),d.radius,6,false)
+  merged.push(...tube.toNonIndexed().attributes.position.array)
+ }
+ return new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(merged,3))
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
+ case 'Tube frame':return tubes(d)
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
  throw Error('Unknown part')
@@ -75,6 +90,7 @@ export function forge(plan,point,link,check,commit){
  <label>Finish<input name="color" type="color" value="#30cdb7"></label>
  ${Object.entries(specs).map(([k,[v,a,b]])=>'<label>'+k+'<input name="'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+v+'"></label>').join('')}
  <label>Profile X,Y<input name="outline" value="-1,-1 1,-1 1,0 0,1 -1,1"></label><small>Closed XY outline · pairs separated by spaces. Click grid to draw a new profile.</small><canvas id="sketch15" width="240" height="120"></canvas>
+ <label>Rails XYZ<input name="rails" value="-.7,0,0 -.55,.9,0 .55,.9,0 .7,0,0"></label><small>Separate rails with | and points with spaces. Coordinates in metres relative to rail bounds.</small>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
