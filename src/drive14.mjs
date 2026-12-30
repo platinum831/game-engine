@@ -24,6 +24,7 @@ const fields=[
  ['hydraulic','Transmission pressure %',100,0,100],
  ['stall','Converter stall ratio',1.8,1,2.8],
  ['transfer','Transfer case','Stock',['Stock','2H','4H','4L']],
+ ['portalType','Axle ends','Direct',['Direct','Portal']],
  // fields
 ]
 function settings(o){
@@ -103,10 +104,11 @@ export function machine(state,o){
  m.hydraulic=c.hydraulic/100
  m.automatic=o.rig?!!o.rig.auto:o.gearbox==='Automatic'
  m.range=c.transfer
+ m.portal=c.portalType==='Portal'
  // init
  return m
 }
-export function reduction(m){return m.range==='4L'?2.5:1}
+export function reduction(m){return (m.range==='4L'?2.5:1)*(m.portal?1.6:1)}
 export function driven(s){
  const m=machine(s,s.obj)
  const z=s.hubs.map(u=>u.n.z),mid=(Math.max(...z)+Math.min(...z))/2
@@ -176,6 +178,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push((m.automatic?'Auto':'Manual')+' '+(m.gear+1)+' · clutch pack '+Math.round((m.automatic?m.pack:1)*100)+'%')
   if(m.automatic)lines.push('Converter '+(m.locked?'locked':'slip '+Math.round(m.slip*100)+'%')+' · ×'+m.converter.toFixed(2))
   lines.push('Transfer '+m.range+' · reduction ×'+reduction(m).toFixed(2))
+  lines.push('Hub ×'+m.hub.toFixed(1)+' · lift '+(m.portal?100:0)+' mm')
  // readout
   show(m,lines)
  }

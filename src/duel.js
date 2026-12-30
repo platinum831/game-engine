@@ -719,7 +719,7 @@ if(o.shape==='Box'){b.shapes[0]=new C.Box(new C.Vec3(...o.s.map(x=>x/2)));b.quat
 b.relay=i;sim.addBody(b)})
 body=new C.Body({mass:driver.mass,position:new C.Vec3(...driver.p),linearDamping:.12,angularDamping:.46});for(let x of [-.46,.46])body.addShape(new C.Box(new C.Vec3(.46,.31,1.95)),new C.Vec3(x,.05,0));body.addShape(new C.Box(new C.Vec3(.8,.27,.82)),new C.Vec3(0,.62,-.16));body.quaternion.copy(player.quaternion)
 car=new C.RaycastVehicle({chassisBody:body,indexRightAxis:0,indexUpAxis:1,indexForwardAxis:2})
-for(let x of [-driver.track/2,driver.track/2])for(let z of [-driver.wheelBase/2,driver.wheelBase/2])car.addWheel({radius:driver.radius,directionLocal:new C.Vec3(0,-1,0),axleLocal:new C.Vec3(1,0,0),chassisConnectionPointLocal:new C.Vec3(x,0,z),suspensionStiffness:driver.spring,suspensionRestLength:.42,dampingRelaxation:3.2,dampingCompression:4.6,frictionSlip:driver.grip,maxSuspensionForce:55000,rollInfluence:.16,maxSuspensionTravel:.28,isFrontWheel:z<0})
+for(let x of [-driver.track/2,driver.track/2])for(let z of [-driver.wheelBase/2,driver.wheelBase/2])car.addWheel({radius:driver.radius,directionLocal:new C.Vec3(0,-1,0),axleLocal:new C.Vec3(1,0,0),chassisConnectionPointLocal:new C.Vec3(x,driver.mechanics?.portalType==='Portal'?-.1:0,z),suspensionStiffness:driver.spring,suspensionRestLength:.42,dampingRelaxation:3.2,dampingCompression:4.6,frictionSlip:driver.grip,maxSuspensionForce:55000,rollInfluence:.16,maxSuspensionTravel:.28,isFrontWheel:z<0})
 car.addToWorld(sim);createFrame()
 }
 function drive(dt){
@@ -1321,7 +1321,7 @@ if(driver.gearbox==='Manual'&&['KeyQ','KeyE'].includes(e.code))tune.gear=clamp(t
 function engineDrive(dt,gas){
 let t=tune,d=driver,speed=Math.hypot(body.velocity.x,body.velocity.z),rpm=speed*60/(2*Math.PI*d.radius),ratio=d.final*(t.low?2.2:1)
 const mech=drive14.machine(t,d)
-if(mech.range!=='Stock')ratio=d.final*drive14.reduction(mech)
+ratio=(mech.range==='Stock'?ratio:d.final)*drive14.reduction(mech)
 t.reverse=gas<0
 if(!t.reverse&&d.gearbox==='Automatic'&&elapsed>(t.shift||0)){
 let prev=t.gear
@@ -1530,6 +1530,10 @@ return group
 const edgeId=(a,b)=>Math.min(a,b)*1000+Math.max(a,b)
 function makeSim(o,player){
 let def=o.rig;rigCheck(def)
+if(o.mechanics?.portalType==='Portal'){
+ def=structuredClone(def)
+ for(const n of def.nodes)if(!n.hub)n.y+=.1
+}
 let nodes=def.nodes.map(n=>{
 let p=new V().copy(n).applyQuaternion(player.quaternion).add(player.position)
 return {n,p,old:p.clone(),v:new V(),omega:0,angle:0,steer:0,load:0,slip:0,flat:false,w:1/n.m,active:true}
