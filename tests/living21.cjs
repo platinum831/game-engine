@@ -30,6 +30,7 @@ cases.push(async()=>{await drive('wild');await wait(/Deer fleeing [12]/)})
 cases.push(async()=>{await drive('day');await wait(/work · walking/);await act('Skip 8 hours');await act('Skip 8 hours');await wait(/home/)})
 cases.push(async()=>{await drive('market');await act('Load at blue ($5)');await wait(/Cargo 1/);await p.waitForFunction(()=>/sale [01]\./.test(document.querySelector('#district21 div').textContent));await act('Sell at green');await wait(/Cargo 0 · wallet \$[6-9]/)})
 cases.push(async()=>{await drive('routes');await wait(/Route 1 · gates [1-9]/);await act('New route');await wait(/Route 2/)})
+cases.push(async()=>{await drive('accidents');await act('Report incident');await wait(/Incident · Securing scene/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

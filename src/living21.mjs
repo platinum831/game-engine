@@ -413,4 +413,31 @@ feature('routes','Generated driving routes',w=>{
   w.stats.routes='Route '+count+' · gates '+index+'/'+points.length+' · '+gap.toFixed(1)+' m'
  })
 })
+feature('accidents','Accident response',w=>{
+ let incident,stage='Monitoring',clock=0,handled=false
+ const markers=[-1,1].map(k=>w.box(.28,.56,.28,0xf69c31))
+ markers.forEach(m=>m.visible=false)
+ function report(pos){
+  if(incident)return
+  incident=pos.clone();stage='Dispatch';clock=0
+  markers.forEach((m,i)=>{m.visible=true;w.place(m,incident.clone().add(new V(i?2:-2,0,1)),.28)})
+ }
+ w.action('Report incident',()=>report(w.p))
+ w.ticks.push(dt=>{
+  const hit=w.fleet.find(s=>s.impact>4||s.damage>.12)
+  if(!hit)handled=false
+  if(hit&&!handled){report(hit.mesh.position);handled=true}
+  if(incident){
+   const target=incident.clone().add(new V(-3,0,0))
+   if(w.car){
+    w.aim(target,90);w.limit=6
+    if(distance(w.car.mesh.position,target)<2.2){
+     stage='Securing scene';w.stop=true;clock+=dt
+     if(clock>4){markers.forEach(m=>m.visible=false);incident=null;stage='Cleared'}
+    }
+   }else stage='Awaiting responder'
+  }
+  w.stats.response='Incident · '+stage
+ })
+})
 // tools
