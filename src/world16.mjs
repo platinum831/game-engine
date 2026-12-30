@@ -57,6 +57,7 @@ export function startWorld(c,api){
   tick(dt,p,keys){
    w.time+=dt;w.p=p;w.keys=keys;w.grip=1;w.soft=1;w.wind.set(0,0,0)
    for(const fn of ticks)fn(dt)
+   if(w.time<w.wetUntil)w.grip*=.62
    if(!w.next||w.time>=w.next){
     hud.querySelector('div').textContent=Object.values(stats).join('\n');w.next=w.time+.1}
   }
@@ -330,6 +331,39 @@ feature('dam','Destructible dam',w=>{
    if(Math.abs(w.p.x-w.x)<7&&Math.abs(w.p.z-w.z-age*5)<3)w.push(0,head,head*2.8,dt)
   }
   w.stats.dam=(damage>=1?'Breached':'Holding')+' · head '+head.toFixed(2)+' m'
+ }
+})
+feature('river','River formation',w=>{
+ const route=[],visited=new Set()
+ let x=w.x,z=w.z-14,t=0,sediment=0
+ function advance(){
+  const k=w.index(x,z)
+  if(k<0||visited.has(k)||route.length>=60)return
+  visited.add(k)
+  const y=w.height(x,z)
+  const tile=w.mesh(new T.PlaneGeometry(2.35,1.5).rotateX(-Math.PI/2),0x207fa7,x,y+.01,z,.8)
+  route.push({x,z,k,tile,depth:0})
+  const paths=[-.5,0,.5].map(dx=>({dx,h:w.height(x+dx,z+.5)+.025*Math.abs(dx-.38*Math.sin(z*.64))}))
+  paths.sort((a,b)=>a.h-b.h)
+  x+=paths[0].dx;z+=.5
+ }
+ return dt=>{
+  t+=dt;if(t<.12)return
+  t=0;advance()
+  for(const q of route){
+   if(q.depth<.55){
+    for(let i=-3;i<=3;i++){
+     const k=w.index(q.x+i*w.cell,q.z)
+     if(k>=0)sediment-=w.set(k,-.035*(1-Math.abs(i)/4))*w.cell**2
+    }
+    q.depth+=.035;q.tile.position.y=w.height(q.x,q.z)+q.depth*.7
+   }
+   if(Math.abs(w.p.x-q.x)<1.2&&Math.abs(w.p.z-q.z)<.4){
+    w.push(0,1,2,.12);w.wetUntil=w.time+.25
+   }
+  }
+  w.upload()
+  w.stats.river='Channel '+(route.length*.5).toFixed(1)+' m · sediment '+sediment.toFixed(2)+' m³'
  }
 })
 // layers
