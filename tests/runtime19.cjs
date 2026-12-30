@@ -33,6 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['timing',async()=>{await wait(/Costliest [A-Za-z]+ · ms\/tick/);assert.match(await el('#live19 div').textContent(),/Contacts .*|Integrate /)}],
  ['dumps',async()=>{const file=p.waitForEvent('download');await act('Save dump');await el('#live19 input').setInputFiles(await (await file).path());await wait(/Imported [1-9].*Manual capture/)}],
  ['bench',async()=>{await wait(/Pileup complete · 5 vehicles · [1-9]/);const file=p.waitForEvent('download');await act('Save results');assert.ok(JSON.parse(require('fs').readFileSync(await (await file).path())).ms>0)},async()=>{await el('[name=course]').selectOption('Pileup')}],
+ ['repeatRun',async()=>{await wait(/Recorded · 120 ticks/);await p.keyboard.up('w');await act('Replay inputs');await wait(/Replay PASS · 120 ticks/)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')

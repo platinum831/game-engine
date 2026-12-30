@@ -583,5 +583,32 @@ add('bench','Automated benchmark scenes',w=>{
   w.action('Run again',()=>w.reset())
  })
 })
+const replay=new WeakMap()
+add('repeatRun','Deterministic simulation testing',w=>{
+ const limit=Math.round((w.c.bench?3:1)/(w.dt||1/120))
+ autopilot(w,limit)
+ const ref=replay.get(w.g),trace=[]
+ replay.delete(w.g)
+ let mismatch=0
+ w.post.push(()=>{
+  if(w.steps>limit)return
+  // Hash quantized positions, velocities and beam states in simulation order.
+  let hash=2166136261
+  function mix(v){hash=Math.imul(hash^Math.round(v*1e5),16777619)}
+  function vector(v){mix(v.x);mix(v.y);mix(v.z)}
+  vector(w.player().position)
+  for(const s of w.fleet){
+   for(const n of s.nodes){vector(n.p);vector(n.v)}
+   for(const b of s.beams){mix(b.rest);mix(+!!b.broken)}
+  }
+  if(ref&&ref[trace.length]!==hash&&!mismatch)mismatch=w.steps
+  trace.push(hash)
+  if(w.steps===limit){
+   w.stats.repeatRun=(ref?(mismatch?'Diverged at tick '+mismatch:'Replay PASS'):'Recorded')+' · '+limit+' ticks'
+   w.action('Replay inputs',()=>{replay.set(w.g,ref||trace);w.reset()})
+   w.action('Export trace',()=>save19('Relay-trace',{trace,mismatch,settings:w.c}))
+  }
+ })
+})
 // modules
 
