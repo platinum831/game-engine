@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await mode('Extrude');await fill('bevel',0);const flat=await read();await fill('bevel',.05);assert.notEqual(await read(),flat)},
  async()=>{await mode('Boolean');const cut=await read();assert.match(cut,/nodes/);await el('#forge [name=operation]').selectOption('Weld');assert.notEqual(await read(),cut)},
  async()=>{await click('forgeAdd');await click('fabricate');await el('#fEdit').selectOption('1');await fill('width',1.5);assert.equal(await el('#fEdit').inputValue(),'1')},
+ async()=>{await mode('Bolt circle');await fill('bolts',6);await fill('pcdMM',140);assert.match(await read(),/6 × 140/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()

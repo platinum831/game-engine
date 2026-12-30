@@ -1495,6 +1495,7 @@ for(const [i,n] of r.nodes.entries())if(n.mount){
 }
 const skin=r.binding?workshop.bindMesh(T,r,cache.get(r.binding.src),group):null
 let trim=r.binding?.replace?()=>{}:trimVehicle(r,group);let pos=r.nodes.map(n=>new V().copy(n)),tint=new T.Color(),delta=new V()
+const updateDetails=detailMeshes(r,group)
 const pistons=equipment.pistons(group,r)
 group.userData.draw=(state,wire=false)=>{
 if(state)for(let i=0;i<pos.length;i++)pos[i].copy(state.nodes[i].p).sub(group.position)
@@ -1504,7 +1505,7 @@ let w=wheelModels[i];if(w){w.position.copy(pos[i]);w.quaternion.identity()
 if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateZ(u.camber||0);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
 }
 for(const {i,block} of mountBlocks){block.visible=!wire;block.position.copy(pos[i]);if(state)block.quaternion.copy(state.rotation)}
-pistons(pos,state);trim(pos,state,wire);markers.visible=wire||!r.faces.length
+updateDetails(pos,state,wire);pistons(pos,state);trim(pos,state,wire);markers.visible=wire||!r.faces.length
 let count=0
 for(let [i,e] of r.beams.entries()){
 let b=state?.beams[i];if(b?.broken&&!(wire&&state.heatMap)&&!(wire&&i===state.highlight))continue
@@ -2367,7 +2368,7 @@ function showMass(){
 click('scaleRig',()=>{showMass();$('weigh').showModal()})
 click('tareRig',()=>{referenceMass=workshop.massOf(plan.nodes);showMass()})
 $('unitMass').onchange=showMass
-import {forge} from './forge.mjs'
+import {forge,detailMeshes} from './forge.mjs'
 const fab=document.createElement('button');fab.id='fabricate';fab.textContent='Fabricate'
 $('applyRig').before(fab)
 fab.onclick=()=>forge(plan,point,link,rigCheck,draft=>{saveLab();plan=draft;resetLab()})

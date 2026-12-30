@@ -7,7 +7,9 @@ modes.push("Tube frame")
 modes.push("Folded sheet")
 modes.push("Extrude")
 modes.push("Boolean")
+modes.push("Bolt circle")
 const specs={
+ bolts:[5,3,10],pcdMM:[114,65,500],holeMM:[16,12,30],
  toolX:[.15,-3,3],toolRadius:[.09,.03,2],
  bevel:[.035,0,.3],
  flange:[.13,.03,1],fold:[75,0,140],gaugeMM:[2,.3,12],
@@ -44,6 +46,25 @@ function tubes(d){
  return new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(merged,3))
 }
 import {CSG} from './solid15.mjs'
+export function detailMeshes(r,group){
+ const updates=[]
+ for(const [key,d] of Object.entries(r.params15||{})){
+  if(d.mode!=='Bolt circle')continue
+  const ids=r.nodes.flatMap((n,i)=>n.part15===+key?[i]:[])
+  if(!ids.length)continue
+  const geo=geometry(d).center().rotateX(d.pitch*Math.PI/180).rotateY(d.yaw*Math.PI/180).rotateZ(d.roll*Math.PI/180)
+  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:d.color,side:T.DoubleSide}))
+  group.add(mesh)
+  const move=(pos,state,wire)=>{
+   mesh.visible=!wire;mesh.position.set(0,0,0)
+   for(const i of ids)mesh.position.add(pos[i])
+   mesh.position.divideScalar(ids.length)
+   if(state)mesh.quaternion.copy(state.rotation)
+  }
+  move(r.nodes);updates.push(move)
+ }
+ return (...args)=>updates.forEach(fn=>fn(...args))
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -62,6 +83,16 @@ function geometry(d){
   const b=new T.Mesh(new T.CylinderGeometry(d.toolRadius,d.toolRadius,d.height*1.6,10))
   b.position.x=d.toolX;b.updateMatrix()
   return (d.operation==='Weld'?CSG.union(a,b):CSG.subtract(a,b)).geometry
+ }
+ case 'Bolt circle':{
+  if(!Number.isInteger(d.bolts)||d.width*1000<d.pcdMM+d.holeMM+40||d.pcdMM*Math.sin(Math.PI/d.bolts)<d.holeMM+16)throw Error('Check bolt spacing and flange diameter')
+  const s=new T.Shape();s.absarc(0,0,d.width/2,0,Math.PI*2,false)
+  for(let i=0;i<d.bolts;i++){
+   const a=i*2*Math.PI/d.bolts,h=new T.Path()
+   h.absarc(Math.cos(a)*d.pcdMM/2000,Math.sin(a)*d.pcdMM/2000,d.holeMM/2000,0,Math.PI*2,true)
+   s.holes.push(h)
+  }
+  return new T.ExtrudeGeometry(s,{depth:d.depth,bevelEnabled:false,curveSegments:5})
  }
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
@@ -163,11 +194,19 @@ export function forge(plan,point,link,check,commit){
    }
    let info=''
    const g=geometry(d)
+   if(d.mode==='Bolt circle')info+=' · '+d.bolts+' × '+d.pcdMM+' mm'
    g.center().rotateX(d.pitch*Math.PI/180).rotateY(d.yaw*Math.PI/180).rotateZ(d.roll*Math.PI/180).translate(d.x,d.y,d.z)
-   const partId=bake(r,d,g,point,link)
+   const detail=d.mode==='Bolt circle'
+   const base=r.faces.length
+   const partId=bake(r,d,detail?new T.CylinderGeometry(d.width/2,d.width/2,d.depth,12).rotateX(Math.PI/2).rotateX(d.pitch*Math.PI/180).rotateY(d.yaw*Math.PI/180).rotateZ(d.roll*Math.PI/180).translate(d.x,d.y,d.z):g,point,link)
+   if(detail){
+    r.faces.length=base
+    r.nodes.filter(n=>n.part15===partId).forEach(n=>n.r=.024)
+   }
    ;(r.params15??={})[partId]=d
    g.dispose()
    check(r,false)
+   detailMeshes(r,group)
    const lines=new T.BufferGeometry().setFromPoints(r.beams.flatMap(e=>[r.nodes[e.a],r.nodes[e.b]]))
    group.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0x7d9aaf,transparent:true,opacity:.52})))
    const surface=new T.BufferGeometry().setFromPoints(r.faces.flatMap(f=>[r.nodes[f.a],r.nodes[f.b],r.nodes[f.c]]))
