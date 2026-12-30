@@ -147,4 +147,31 @@ function links(s,side){
   if(side===1)s.links='84 links · right contacts '+contacts
  })
 }
+function cut(s,x,z,r,amount){
+ const v=s.at(x,z),before=s.floor(v.x,v.z)
+ s.stamp(v.x,v.z,r,-amount)
+ return Math.max(0,before-s.floor(v.x,v.z))*r*r
+}
+function field(g){g.soil='Loam'}
+register('dozer','Bulldozer',s=>{
+ tracked(s)
+ const blade=group(s.root,0,.56,-2.45)
+ box(blade,s.color,0,0,0,3.35,1,.24)
+ box(blade,metal,0,-.46,-.15,3.4,.14,.22)
+ for(const side of [-1,1])box(blade,dark,side*.78,0,.94,.14,.18,2)
+ let moved=0,next=0
+ s.updates.push(dt=>{
+  blade.position.y=clamp(blade.position.y+s.axis('KeyE','KeyQ')*dt,.31,1.8)
+  if(s.speed>.3&&blade.position.y<.62&&s.time>=next){
+   next=s.time+.1
+   for(const x of [-1,0,1]){
+    const soil=cut(s,x,-2.5,.8,.62-blade.position.y)
+    const v=s.at(x,-3.4)
+    if(soil)s.stamp(v.x,v.z,.8,soil)
+    moved+=soil
+   }
+  }
+  s.info='Blade '+blade.position.y.toFixed(2)+' m · pushed '+moved.toFixed(2)+' m³ est.'
+ })
+},{course:field,help:'WASD tracks · Q/E lower/raise blade'})
 // tools
