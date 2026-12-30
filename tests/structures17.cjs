@@ -26,6 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{"cascade":100},async()=>{await act('Undercut base');await wait(/Redistributed [1-9]/)}],
  [{},async()=>{await act('Breaker');await wait(/Target #\d+ · Breaker/);await el('#member17').selectOption('4');await act('Wrecking ball');await wait(/Target #4 · Ball impact/)}],
  [{},async()=>{await act('Toggle torch');await wait(/Torch on/);await wait(/Torch cut/)}],
+ [{},async()=>{await act('Breaker');await act('Weld');await wait(/Welded #\d+/);await wait(/Target #\d+ · Connected/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')

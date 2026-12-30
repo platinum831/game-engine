@@ -306,6 +306,21 @@ layers.push(w=>{
   w.stats.torch='Torch '+(heating?'on':'off')+' · '+Math.round(e?.temperature||20)+' °C'
  })
 })
+layers.push(w=>{
+ w.rejoin=(e,quality)=>{
+  e.rest=e.a.p.distanceTo(e.b.p)
+  e.broken=false;e.damage=e.impact=e.strain=e.load=0;e.temperature=20;e.reason=''
+  e.k=(e.originalK??e.k)*quality;e.limit=(e.originalLimit??.105)*quality
+  e.welded=quality<1;e.mesh.visible=true
+ }
+ w.action('Weld',()=>{
+  const e=w.selected()
+  if(!e?.broken){w.stats.weld='Select a separated member';return}
+  const length=e.a.p.distanceTo(e.b.p)
+  if(length<.05||Math.abs(length-e.initial)>.25){w.stats.weld='Gap exceeds weld range';return}
+  w.rejoin(e,.8);w.stats.weld='Welded #'+e.id+' · 80% strength';w.api.burst(e.mesh.position,'Fire',5)
+ })
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -361,6 +376,7 @@ export function simulate(c,api){
   w.rows=rows
  }
  for(const layer of layers)layer(w)
+ for(const e of edges){e.originalK=e.k;e.originalLimit=e.limit}
  const axis=new V(0,1,0),dir=new V(),closest=new V()
  function hit(e,velocity,mass,where){
   if(e.broken||velocity<.4)return
