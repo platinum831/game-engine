@@ -148,5 +148,55 @@ add('workers','Multithreaded physics',w=>{
   w.stats.workers='Worker ticks '+islands.map(q=>q.ticks).join(' / ')+' · prop hits '+hits
  })
 })
+// RGBA32F ping-pong textures. Left half stores positions, right half velocities.
+add('compute','GPU compute physics',w=>{
+ const r=w.renderer
+ if(!r.capabilities.isWebGL2||!r.extensions.has('EXT_color_buffer_float')){
+  w.stats.compute='GPU physics unavailable · float targets required';return
+ }
+ const targets=[0,1].map(()=>new T.WebGLRenderTarget(64,32,{type:T.FloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false}))
+ const uniforms={state:{value:null},car:{value:new V()},dt:{value:0},floorY:{value:0},first:{value:true}}
+ const compute=new T.ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
+ uniform sampler2D state;uniform float dt,floorY;uniform bool first;uniform vec3 car;
+ void main(){
+  vec2 id=vec2(mod(gl_FragCoord.x,32.),gl_FragCoord.y),uv=id/vec2(64.,32.);
+  vec3 p=texture2D(state,uv).xyz,v=texture2D(state,uv+vec2(.5,0.)).xyz;
+  if(first){p=car+vec3((id.x-16.)*.18,1.+.18*sin(id.y),-2.-id.y*.35);v=vec3(0.);}
+  v.y-=9.81*dt;p+=v*dt;
+  if(p.y<floorY+.065){p.y=floorY+.065;v.y=abs(v.y)*.36;v.xz*=.87;}
+  vec2 d=p.xz-car.xz;
+  if(length(d)<1.65&&abs(p.y-car.y)<1.35){v.xz=normalize(d+vec2(.001))*4.;v.y=2.6;}
+  gl_FragColor=vec4(gl_FragCoord.x<32.?p:v,1.);
+ }`})
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),compute),camera=new T.Camera()
+ quad.frustumCulled=false
+ const geo=new T.BufferGeometry(),coords=[]
+ for(let i=0;i<1024;i++)coords.push((i%32+.5)/64,(Math.floor(i/32)+.5)/32,0)
+ geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+ const visible=new T.ShaderMaterial({uniforms:{state:{value:null}},vertexShader:`
+ uniform sampler2D state;void main(){
+  vec3 p=texture2D(state,position.xy).xyz;
+  vec4 eye=modelViewMatrix*vec4(p,1.);
+  gl_Position=projectionMatrix*eye;gl_PointSize=clamp(52./max(.1,-eye.z),1.,18.);
+ }`,fragmentShader:'void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(.47,.36,.24,1.);}'})
+ const cloud=new T.Points(geo,visible);cloud.frustumCulled=false;w.scene.add(cloud)
+ let time=0,frame=0,startY
+ w.draw.push(()=>{
+  if(time>=w.time)return
+  const out=targets[frame%2],old=r.getRenderTarget(),p=w.player().position
+  uniforms.car.value.copy(p);uniforms.dt.value=Math.min(.06,w.time-time);time=w.time
+  const floor=w.ground(p.x,p.z);uniforms.floorY.value=Number.isFinite(floor)?floor:0
+  uniforms.state.value=targets[1-frame%2].texture
+  r.setRenderTarget(out);r.render(quad,camera);r.setRenderTarget(old)
+  uniforms.first.value=false;visible.uniforms.state.value=out.texture
+  if(frame===0||frame===5){
+   const result=new Float32Array(4);r.readRenderTargetPixels(out,0,0,1,1,result)
+   if(!frame)startY=result[1]
+   else w.stats.compute='GPU bodies 1024 · fall '+(startY-result[1]).toFixed(4)+' m'
+  }
+  frame++
+ })
+ w.clean.push(()=>{cloud.removeFromParent();geo.dispose();visible.dispose();quad.geometry.dispose();compute.dispose();targets.forEach(t=>t.dispose())})
+})
 // modules
 
