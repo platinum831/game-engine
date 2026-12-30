@@ -16,6 +16,7 @@ export function editor(old,save){
  #graphics18 button:last-child{background:#71d9ba;color:#142127;margin-left:auto}
  </style><h2>Driving graphics</h2><p>Enable effects for Play. Save the project to keep these settings. Start with a few effects and check frame time on your device.</p>
  <article>${tools.map(t=>'<label><input type="checkbox" name="'+t.key+'">'+t.title+'</label>').join('')}
+ <label>Target FPS<input type="number" name="fps" min="20" max="144" value="60" required></label>
  <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -216,6 +217,21 @@ add('taa','Temporal anti-aliasing',`
   f.stats.taa='TAA · sample '+(f.frame%8+1)
  })
  f.post.push(()=>{f.camera.projectionMatrix.copy(base);f.camera.projectionMatrixInverse.copy(base).invert()})
+})
+add('dynamic','Dynamic resolution','',f=>{
+ let avg=1000/f.c.fps
+ const start=f.r.getPixelRatio()
+ f.pre.push((dt,ms)=>{
+  avg+=.18*(Math.min(ms,150)-avg)
+  if(f.frame%8===3){
+   const budget=1000/f.c.fps
+   f.scale=clamp(f.scale+(avg>budget*1.12?-.1:avg<budget*.85?.05:0),.5,1)
+   const scale=start*f.scale
+   if(f.r.getPixelRatio()!==scale)f.r.setPixelRatio(scale)
+  }
+  f.stats.dynamic='Render scale '+Math.round(f.scale*100)+'% · '+avg.toFixed(1)+' ms'
+ })
+ f.clean.push(()=>f.r.setPixelRatio(start))
 })
 // passes
 
