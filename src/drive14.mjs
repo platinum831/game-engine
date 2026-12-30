@@ -8,6 +8,8 @@ const fields=[
  ['temperature','Initial engine °C',90,20,220],
  ['piston','Cylinder 1 piston %',100,0,100],
  ['gasket','Head gasket','Intact',['Intact','Blown']],
+ ['timing','Cam drive','Belt',['Belt','Chain']],
+ ['timingLife','Timing drive health %',100,0,100],
  // fields
 ]
 function settings(o){
@@ -64,6 +66,7 @@ export function machine(state,o){
  m.cylinders[0].piston=c.piston/100
  m.block=c.temperature
  m.blown=c.gasket==='Blown'
+ m.chain=c.timing==='Chain';m.timingLife=c.timingLife/100
  // init
  return m
 }
@@ -75,6 +78,8 @@ export function engine(state,o,dt,gas,speed,brake,active){
  oil*=c.oil/100
  m.block+=dt*(Math.abs(gas)*2-(m.block-85)*(.08+speed*.001))
  heat=Math.max(m.block,state.coolant??0)
+ m.timingLife=Math.max(0,m.timingLife-dt*Math.pow(rpm/6000,3)/(m.chain?180000:90000))
+ if(!m.timingLife)m.snapped=true
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -86,6 +91,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
    lines.push('Rods intact '+m.cylinders.filter(x=>x.rod>0).length+'/'+c.cylinders+' · oil '+Math.round(oil*100)+'%')
   lines.push('Piston 1 '+Math.floor(m.cylinders[0].piston*100)+'% · '+heat.toFixed(1)+' °C')
   if(m.blown)lines.push('Head gasket blown · cylinders 1–2 leaking')
+  lines.push(c.timing+(m.snapped?' snapped · no valve timing':' synchronized'))
  // readout
   show(m,lines)
  }

@@ -36,6 +36,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await drive({rod:0},()=>observe(/Combustion 75.0%[\s\S]*Rods intact 3\/4/))},
  async()=>{await drive({temperature:139,piston:85},()=>observe(/Piston 1 (8[0-4]|7\d)%/))},
  async()=>{await drive({temperature:158},()=>observe(/Combustion [0-6]\d\.\d%[\s\S]*Head gasket blown/))},
+ async()=>{for(const timing of ['Belt','Chain'])await drive({timing,timingLife:0},()=>observe(new RegExp('Combustion 0.0%[\\s\\S]*'+timing+' snapped')))},
  // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}
