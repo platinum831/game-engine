@@ -34,6 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['dumps',async()=>{const file=p.waitForEvent('download');await act('Save dump');await el('#live19 input').setInputFiles(await (await file).path());await wait(/Imported [1-9].*Manual capture/)}],
  ['bench',async()=>{await wait(/Pileup complete · 5 vehicles · [1-9]/);const file=p.waitForEvent('download');await act('Save results');assert.ok(JSON.parse(require('fs').readFileSync(await (await file).path())).ms>0)},async()=>{await el('[name=course]').selectOption('Pileup')}],
  ['repeatRun',async()=>{await wait(/Recorded · 120 ticks/);await p.keyboard.up('w');await act('Replay inputs');await wait(/Replay PASS · 120 ticks/)}],
+ ['regression',async()=>{await wait(/Slalom complete/);await act('Set baseline');await wait(/Within budget · tick \/ p95 \/ frame 0.0%/);await act('Run again');await wait(/REGRESSION|Within budget/);await act('Clear baseline');await wait(/No baseline/)},async()=>{await el('[name=course]').selectOption('Slalom')}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')
@@ -44,6 +45,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await check();await p.keyboard.up('w');await click('play')
   assert.equal(await el('#live19').count(),0);assert.deepEqual(errors,[])
   console.log('Runtime',i+1,keys,'passed')
+ }
+ if(!process.argv[2]||process.argv[2]==='combined'){
+  await click('fresh');await click('perf19')
+  const options=el('#runtime19 [type=checkbox]')
+  assert.equal(await options.count(),20)
+  for(const box of await options.all())await box.check()
+  await click('range19')
+  const [dl]=await Promise.all([p.waitForEvent('download'),click('save')])
+  const fs=require('fs'),buffer=fs.readFileSync(await dl.path())
+  assert.equal(Object.values(JSON.parse(buffer).runtime19).filter(v=>v===true).length,20)
+  if(process.env.RELAY_RANGE)fs.writeFileSync(process.env.RELAY_RANGE,buffer)
+  await click('fresh')
+  await el('#file').setInputFiles({name:'runtime.json',mimeType:'application/json',buffer})
+  await p.waitForFunction(()=>document.querySelector('#name')?.value==='Runtime test range')
+  await click('play')
+  await wait(/Sprint complete/)
+  for(const re of [/constraints/,/Worker ticks/,/GPU bodies/,/Recorded/,/Resident/,/Costliest/,/Origin/,/Sector reads/,/Mesh buffers/])await wait(re)
+  await click('play')
+  assert.deepEqual(errors,[])
+  console.log('All 20 options, save, load and drive passed')
  }
  }finally{await browser.close()}
 })()

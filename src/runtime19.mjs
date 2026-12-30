@@ -20,6 +20,7 @@ export function editor(old,save){
  <label>Physics Hz<select name="hz"><option>120</option><option>60</option><option>240</option></select></label><label>Render cap<select name="cap"><option>60</option><option>30</option><option>90</option><option>144</option></select></label>
  <label>Rebase grid m<input type="number" name="gridSize" min="8" max="4096" value="16" required></label>
  <label>Benchmark<select name="course"><option>Sprint</option><option>Slalom</option><option>Pileup</option></select></label>
+ <label>Slowdown %<input type="number" name="threshold" min="1" max="200" value="15" required></label>
  <!-- fields --></article><footer><button id="cancel19">Cancel</button><button id="clear19">Clear options</button><button id="range19">New test range</button><button id="apply19">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -39,6 +40,7 @@ export function editor(old,save){
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()
 }
 export function start(c,api){
+ if(c?.regression)c={...c,bench:true}
  const active=features.filter(t=>c?.[t.id])
  if(!active.length)return
  const hud=document.createElement('details')
@@ -610,5 +612,32 @@ add('repeatRun','Deterministic simulation testing',w=>{
   }
  })
 })
-// modules
-
+add('regression','Performance regression testing',w=>{
+ const {threshold=15,...options}=w.c
+ const scene=JSON.stringify([w.g.title,w.g.objects.map(o=>[o.name,o.shape,o.p,o.s,o.role,o.rig?.nodes?.length]),options,innerWidth,innerHeight,devicePixelRatio])
+ let id=0
+ for(let i=0;i<scene.length;i++)id=Math.imul(31,id)+scene.charCodeAt(i)|0
+ const key='Relay19.benchmark.'+id
+ let done=false
+ function compare(){
+  try{
+   const base=JSON.parse(localStorage.getItem(key))
+   if(!base){w.stats.compare='No baseline for this setup';return}
+   const delta=[w.result.ms/base.ms-1,w.result.p95/base.p95-1,base.fps/w.result.fps-1].map(v=>100*v)
+   w.stats.compare=(Math.max(...delta)>threshold?'REGRESSION':'Within budget')+' · tick / p95 / frame '+delta.map(v=>v.toFixed(1)+'%').join(' / ')
+  }catch{w.stats.compare='Baseline unavailable'}
+ }
+ w.draw.push(()=>{
+  if(!w.result||done)return
+  done=true;compare()
+  w.action('Set baseline',()=>{
+   try{
+    if(!(w.result.ms>0&&w.result.fps>0&&w.result.p95>0)){w.stats.compare='Insufficient samples';return}
+    localStorage.setItem(key,JSON.stringify(w.result));compare()
+   }catch{w.stats.compare='Storage unavailable'}
+  })
+  w.action('Clear baseline',()=>{
+   try{localStorage.removeItem(key);compare()}catch{w.stats.compare='Storage unavailable'}
+  })
+ })
+})
