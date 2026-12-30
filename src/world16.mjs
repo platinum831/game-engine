@@ -190,6 +190,31 @@ feature('storm','Hurricane / tornado',w=>{
   w.stats.storm=(tornado?'Tornado':'Hurricane')+' · '+speed.toFixed(1)+' m/s'
  }
 })
+feature('wind','Wind damage',w=>{
+ let broken=0
+ const posts=[]
+ for(let i=0;i<5;i++){
+  const x=w.x+5,z=w.z+5-i*3,y=w.height(x,z)
+  if(!Number.isFinite(y))continue
+  const m=w.mesh(new T.BoxGeometry(.22,3,1.8),0xc6975f,x,y+1.5,z)
+  posts.push({m,y,hp:180+i*350,t:0,release:w.solid(m,[.22,3,1.8])})
+ }
+ return dt=>{
+  if(!w.c.env_storm)w.wind.set(w.c.wind16??38,0,0)
+  const load=.613*w.wind.lengthSq()
+  for(const b of posts){
+   b.hp-=Math.max(0,load-120)*dt
+   if(b.hp<=0){
+    if(!b.t){b.release();broken++}
+    b.t=limit(b.t+dt*2);b.m.rotation.z=-Math.sign(w.wind.x||1)*b.t*Math.PI/2
+    b.m.position.y=b.y+.12+1.38*Math.cos(b.m.rotation.z)
+   }
+  }
+  if(load>1200)w.harm((load-1200)*.00003*dt)
+  if(!w.c.env_storm)w.push(load*.001,0,0,dt)
+  w.stats.wind='Wind load '+Math.round(load)+' Pa · panels lost '+broken
+ }
+})
 // layers
 
 

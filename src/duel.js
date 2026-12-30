@@ -997,6 +997,10 @@ function begin16(){
    for(const s of fleet)(s.rock16??=[]).push(hit)
    return ()=>{for(const s of fleet)s.rock16=s.rock16?.filter(v=>v!==hit)}
   },
+  harm(amount){
+   if(car)tune.engine=Math.max(0,tune.engine-amount)
+   if(rig){rig.damage=Math.min(1,(rig.damage||0)+amount);rig.loss16=clamp((rig.loss16||0)+amount,0,1)}
+  },
   push(x,y,z,dt){
    if(car){body.velocity.x+=x*dt;body.velocity.y+=y*dt;body.velocity.z+=z*dt}
    if(rig)for(const u of rig.nodes)u.v.addScaledVector(new V(x,y,z),dt)
@@ -1656,6 +1660,7 @@ earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
 s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
 s.inputRPM=rpm*ratio
+torque*=1-(s.loss16||0)
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque+drive14.motor(s.mechanics14,s.gas))
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
