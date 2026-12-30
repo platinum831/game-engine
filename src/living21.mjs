@@ -13,6 +13,7 @@ export function edit(old,save){
  </style><h2>Living world</h2><p>Apply to your scene or replace it with a driving district. Use a Player rig and additional vehicles for traffic. The first traffic rig takes priority missions.</p>
  <article>${features.map(f=>'<label><input type="checkbox" name="'+f.id+'">'+f.label+'</label>').join('')}
  <label>Start hour<input type="number" required min="0" max="23" name="hour" value="7"></label>
+<label>Driver skill<select name="skill"><option>Casual</option><option selected>Standard</option><option>Expert</option></select></label>
 <!-- fields --></article>
  <button id="all21">Select all</button><button id="none21">Clear</button><button id="cancel21">Cancel</button><button id="apply21">Apply</button><button id="town21">New district</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -59,6 +60,7 @@ export function start(api){
   w.time+=dt;w.dt=dt;w.limit=7;w.stop=false;w.goal=null;w.priority=-1
   w.aim=(v,priority)=>{if(priority>w.priority){w.goal=v;w.priority=priority}}
   for(const tick of ticks)tick(dt)
+  w.adjust?.()
   traffic.forEach((s,i)=>{
    if(s===api.driver()){delete s.ai21;return}
    const a=s.mesh.position,b=(!i&&w.goal)||starts[i].clone().add(new V(0,0,-32))
@@ -69,7 +71,9 @@ export function start(api){
    const choose=name=>()=>{mode=name;return true}
    tree({any:[{all:[()=>w.stop||gap<1.1,choose('Hold')]},{all:[()=>s.speed>speed+.3,choose('Brake')]},{all:[()=>s.speed<speed-.15,choose('Drive')]},choose('Coast')]})
    const reverse=dir.dot(s.forward)<-.2?-1:1
-   s.ai21={gas:mode==='Drive'?reverse*clamp((speed-s.speed)*.5,.18,1):0,brake:mode==='Hold'||mode==='Brake',turn:clamp(-dir.dot(s.side)*2,-1,1)}
+   if(s.ai21&&w.time<(s.aiNext||0))return
+   s.aiNext=w.time+(w.delay||0)
+   s.ai21={gas:mode==='Drive'?reverse*clamp((speed-s.speed)*.5,.18,1):0,brake:mode==='Hold'||mode==='Brake',turn:clamp(-dir.dot(s.side)*(w.gain||2),-1,1)}
    if(!i&&c.tree)stats.tree=mode+' · travel '+distance(a,starts[i]).toFixed(1)+' m'
   })
   if(w.time>=next){next=w.time+.1;hud.lastChild;hud.querySelector('div').textContent=Object.values(stats).join('\n')+(!car?'\nAdd a second rig for traffic':'')}
@@ -486,5 +490,14 @@ feature('auto','Autonomous vehicle testing',w=>{
   }
   w.stats.auto='Autonomy '+verdict+' · peak '+peak.toFixed(1)+' · drift '+lane.toFixed(2)
  })
+})
+feature('skillAI','AI difficulty',w=>{
+ let skill=w.c.skill||'Standard'
+ w.action('Cycle skill',()=>skill=skill==='Expert'?'Casual':skill==='Casual'?'Standard':'Expert')
+ w.adjust=()=>{
+  const [factor,delay,gain]=({Casual:[.6,.35,1.25],Standard:[.85,.16,2],Expert:[1,.04,2.65]})[skill]||[1,.1,2]
+  w.limit*=factor;w.delay=delay;w.gain=gain
+  w.stats.skill=skill+' · '+Math.round(delay*1000)+' ms · target '+w.limit.toFixed(1)+' m/s'
+ }
 })
 // tools

@@ -33,6 +33,7 @@ cases.push(async()=>{await drive('routes');await wait(/Route 1 · gates [1-9]/);
 cases.push(async()=>{await drive('accidents');await act('Report incident');await wait(/Incident · Securing scene/)})
 cases.push(async()=>{await drive('aware');await wait(/Condition Healthy/);await wait(/Condition (Avoid wreck|Limp|Disabled)/)})
 cases.push(async()=>{await drive('auto');await p.keyboard.up('w');await wait(/Autonomy PASS/);const ev=p.waitForEvent('download');await act('Test report');assert.ok(JSON.parse(fs.readFileSync(await (await ev).path())).trace.length>5)})
+cases.push(async()=>{await drive('skillAI',()=>el('[name=skill]').selectOption('Expert'));await wait(/Expert · 40 ms · target 7.0/);await act('Cycle skill');await wait(/Casual · 350 ms · target 4.2/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
