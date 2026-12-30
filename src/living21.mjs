@@ -327,4 +327,33 @@ feature('crew','Construction crews',w=>{
   w.stats.crew='Crew '+(safe?(carrying?'hauling':returning?'returning':'idle'):'yielding')+' · built '+count+'/6'
  })
 })
+feature('wild','Dynamic wildlife',w=>{
+ const animals=[-1,1].map(k=>{
+  const group=new T.Group();w.root.add(group)
+  w.box(.43,.46,1.02,0x98532c,group).position.y=.77
+  w.box(.28,.49,.28,0xbc804d,group).position.set(0,1,.48)
+  w.box(.34,.31,.46,0xbf8553,group).position.set(0,1.29,.61)
+  const legs=[]
+  for(const x of [-.13,.13])for(const z of [-.34,.34]){
+   const m=w.box(.1,.64,.12,0x73462e,group);m.position.set(x,.34,z);legs.push(m)
+  }
+  return {group,legs,v:w.point(k*3,-6+k),alarm:0}
+ })
+ w.ticks.push(dt=>{
+  let fleeing=0
+  for(const a of animals){
+   const nearest=w.fleet.reduce((best,s)=>distance(a.v,s.mesh.position)<distance(a.v,best)?s.mesh.position:best,w.p)
+   if(distance(a.v,nearest)<7)a.alarm=1.5
+   else a.alarm=Math.max(0,a.alarm-dt)
+   const dir=a.alarm?a.v.clone().sub(nearest):w.origin.clone().sub(a.v).multiplyScalar(.2).add(new V(Math.sin(w.time),0,-1))
+   dir.y=0;dir.normalize()
+   if(a.alarm)fleeing++
+   a.v.addScaledVector(dir,dt*(a.alarm?5:.7));a.v.x=clamp(a.v.x,w.origin.x-11,w.origin.x+11)
+   w.place(a.group,a.v);a.group.rotation.y=Math.atan2(dir.x,dir.z)
+   a.legs.forEach((m,i)=>m.rotation.x=Math.sin(w.time*(a.alarm?15:5))*(i===1||i===2?.45:-.45))
+   if(w.car&&distance(a.v,w.car.mesh.position)<4)w.stop=true
+  }
+  w.stats.wild='Deer fleeing '+fleeing+' · range '+distance(w.p,animals[1].v).toFixed(1)
+ })
+})
 // tools
