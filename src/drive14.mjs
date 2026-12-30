@@ -26,6 +26,7 @@ const fields=[
  ['transfer','Transfer case','Stock',['Stock','2H','4H','4L']],
  ['portalType','Axle ends','Direct',['Direct','Portal']],
  ['mode','Propulsion','Combustion',['Combustion','Hybrid','EV']],['packEnergy','Traction pack kWh',20,0,40],
+ ['recovery','Regeneration %',80,0,100],
  // fields
 ]
 function settings(o){
@@ -107,6 +108,7 @@ export function machine(state,o){
  m.range=c.transfer
  m.portal=c.portalType==='Portal'
  m.mode=c.mode;m.kwh=c.packEnergy
+ m.recovery=c.recovery/100
  // init
  return m
 }
@@ -148,6 +150,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.selectedRatio=state.ratios[m.selectedGear]||1
  m.inputRPM=state.inputRPM
  if(m.mode==='EV'){m.running=false;heat=20;oil=1}
+ m.driven=!state.shaftBroken&&state.shaft!==0&&(state.hubs?state.hubs.some(u=>u.active&&u.drive14&&u.load>0):state.grounded)
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -187,6 +190,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Transfer '+m.range+' · reduction ×'+reduction(m).toFixed(2))
   lines.push('Hub ×'+m.hub.toFixed(1)+' · lift '+(m.portal?100:0)+' mm')
   lines.push(m.mode+' · motor '+Math.round(m.motor)+' Nm · '+m.kwh.toFixed(4)+' kWh')
+  lines.push('Regen '+m.regen.toFixed(0)+' Nm · recovered '+(m.recovered||0).toFixed(3)+' Wh')
  // readout
   show(m,lines)
  }

@@ -1329,6 +1329,7 @@ if(t.rpm>5300&&t.gear<t.ratios.length)t.gear++
 else if(t.rpm<2000&&t.gear>1)t.gear--
 if(prev!==t.gear)t.shift=elapsed+.36}
 ratio*=t.reverse?3.2:t.ratios[t.gear-1]||0
+t.grounded=car.wheelInfos.some((w,i)=>w.raycastResult.body&&!t.lost[i]&&t.axles[i%2]&&(mech.range==='Stock'?(i%2?d.drive!=='FWD':d.drive!=='RWD'):mech.range!=='2H'||i%2))
 t.inputRPM=rpm*ratio
 t.rpm=Math.max(850+Math.abs(gas)*450,rpm*ratio)
 let table=t.curve,q=table.findIndex(a=>a[0]>=t.rpm),right=table[q<0?table.length-1:q],left=table[Math.max(0,q-1)]
@@ -1349,7 +1350,7 @@ let w=car.wheelInfos[i],flat=t.flat[i],lost=t.lost[i]
 w.radius=lost?.001:d.radius*(flat?.57:clamp(.9+d.psi*.003,.91,1.06))
 w.frictionSlip=d.grip*(flat?.26:clamp(1-Math.abs(d.psi-30)*.012,.48,1))
 let contact=car.wheelInfos[i^2].raycastResult.body&&!t.lost[i^2],share=contact?.5:d.diff==='Locked'?1:d.diff==='Limited slip'?.73:0
-car.applyEngineForce(!lost&&axles[i%2]&&t.axles[i%2]?per*share:0,i);car.setBrake(brake?48:flat?6:gas?0:1.4,i)
+car.applyEngineForce(!lost&&axles[i%2]&&t.axles[i%2]?per*share:0,i);car.setBrake(brake?48+(axles[i%2]?mech.regen*.06:0):flat?6:gas?0:1.4,i)
 if(!lost)t.wheels[i].scale.setScalar(w.radius/.43)
 }
 }
@@ -1706,6 +1707,7 @@ let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=!!u.drive14&&u.act
 u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
+if(powered&&s.braking&&s.machine?.regen)u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-s.machine.regen*h/I)
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
 u.omega+=(powered?s.perWheel*u.drive14:0)*tc*h/I
 if(s.obj.ramp)brake=clamp(((s.testTime||0)-.25)/s.obj.ramp,0,1)*n.brake

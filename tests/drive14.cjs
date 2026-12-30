@@ -51,6 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await drive({transfer:'4L'},()=>observe(/Transfer 4L · reduction ×2.50/));await drive({transfer:'2H'},()=>observe(/Transfer 2H · reduction ×1.00/),true)},
  async()=>{for(const rig of [false,true])await drive({portalType:'Portal'},async()=>{await observe(/Hub ×1.6 · lift 100 mm/);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary').textContent))},rig)},
  async()=>{for(const mode of ['EV','Hybrid'])await drive({mode},async()=>{await observe(/motor 250 Nm · 19\./);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary').textContent))},mode==='Hybrid')},
+ async()=>{await drive({mode:'EV'},async()=>{await p.waitForFunction(()=>parseInt(document.querySelector('#drive14 summary').textContent.split(' · ').at(-1))>=10);await p.keyboard.up('w');await p.keyboard.down('Space');await observe(/recovered (?!0\.000)\d+\.\d+ Wh/);await p.keyboard.up('Space')})},
  // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}

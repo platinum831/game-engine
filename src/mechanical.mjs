@@ -82,8 +82,10 @@ export class Machine {
  this.motor=electric&&!brake?Math.min(250*gas,this.kwh*3600000/dt/Math.max(10,speed*3)):0
  this.kwh=wear(this.kwh,this.motor*Math.max(10,speed*3)/3600000)
  drive+=this.motor
- this.regen=electric&&speed>0?Math.min(150*brake,(40-this.kwh)*3600000/dt/(speed*3*.8)):0
- this.kwh=Math.min(40,this.kwh+this.regen*speed*3*.8*dt/3600000)
+ this.regen=electric&&speed>0&&this.driven!==false?Math.min(150*brake*(this.recovery??1),(40-this.kwh)*3600000/dt/(speed*3*.8)):0
+ const recovered=this.regen*speed*3*.8*dt/3600
+ this.recovered=(this.recovered||0)+recovered
+ this.kwh=Math.min(40,this.kwh+recovered/1000)
  distribute((brake?-this.regen:drive)*this.hub)
  this.km=(this.km||0)+speed*dt/3600
  this.due=this.km>=(this.next??10000)
