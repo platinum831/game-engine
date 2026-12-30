@@ -21,6 +21,7 @@ cases.push(async()=>{await tab('Windows');await click('float20');await el('.floa
 cases.push(async()=>{await el('#source20').fill('message="before"');await click('write20');await drive();await el('#lua20').filter({hasText:'before'}).waitFor();await click('reload20');await el('dialog[open] textarea').fill('message="after"');await click('swap20');await el('#lua20').filter({hasText:'after'}).waitFor()})
 cases.push(async()=>{await tab('Shader graph');await click('addNode');await click('compile20');await status('Applied 3');await drive();await p.waitForFunction(()=>document.body.dataset.shader20==='compiled')})
 cases.push(async()=>{await tab('Material graph');await el('#ends20 select').first().selectOption('0');await click('compile20');await drive();await p.waitForFunction(()=>parseFloat(document.body.dataset.material20)>0)})
+cases.push(async()=>{await tab('State machine');await click('applyConfig');await status('Saved');await drive();await p.waitForFunction(()=>/^Raised 0\.[1-9]/.test(document.body.dataset.wing20))})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

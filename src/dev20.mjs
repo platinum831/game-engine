@@ -298,6 +298,57 @@ live.push(api=>paint(api,'material20',(mat,{ends})=>{
   document.body.dataset.material20=[mat.roughness,mat.metalness,mat.color.getHexString()].join(',')
  }
 }))
+function configTool(label,key,defaults,validate,description){
+ tool(label,({g,q,panel,commit,say})=>{
+  panel.innerHTML='<p></p><textarea id="config20"></textarea><button id="applyConfig">Apply</button><button id="off20">Remove</button>'
+  q('p').textContent=description
+  q('#config20').value=JSON.stringify(g[key]||defaults,null,2)
+  q('#applyConfig').onclick=()=>{
+   try{
+    const v=JSON.parse(q('#config20').value)
+    if(!validate(v))throw Error('Invalid settings')
+    commit(()=>g[key]=v);say('Saved '+label)
+   }catch(e){say(e.message)}
+  }
+  q('#off20').onclick=()=>{commit(()=>delete g[key]);say('Removed')}
+ })
+}
+function mount(api,draw){
+ const root=new T.Group()
+ api.scene.add(root)
+ const add=(parent,x,y,z,color)=>{
+  const m=new T.Mesh(new T.BoxGeometry(x,y,z),new T.MeshStandardMaterial({color}))
+  parent.add(m);return m
+ }
+ const animate=draw(root,add)
+ const update=()=>{
+  root.position.copy(api.player.position);root.quaternion.copy(api.driver()?.rotation||api.player.quaternion)
+  animate(api.read())
+ }
+ update()
+ const tick=setInterval(update,16)
+ return ()=>{clearInterval(tick);root.removeFromParent();root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
+}
+const signals=['speed','rpm','damage','score','time']
+configTool('State machine','states20',[
+ {name:'Parked',angle:0,rate:5,signal:'speed',above:1,next:'Raised'},
+ {name:'Raised',angle:45,rate:4,signal:'speed',below:.5,next:'Parked'}
+],a=>Array.isArray(a)&&a.length&&a.every(s=>typeof s.name==='string'&&Number.isFinite(s.angle)&&s.rate>0&&signals.includes(s.signal)&&a.some(t=>t.name===s.next)&&(Number.isFinite(s.above)||Number.isFinite(s.below))),
+'Animate a rear wing. Start in the first state. Transition by speed (m/s), rpm, damage, score or time. Angle is in degrees. Rate controls blending.')
+live.push(api=>{
+ const states=api.g.states20
+ if(!states)return
+ return mount(api,(root,add)=>{
+  let state=states[0],last=0
+  const wing=add(root,1.9,.07,.48,0xe7aa30);wing.position.set(0,.88,1.67)
+  for(const x of [-.55,.55])add(root,.06,.64,.06,0x283448).position.set(x,.55,1.67)
+  return r=>{
+   if(r[state.signal]>state.above||r[state.signal]<state.below)state=states.find(s=>s.name===state.next)
+   wing.rotation.x=T.MathUtils.damp(wing.rotation.x,state.angle*Math.PI/180,state.rate,r.time-last)
+   last=r.time;document.body.dataset.wing20=state.name+' '+wing.rotation.x.toFixed(2)
+  }
+ })
+})
 // tools
 export function start(api){
  const cleanup=[]
