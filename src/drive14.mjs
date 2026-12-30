@@ -13,6 +13,7 @@ const fields=[
  ['rings','Ring seal %',100,0,100],
  ['radiator','Radiator puncture %',0,0,100],
  ['litres','Coolant L',6,0,6],
+ ['tankDent','Tank crush %',0,0,100],
  // fields
 ]
 function settings(o){
@@ -72,6 +73,7 @@ export function machine(state,o){
  m.chain=c.timing==='Chain';m.timingLife=c.timingLife/100
  for(const cyl of m.cylinders)cyl.rings=c.rings/100
  m.radiator=c.radiator/100;m.coolant=c.litres
+ m.burn=o.burn??1;m.dent=c.tankDent/100;m.fuel=state.fuel??40
  // init
  return m
 }
@@ -79,7 +81,7 @@ export function collision(state,o,z,speed){
  if(speed<=6||o.failures==='Disabled')return
  const m=machine(state,o),severity=Math.min(1,(speed-6)/16)
  if(z<-.35)m.radiator=Math.max(m.radiator,severity)
- // tank hit
+ if(z>.35)m.dent=Math.max(m.dent,severity)
 }
 export function engine(state,o,dt,gas,speed,brake,active){
  const m=machine(state,o),c=m.c
@@ -91,9 +93,11 @@ export function engine(state,o,dt,gas,speed,brake,active){
  heat=Math.max(m.block,state.coolant??0)
  m.timingLife=Math.max(0,m.timingLife-dt*Math.pow(rpm/6000,3)/(m.chain?180000:90000))
  if(!m.timingLife)m.snapped=true
+ m.fuel=state.fuel??m.fuel
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
+ state.fuel=m.fuel
  // output
  m.factor=factor
  if(active){
@@ -105,6 +109,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push(c.timing+(m.snapped?' snapped · no valve timing':' synchronized'))
   lines.push('Compression bar · '+m.cylinders.map(x=>x.bar.toFixed(1)).join(' / '))
   lines.push('Coolant '+m.coolant.toFixed(2)+' L · '+m.temperature.toFixed(1)+' °C'+(m.radiator?' · radiator leak':''))
+  lines.push('Fuel '+m.fuel.toFixed(2)+' / '+m.capacity.toFixed(1)+' L'+(m.dent>.4?' · leaking':''))
  // readout
   show(m,lines)
  }

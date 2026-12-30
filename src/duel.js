@@ -1331,7 +1331,7 @@ t.rpm=Math.max(850+Math.abs(gas)*450,rpm*ratio)
 let table=t.curve,q=table.findIndex(a=>a[0]>=t.rpm),right=table[q<0?table.length-1:q],left=table[Math.max(0,q-1)]
 let torque=q<0?0:T.MathUtils.lerp(left[1],right[1],clamp((t.rpm-left[0])/(right[0]-left[0]||1),0,1))
 if(t.fire)t.engine=Math.max(0,t.engine-.18*dt)
-t.fuel=Math.max(0,t.fuel-(.00027+.004*Math.abs(gas)*t.rpm/3600)*dt*d.burn)
+
 const depth=wave(player.position.x,player.position.z)-player.position.y
 earth.ingress(t,driver,depth,crush?.damage||0,dt)
 body.velocity.y-=9.81*dt*(t.bilge+t.tank)/body.mass

@@ -30,7 +30,7 @@ export class Machine {
  const deliver=powered=>{
  this.pressure=powered&&this.fuel>0?3*(this.filter??1):0
  output*=Math.min(1,this.pressure/(1+2*gas))
- this.fuel=wear(this.fuel,output*rpm*(gas+.05)/500000)
+ this.fuel=wear(this.fuel,output*rpm*(gas+.05)*(this.burn??1)/500000)
  }
  const charge=amps=>{
  const generation=this.running&&rpm>800&&!this.alternatorFault?60:0
