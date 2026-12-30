@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950},deviceScaleFactor:.5}),errors=[]
+ p.on('dialog',d=>d.accept());p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.setDefaultTimeout(12000)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click(),act=name=>el('#district21').getByText(name,{exact:true}).click()
+ const wait=async re=>{try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#district21 div')?.textContent),re.source,{timeout:18000})}catch(e){console.log(await el('#district21 div').textContent({timeout:500}));throw e}}
+ async function drive(key,setup){
+  await click('fresh');await click('world21')
+  await el('#living21 [name='+key+']').check()
+  if(setup)await setup()
+  await click('town21');await click('play');await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent),null,{timeout:16000})
+ }
+ const cases=[]
+cases.push(async()=>{await drive('tree');await wait(/travel [1-9]/);await act('Stop traffic');await wait(/Hold/)})
+// cases
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+ for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
+  await test();await p.keyboard.up('w');await click('play');assert.equal(await el('#district21').count(),0);assert.deepEqual(errors,[])
+  console.log('Living world',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()

@@ -169,7 +169,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){dev20.runTest(dt,keys);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){dev20.runTest(dt,keys);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -1042,10 +1042,25 @@ let close20
 function tools20(){
  dev20.openDev({g,start,library,prepare,async restore(data){const next=structuredClone(data);await prepare(next);checkpoint();g=next;idx=0;home();build();world()},read:()=>({speed:0,rpm:0,damage:0,score:0,time:0,objects:g.objects.length}),selected:idx,compile,commit(fn){checkpoint();fn();if(!running){build();world()}},running})
 }
+import * as living21 from './living21.mjs'
+let district21
 const perfButton=document.createElement('button')
 perfButton.id='perf19';perfButton.textContent='Runtime';visual18.after(perfButton)
 const devButton=document.createElement('button')
 devButton.id='tools20';devButton.textContent='Developer';devButton.onclick=tools20;perfButton.after(devButton)
+const townButton=document.createElement('button')
+townButton.id='world21';townButton.textContent='Living world';devButton.after(townButton)
+townButton.onclick=()=>living21.edit(g.living21,(c,town)=>{
+ checkpoint()
+ if(town){
+  g=project();g.title='Riverbend district';g.soil='Rigid';g.land=Array(4225).fill(0)
+  g.objects=[0,-4].map((x,i)=>({...item('Rig',i?'Decor':'Player',x,.16,i?15:12,[1,1,1],i?'#38a5d2':'#f58e42',i?'Traffic':'Player'),rig:demoRig()}))
+  for(const side of [-1,1])for(let j=0;j<6;j++)g.objects.push(item('Box','Solid',side*15,2,17-j*8,[5,4,5],j%2?'#677e8a':'#916c54','Store'))
+  g.objects.push(item('Box','Solid',0,1.5,-24,[24,3,1],'#8a614c','Barrier'))
+  idx=0
+ }
+ g.living21=c;build();world()
+})
 perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  checkpoint()
  if(range){
@@ -1071,6 +1086,7 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
+ district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
   reset,controls:()=>keys,
   reload(){for(const {m,rb} of tiles.values()){if(rb)sim.removeBody(rb);release(m)}tiles.clear();lastTile='';stream()},
@@ -1157,7 +1173,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
-close20?.();close20=null;perf?.close();perf=null
+district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
 live16?.close();live16=null
@@ -1792,6 +1808,7 @@ s.gas=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+pad.po
 s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
+if(s.ai21&&s!==rig){s.gas=s.ai21.gas;s.braking=s.ai21.brake;input=s.ai21.turn}
 s.steer+=(input*r.steer*rad/(1+.043*s.speed)-s.steer)*(1-Math.exp(-dt*8))
 const driven=drive14.driven(s)
 const sum=driven.reduce((v,u)=>v+(u.n.split??1),0)||1

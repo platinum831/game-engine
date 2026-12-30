@@ -1,0 +1,83 @@
+import * as T from 'three'
+const features=[],V=T.Vector3,clamp=T.MathUtils.clamp
+function feature(id,label,setup){features.push({id,label,setup})}
+export function edit(old,save){
+ const d=document.createElement('dialog')
+ d.id='living21'
+ d.innerHTML=`<style>
+ #living21{color:#e4f4fa;background:#122431;border:1px solid #486678;border-radius:12px;padding:18px;width:min(760px,94vw);max-height:90vh;overflow:auto}
+ #living21 article{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #living21 label{display:flex;align-items:center;gap:6px;background:#203949;padding:7px;color:#def;margin:0}
+ #living21 input{width:90px}#living21 input[type=checkbox]{width:16px;accent-color:#79dbbb}
+ #living21 button{margin:8px 5px 0 0}#town21{background:#77e2bf;color:#163032}
+ </style><h2>Living world</h2><p>Apply to your scene or replace it with a driving district. Use a Player rig and additional vehicles for traffic. The first traffic rig takes priority missions.</p>
+ <article>${features.map(f=>'<label><input type="checkbox" name="'+f.id+'">'+f.label+'</label>').join('')}
+ <!-- fields --></article>
+ <button id="all21">Select all</button><button id="none21">Clear</button><button id="cancel21">Cancel</button><button id="apply21">Apply</button><button id="town21">New district</button>`
+ const inputs=[...d.querySelectorAll('[name]')]
+ for(const e of inputs)if(old?.[e.name]!=null)e[e.type==='checkbox'?'checked':'value']=old[e.name]
+ d.onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return
+  const id=e.target.id
+  if(['all21','none21'].includes(id)){for(const el of inputs)if(el.type==='checkbox')el.checked=id==='all21';return}
+  if(id!=='cancel21'){
+   if(inputs.some(e=>!e.reportValidity()))return
+   save(Object.fromEntries(inputs.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value])),id==='town21')
+  }
+  d.close()
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+function tree(n){
+ if(n.all)return n.all.every(tree)
+ if(n.any)return n.any.some(tree)
+ return n()
+}
+export function start(api){
+ const c=api.g.living21
+ if(!c||!features.some(f=>c[f.id]))return
+ const root=new T.Group();api.scene.add(root)
+ const hud=document.createElement('details');hud.id='district21';hud.open=true
+ hud.style.cssText='position:fixed;top:74px;right:12px;z-index:44;max-height:43vh;overflow:auto;background:#0d2231ed;color:#bcf5db;padding:10px;border-radius:8px;font:12px/1.55 system-ui;max-width:335px'
+ hud.innerHTML='<summary>District · live</summary><div style="white-space:pre-line"></div>';document.body.append(hud)
+ const traffic=api.fleet.filter(s=>s!==api.driver()),car=traffic[0],p=api.player.position,origin=p.clone(),stats={},ticks=[],clean=[]
+ const w={...api,c,root,traffic,car,p,origin,stats,ticks,clean,time:0,dt:0,
+  point(x,z){return new V(origin.x+x,0,origin.z+z)},
+  box(x,y,z,color,parent=root){
+   const m=new T.Mesh(new T.BoxGeometry(x,y,z),new T.MeshStandardMaterial({color}))
+   parent.add(m);return m
+  },
+  place(m,v,h=0){m.position.set(v.x,(api.ground(v.x,v.z)||0)+h,v.z);return m},
+  action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{b.blur();fn()};hud.append(b)}
+ }
+ const starts=traffic.map(s=>s.mesh.position.clone())
+ for(const f of features)if(c[f.id])f.setup(w)
+ let next=0
+ return {step(dt){
+  w.time+=dt;w.dt=dt;w.limit=7;w.stop=false;w.goal=null;w.priority=-1
+  w.aim=(v,priority)=>{if(priority>w.priority){w.goal=v;w.priority=priority}}
+  for(const tick of ticks)tick(dt)
+  traffic.forEach((s,i)=>{
+   if(s===api.driver()){delete s.ai21;return}
+   const a=s.mesh.position,b=(!i&&w.goal)||starts[i].clone().add(new V(0,0,-32))
+   const dir=b.clone().sub(a);dir.y=0
+   const gap=dir.length();dir.normalize()
+   const speed=Math.min(w.limit,Math.sqrt(Math.max(0,gap-1)*4))
+   let mode
+   const choose=name=>()=>{mode=name;return true}
+   tree({any:[{all:[()=>w.stop||gap<1.1,choose('Hold')]},{all:[()=>s.speed>speed+.3,choose('Brake')]},{all:[()=>s.speed<speed-.15,choose('Drive')]},choose('Coast')]})
+   s.ai21={gas:mode==='Drive'?clamp((speed-s.speed)*.5,.18,1):0,brake:mode==='Hold'||mode==='Brake',turn:clamp(-dir.dot(s.side)*2,-1,1)}
+   if(!i&&c.tree)stats.tree=mode+' · travel '+distance(a,starts[i]).toFixed(1)+' m'
+  })
+  if(w.time>=next){next=w.time+.1;hud.lastChild;hud.querySelector('div').textContent=Object.values(stats).join('\n')+(!car?'\nAdd a second rig for traffic':'')}
+ },close(){
+  clean.forEach(f=>f());traffic.forEach(s=>delete s.ai21)
+  root.removeFromParent();root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});hud.remove()
+ }}
+}
+feature('tree','AI behavior trees',w=>{
+ w.action('Stop traffic',()=>w.halt=!w.halt)
+ w.ticks.push(()=>w.stop=!!w.halt)
+})
+// tools

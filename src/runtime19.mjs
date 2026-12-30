@@ -209,7 +209,7 @@ add('sleep','Sleep idle vehicles',w=>{
  function wake(s){if(s.asleep19)woke++;s.asleep19=false;s.idle19=0}
  w.action('Wake fleet',()=>w.fleet.forEach(wake))
  w.sleep=(s,dt)=>{
-  const busy=s===w.driver()||s.machine||s.fixture||s.obj.wind||s.obj.behavior&&s.obj.behavior!=='Coast'||
+  const busy=s.ai21||s===w.driver()||s.machine||s.fixture||s.obj.wind||s.obj.behavior&&s.obj.behavior!=='Coast'||
     w.fleet.some(t=>t!==s&&t.mesh.position.distanceTo(s.mesh.position)<5.5)
   if(busy||s.nodes.some(u=>u.v.lengthSq()>.075)){wake(s);return false}
   s.idle19=(s.idle19||0)+dt
