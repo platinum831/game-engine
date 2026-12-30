@@ -3,6 +3,8 @@ import {Machine} from './mechanical.mjs'
 // Project settings are copied into an independent simulation for each vehicle.
 const fields=[
  ['cylinders','Cylinders',4,1,16,1],
+ ['oil','Oil supply %',100,0,100],
+ ['rod','Cylinder 1 rod health %',100,0,100],
  // fields
 ]
 function settings(o){
@@ -55,6 +57,7 @@ export function machine(state,o){
  if(state.machine)return state.machine
  const c=settings(o),m=state.machine=new Machine(c.cylinders)
  m.c=c
+ m.cylinders[0].rod=c.rod/100
  // init
  return m
 }
@@ -63,6 +66,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  const rpm=m.rpm=state.rpm
  m.speed=Math.abs(speed)*3.6
  let heat=state.coolant??90,oil=Math.min(1,(state.oilBar??3)/2),impact=0
+ oil*=c.oil/100
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -71,7 +75,8 @@ export function engine(state,o,dt,gas,speed,brake,active){
  if(active){
   const lines=['Combustion '+(factor*100).toFixed(1)+'%','Cylinder · stroke · travel']
   for(const [i,x] of m.cylinders.entries())lines.push((i+1)+' '+(x.powerStroke?'power':'return')+' '+Math.round(100*x.travel)+'%')
-  // readout
+   lines.push('Rods intact '+m.cylinders.filter(x=>x.rod>0).length+'/'+c.cylinders+' · oil '+Math.round(oil*100)+'%')
+ // readout
   show(m,lines)
  }
  return factor

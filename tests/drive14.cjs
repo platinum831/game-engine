@@ -33,6 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  }
  const cases=[
  async()=>{for(const rig of [false,true])await drive({cylinders:6},async()=>{await observe(/6 (power|return)/);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary').textContent))},rig)},
+ async()=>{await drive({rod:0},()=>observe(/Combustion 75.0%[\s\S]*Rods intact 3\/4/))},
  // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}
