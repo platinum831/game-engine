@@ -31,6 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{"floors":2},async()=>{await wait(/Collision triangles 16/);await el('#member17').selectOption('52');await act('Breaker');await wait(/Collision triangles 14/)}],
  [{},async()=>{await act('Undercut base');await wait(/Debris [1-9].*settled [1-9]/)}],
  [{},async()=>{await act('Find worst');await wait(/Strain .*peak (?!0\.000)/);await act('Inspect');await act('Inspect');await wait(/damage \d+%/)}],
+ [{},async()=>{await act('Stress map');await wait(/peak utilization (?!0\.00)/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')

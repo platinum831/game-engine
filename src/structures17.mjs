@@ -437,6 +437,25 @@ layers.push(w=>{
   w.stats.inspect=e.type+' '+e.a.id+' → '+e.b.id+' · '+len.toFixed(3)+' m · '+(e.broken?0:e.load*.001).toFixed(2)+' kN\nStrain '+(100*e.strain).toFixed(3)+'% · peak '+(100*e.peak).toFixed(3)+'% · damage '+Math.min(100,Math.round(100*(e.broken?1:e.damage||0)))+'%'
  })
 })
+layers.push(w=>{
+ let heat=false
+ w.action('Stress map',()=>heat=!heat)
+ w.render.push(()=>{
+  let max=0
+  for(const e of w.edges)if(!e.broken){
+   const ratio=Math.abs(e.strain)/e.limit
+   max=Math.max(max,ratio)
+   if(heat)e.mesh.material.color.setHSL(.6*(1-clamp(Math.sqrt(ratio),0,1)),.95,.55)
+   else e.mesh.material.color.set(e.cracked?0xb96849:e.color)
+  }
+  for(const wall of w.walls||[]){
+   const mat=wall.m.material
+   if(mat.transparent!==heat){mat.transparent=heat;mat.needsUpdate=true}
+   mat.opacity=heat?.19:1
+  }
+  w.stats.heat=heat?'Stress map · blue → red · peak utilization '+(100*max).toFixed(2)+'%':''
+ })
+})
 // stage
 export function simulate(c,api){
  if(!c)return
