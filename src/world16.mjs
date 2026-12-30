@@ -306,6 +306,32 @@ feature('pressure','Water pressure',w=>{
   w.stats.pressure='Hydrostatic '+kPa.toFixed(2)+' kPa · '+depth.toFixed(2)+' m'
  }
 })
+feature('dam','Destructible dam',w=>{
+ let head=2.8,damage=0,age=0
+ const pieces=[]
+ for(let i=-3;i<=3;i++){
+  const m=w.mesh(new T.BoxGeometry(2,4,1),0x707579,w.x+2*i,1.9,w.z)
+  pieces.push({m,i,release:w.solid(m,[2,4,1])})
+ }
+ w.reservoir=(x,z)=>{
+  const up=limit((w.z-z)*.5),width=limit((8-Math.abs(x-w.x))*.5)
+  return width*(head*up+(damage>=1?1.4*Math.exp(-((z-w.z-age*5)**2)/7-age*.4):0))
+ }
+ w.action('Breach dam',()=>damage=1)
+ return dt=>{
+  if(damage<1){
+   const hit=Math.abs(w.p.z-w.z)<2.7&&Math.abs(w.p.x-w.x)<4
+   damage+=dt*(Math.max(0,head+(w.c.sea16||0)-3.6)*.8+(hit?1.4:0))
+  }
+  if(damage>=1){
+   if(!age)for(const b of pieces)if(Math.abs(b.i)<2)b.release()
+   age+=dt;head*=Math.exp(-dt*.57)
+   for(const {i,m} of pieces)if(Math.abs(i)<2){m.position.y=1.9-4.5*limit(age);m.rotation.x=limit(age)*1.5}
+   if(Math.abs(w.p.x-w.x)<7&&Math.abs(w.p.z-w.z-age*5)<3)w.push(0,head,head*2.8,dt)
+  }
+  w.stats.dam=(damage>=1?'Breached':'Holding')+' · head '+head.toFixed(2)+' m'
+ }
+})
 // layers
 
 
