@@ -125,6 +125,7 @@ export function forge(plan,point,link,check,commit){
  <label>Profile X,Y<input name="outline" value="-1,-1 1,-1 1,0 0,1 -1,1"></label><small>Closed XY outline · pairs separated by spaces. Click grid to draw a new profile.</small><canvas id="sketch15" width="240" height="120"></canvas>
  <label>Rails XYZ<input name="rails" value="-.7,0,0 -.55,.9,0 .55,.9,0 .7,0,0"></label><small>Separate rails with | and points with spaces. Coordinates in metres relative to rail bounds.</small>
  <label>Combine<select name="operation"><option>Cut</option><option>Weld</option></select></label>
+ <label>Edit<select id="fEdit"><option value="0">New part</option></select></label>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -152,10 +153,19 @@ export function forge(plan,point,link,check,commit){
     d[e.name]=e.type==='number'?+e.value:e.value
    }
    const r=structuredClone(plan)
+   const edit=+$('#fEdit').value
+   if(edit){
+    const at=r.nodes.findIndex(n=>n.part15===edit)
+    if(at<0||r.nodes.slice(at).some(n=>n.part15!==edit))throw Error('Only the last mounted part can be resized')
+    r.nodes.length=at
+    r.faces=r.faces.filter(f=>f.part15!==edit)
+    r.beams=r.beams.filter(e=>e.part15!==edit)
+   }
    let info=''
    const g=geometry(d)
    g.center().rotateX(d.pitch*Math.PI/180).rotateY(d.yaw*Math.PI/180).rotateZ(d.roll*Math.PI/180).translate(d.x,d.y,d.z)
-   bake(r,d,g,point,link)
+   const partId=bake(r,d,g,point,link)
+   ;(r.params15??={})[partId]=d
    g.dispose()
    check(r,false)
    const lines=new T.BufferGeometry().setFromPoints(r.beams.flatMap(e=>[r.nodes[e.a],r.nodes[e.b]]))
@@ -186,6 +196,14 @@ export function forge(plan,point,link,check,commit){
   $('#fMode').value='Sketch';preview()
  }
  pad.ondblclick=()=>{path.length=0}
+ const edit=$('#fEdit'),id=plan.nodes.at(-1)?.part15
+ if(id&&plan.params15?.[id])edit.add(new Option('Resize '+plan.params15[id].mode,id))
+ function load(d){
+  $('#fMode').value=d.mode
+  for(const e of box.querySelectorAll('[name]'))if(d[e.name]!=null)e.value=d[e.name]
+  preview()
+ }
+ edit.onchange=()=>{if(+edit.value)load(plan.params15[edit.value]);else preview()}
  box.oninput=preview;$('#forgeClose').onclick=()=>box.close()
  add.onclick=()=>{if(next){commit(next);box.close()}}
  box.onclose=()=>{resize.disconnect();orbit.dispose();clear(scene);renderer.dispose();renderer.forceContextLoss();box.remove()}
