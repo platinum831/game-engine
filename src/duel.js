@@ -1320,6 +1320,8 @@ if(driver.gearbox==='Manual'&&['KeyQ','KeyE'].includes(e.code))tune.gear=clamp(t
 }
 function engineDrive(dt,gas){
 let t=tune,d=driver,speed=Math.hypot(body.velocity.x,body.velocity.z),rpm=speed*60/(2*Math.PI*d.radius),ratio=d.final*(t.low?2.2:1)
+const mech=drive14.machine(t,d)
+if(mech.range!=='Stock')ratio=d.final*drive14.reduction(mech)
 t.reverse=gas<0
 if(!t.reverse&&d.gearbox==='Automatic'&&elapsed>(t.shift||0)){
 let prev=t.gear
@@ -1340,7 +1342,7 @@ t.gas=gas
 torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
 torque*=drive14.engine(t,d,dt,gas,speed,keys.Space||pad.brake,true)
 let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft*(t.variant??1):0
-let axles=[d.drive!=='RWD',d.drive!=='FWD'],per=force/(axles.filter(Boolean).length||1)
+let axles=mech.range==='Stock'?[d.drive!=='RWD',d.drive!=='FWD']:[mech.range!=='2H',true],per=force/(axles.filter(Boolean).length||1)
 for(let i=0;i<4;i++){
 let w=car.wheelInfos[i],flat=t.flat[i],lost=t.lost[i]
 w.radius=lost?.001:d.radius*(flat?.57:clamp(.9+d.psi*.003,.91,1.06))
@@ -1576,14 +1578,14 @@ s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
 s.steer+=(input*r.steer*rad/(1+.043*s.speed)-s.steer)*(1-Math.exp(-dt*8))
-const driven=s.hubs.filter(u=>u.active&&u.n.drive)
+const driven=drive14.driven(s)
 const sum=driven.reduce((v,u)=>v+(u.n.split??1),0)||1
 const rpm=driven.reduce((t,u)=>t+Math.abs(u.omega)*(u.n.split??1),0)/sum*9.55
 if(r.auto&&elapsed>s.shift&&s.gas>=0){
 let old=s.gear
 if(s.rpm>Math.min((r.redline??6900)*.9,r.redline===6900||!r.redline?5600:r.redline*.85))s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<Math.min(2400,(r.redline??6900)*.42))s.gear=Math.max(0,s.gear-1)
 if(old!==s.gear)s.shift=elapsed+.25}
-let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final
+let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final*drive14.reduction(s.machine)
 const open=s.hydrolocked||s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
 const idle=r.idle??900,redline=r.redline??6900
 const free=idle+Math.abs(s.gas)*(redline-idle-100)
@@ -1695,12 +1697,12 @@ if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
-let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=n.drive&&u.active
+let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=!!u.drive14&&u.active
 u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
-u.omega+=(powered?s.perWheel*(n.split??1):0)*tc*h/I
+u.omega+=(powered?s.perWheel*u.drive14:0)*tc*h/I
 if(s.obj.ramp)brake=clamp(((s.testTime||0)-.25)/s.obj.ramp,0,1)*n.brake
 if(r.abs&&!s.lock&&Math.abs(u.slip)>.2&&u.slip*u.v.dot(u.axis)<0&&s.speed>3)brake*=.14
 u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&&!s.gas?24:1))*h/I)

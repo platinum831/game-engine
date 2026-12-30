@@ -23,6 +23,7 @@ const fields=[
  ['low','ECU below 2k %',100,0,160],['mid','ECU 2k–4.5k %',100,0,160],['high','ECU above 4.5k %',100,0,160],['limit','ECU limiter rpm',7200,800,14000],
  ['hydraulic','Transmission pressure %',100,0,100],
  ['stall','Converter stall ratio',1.8,1,2.8],
+ ['transfer','Transfer case','Stock',['Stock','2H','4H','4L']],
  // fields
 ]
 function settings(o){
@@ -72,6 +73,7 @@ function show(m,lines){
   action('Replace fuses',m=>m.fuses={pump:10,ecu:5,starter:200})
   action('Start engine',m=>{m.start=true;m.crankLeft=2})
   action('Stop engine',m=>{m.running=false;m.start=false;m.crankLeft=0;m.crank=0})
+  action('Cycle range',m=>{if(m.speed<5)m.range=({Stock:'2H','2H':'4H','4H':'4L','4L':'Stock'})[m.range]})
  // controls
   document.body.append(hud)
  }
@@ -100,8 +102,23 @@ export function machine(state,o){
  m.map=[c.low,c.mid,c.high].map(v=>v/100);m.limit=c.limit
  m.hydraulic=c.hydraulic/100
  m.automatic=o.rig?!!o.rig.auto:o.gearbox==='Automatic'
+ m.range=c.transfer
  // init
  return m
+}
+export function reduction(m){return m.range==='4L'?2.5:1}
+export function driven(s){
+ const m=machine(s,s.obj)
+ const z=s.hubs.map(u=>u.n.z),mid=(Math.max(...z)+Math.min(...z))/2
+ const active=s.hubs.filter(u=>u.active&&(m.range==='Stock'?u.n.drive:m.range!=='2H'||u.n.z>=mid))
+ const weight=u=>u.n.split??1
+ const total=active.reduce((sum,u)=>sum+weight(u),0)||1
+ const front=active.reduce((sum,u)=>sum+(u.n.z<mid?weight(u):0),0)
+ for(const u of s.hubs){
+  const axle=u.n.z<mid?front:total-front
+  u.drive14=active.includes(u)?weight(u)*(m.range!=='Stock'&&front&&total>front?total/(2*axle):1):0
+ }
+ return active
 }
 export function collision(state,o,z,speed){
  if(speed<=6||o.failures==='Disabled')return
@@ -158,6 +175,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('ECU '+Math.round(m.scale*100)+'% · limit '+m.limit+' rpm')
   lines.push((m.automatic?'Auto':'Manual')+' '+(m.gear+1)+' · clutch pack '+Math.round((m.automatic?m.pack:1)*100)+'%')
   if(m.automatic)lines.push('Converter '+(m.locked?'locked':'slip '+Math.round(m.slip*100)+'%')+' · ×'+m.converter.toFixed(2))
+  lines.push('Transfer '+m.range+' · reduction ×'+reduction(m).toFixed(2))
  // readout
   show(m,lines)
  }
