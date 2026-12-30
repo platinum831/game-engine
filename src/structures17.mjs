@@ -423,6 +423,20 @@ layers.push(w=>{
   }
  }
 })
+layers.push(w=>{
+ let report=true
+ w.action('Inspect',()=>{report=!report})
+ w.action('Find worst',()=>{
+  const top=w.edges.reduce((a,b)=>b.peak/b.limit>a.peak/a.limit?b:a)
+  w.panel.querySelector('select').value=top.id
+ })
+ w.updates.push(()=>{
+  const e=w.selected()
+  if(!report||!e){delete w.stats.inspect;return}
+  const len=e.a.p.distanceTo(e.b.p)
+  w.stats.inspect=e.type+' '+e.a.id+' → '+e.b.id+' · '+len.toFixed(3)+' m · '+(e.broken?0:e.load*.001).toFixed(2)+' kN\nStrain '+(100*e.strain).toFixed(3)+'% · peak '+(100*e.peak).toFixed(3)+'% · damage '+Math.min(100,Math.round(100*(e.broken?1:e.damage||0)))+'%'
+ })
+})
 // stage
 export function simulate(c,api){
  if(!c)return
