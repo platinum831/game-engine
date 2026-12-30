@@ -201,6 +201,92 @@ live.push(({g,editor,hot,read})=>{
  document.body.append(b,d)
  return ()=>{b.remove();d.remove()}
 })
+const operations=['Time','Speed','RPM','Damage','Constant','Sine','Product','Add','Invert']
+function evaluate(nodes,r){
+ const results=[]
+ for(const [op,a,b,n] of nodes){
+  const x=results[a]||0,y=results[b]||0
+  const v={Time:r.time,Speed:r.speed/30,RPM:r.rpm/8000,Damage:r.damage,Constant:n,Sine:.5+.5*Math.sin(x),Product:x*y,Add:x+y,Invert:1-x}[op]
+  results.push(Number.isFinite(v)?T.MathUtils.clamp(v,-100,100):0)
+ }
+ return results
+}
+function graph(ctx,key,outputs,initial){
+ const {panel,q,commit,g,say}=ctx
+ const nodes=structuredClone(g[key]?.nodes||initial),ends={...Object.fromEntries(outputs.map(k=>[k,nodes.length-1])),...g[key]?.ends}
+ panel.innerHTML='<p>Wire each node to earlier outputs using A and B. Sine and Invert use A. Last field sets Constant.</p><div id="nodes20"></div><button id="addNode">+ Node</button><button id="dropNode">Remove last</button><div id="ends20"></div><button id="compile20">Apply graph to player</button>'
+ function select(host,options,value,change){
+  const el=document.createElement('select')
+  options.forEach((label,i)=>el.add(new Option(label,i)))
+  el.selectedIndex=value;el.onchange=()=>change(el.selectedIndex);host.append(el)
+ }
+ function draw(){
+  const rows=q('#nodes20'),out=q('#ends20')
+  rows.replaceChildren();out.replaceChildren()
+  const pins=[]
+  nodes.forEach((node,i)=>{
+   const row=document.createElement('div');rows.append(row)
+   row.style.cssText='border-left:3px solid #68ddbf;background:#122636;padding:6px;margin:6px'
+   row.append('#'+i+' ')
+   select(row,i?operations:operations.slice(0,5),operations.indexOf(node[0]),v=>{node[0]=operations[v];draw()})
+   const count=['Add','Product'].includes(node[0])?2:['Invert','Sine'].includes(node[0])?1:0
+   for(let j=1;j<=count;j++){
+    row.append(j===1?' ← A ':' ← B ')
+    select(row,pins,node[j],v=>node[j]=v)
+   }
+   if(node[0]==='Constant'){
+    const n=document.createElement('input');n.type='number';n.step='.1';n.value=node[3];n.oninput=()=>node[3]=+n.value;row.append(n)
+   }
+   pins.push('#'+i+' '+node[0])
+  })
+  for(const k of outputs){out.append(k+' ← ');select(out,pins,ends[k],v=>ends[k]=v)}
+ }
+ q('#addNode').onclick=()=>{if(nodes.length<32){nodes.push(['Constant',0,0,.5]);draw()}}
+ q('#dropNode').onclick=()=>{if(nodes.length>1){nodes.pop();for(const k of outputs)ends[k]=Math.min(ends[k],nodes.length-1);draw()}}
+ q('#compile20').onclick=()=>{commit(()=>g[key]={nodes,ends});say('Applied '+nodes.length+' nodes')}
+ draw()
+}
+function paint(api,key,init){
+ const spec=api.g[key]
+ if(!spec)return
+ const list=[]
+ api.player.traverse(m=>{
+  if(!m.isMesh||Array.isArray(m.material)||!m.material?.isMeshStandardMaterial)return
+  const old=m.material,mat=old.clone()
+  m.material=mat
+  list.push({m,old,mat,update:init(mat,spec)})
+ })
+ const update=()=>{
+  const values=evaluate(spec.nodes,api.read())
+  for(const entry of list)entry.update(values)
+ }
+ update()
+ const timer=setInterval(update,32)
+ return ()=>{clearInterval(timer);for(const {m,old,mat} of list){m.material=old;mat.dispose()}}
+}
+tool('Shader graph',ctx=>graph(ctx,'shader20',['Glow'],[['Time'],['Sine',0]]))
+live.push(api=>paint(api,'shader20',(mat,spec)=>{
+ const u={value:0}
+ const lines=spec.nodes.map(([op,a,b,n],i)=>{
+  const x='v'+a,y='v'+b
+  const expr={Time:'relayTime',Speed:'relaySpeed',RPM:'relayRPM',Damage:'relayDamage',Constant:Number(n||0).toFixed(5),Sine:'(0.5+0.5*sin('+x+'))',Product:x+'*'+y,Add:x+'+'+y,Invert:'1.0-'+x}[op]
+  if(!operations.includes(op)||!Number.isInteger(a??0)||!Number.isInteger(b??0))throw Error('Invalid shader graph')
+  return 'float v'+i+' = '+expr+';'
+ })
+ const uniforms={relayTime:u,relaySpeed:{value:0},relayRPM:{value:0},relayDamage:{value:0}}
+ const program=lines.join('\n')+'\ntotalEmissiveRadiance += vec3(0.06,0.52,0.95)*clamp(v'+Number(spec.ends.Glow)+',0.0,1.0);'
+ mat.customProgramCacheKey=()=>program
+ mat.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,uniforms)
+  s.fragmentShader='uniform float relayTime,relaySpeed,relayRPM,relayDamage;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+program)
+  api.player.userData.shader20=true
+  document.body.dataset.shader20='compiled'
+ }
+ return ()=>{
+  const r=api.read()
+  u.value=r.time;uniforms.relaySpeed.value=r.speed/30;uniforms.relayRPM.value=r.rpm/8000;uniforms.relayDamage.value=r.damage
+ }
+}))
 // tools
 export function start(api){
  const cleanup=[]

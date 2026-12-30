@@ -19,6 +19,7 @@ cases.push(async()=>{await tab('API');await el('#lookup20').fill('deform');asser
 cases.push(async()=>{await tab('Plugin SDK');await click('install20');await status('Installed');await drive();await el('#lua20').filter({hasText:'Drive assist'}).waitFor()})
 cases.push(async()=>{await tab('Windows');await click('float20');await el('.floating20').waitFor();await click('keep20');await drive();await p.waitForFunction(()=>/rpm  [1-9]/.test(document.querySelector('.floating20').textContent))})
 cases.push(async()=>{await el('#source20').fill('message="before"');await click('write20');await drive();await el('#lua20').filter({hasText:'before'}).waitFor();await click('reload20');await el('dialog[open] textarea').fill('message="after"');await click('swap20');await el('#lua20').filter({hasText:'after'}).waitFor()})
+cases.push(async()=>{await tab('Shader graph');await click('addNode');await click('compile20');await status('Applied 3');await drive();await p.waitForFunction(()=>document.body.dataset.shader20==='compiled')})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
