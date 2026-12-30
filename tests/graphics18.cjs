@@ -30,6 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['wet',async()=>{await act('Soak road');await wait(/Road film (100|9\d)%/)}],
  ['smoke',async()=>{await p.waitForFunction(()=>/\d{2,} km\/h/.test(document.querySelector('#drive14 summary').textContent));await p.keyboard.down('Space');await wait(/Tire smoke [1-9]/);await p.keyboard.up('Space')}],
  ['heat',async()=>{await wait(/Exhaust shimmer [1-9]/)}],
+ ['director',async()=>{await wait(/Shot 1 \/ 4/);await act('Pause shot');await act('Next shot');await wait(/Shot 2 \/ 4/);await act('Driving camera');await wait(/Driving camera/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')

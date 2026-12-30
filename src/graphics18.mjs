@@ -22,6 +22,24 @@ export function editor(old,save){
  <label>Clear coat<input type="number" name="coat" min="0" max="1" value="0.9" step="0.05" required></label>
  <label>Initial road wetness %<input name="wetness" type="number" min="0" max="100" value="35" required></label>
  <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
+ const track=document.createElement('details')
+ track.id='track18';track.innerHTML='<summary style="cursor:pointer;margin:12px 0">Camera keyframes · relative to vehicle</summary><p>Duration to next shot in seconds. X is right, Y is height, Z is behind. The camera looks at the vehicle. Last shot blends back to the first.</p><div></div><button>Add keyframe</button>'
+ d.querySelector('footer').before(track)
+ const rows=track.querySelector('div')
+ function keyframe(data){
+  if(rows.children.length>=24)return
+  const line=document.createElement('div')
+  line.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:5px 0'
+  for(const [i,title] of ['Seconds','X','Y','Z','FOV'].entries()){
+   const input=document.createElement('input'),label=document.createElement('label')
+   Object.assign(input,{type:'number',step:'any',min:[.2,-100,-10,-100,15][i],max:[120,100,100,100,120][i],required:true,value:data[i]})
+   input.style.width='58px';label.append(title,input);line.append(label)
+  }
+  const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{if(rows.children.length>1)line.remove()}
+  line.append(b);rows.append(line)
+ }
+ for(const row of old?.shots||[[4,4,2,5,45],[4,-4,2,5,50],[4,-5,1,-4,46],[4,4,1,-5,44]])keyframe(row)
+ track.querySelector(':scope > button').onclick=()=>keyframe([3,3,2,6,50])
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
   if(e.type==='checkbox')e.checked=old[e.name]
@@ -31,7 +49,9 @@ export function editor(old,save){
  d.querySelector('#cancel18').onclick=()=>d.close()
  d.querySelector('#apply18').onclick=()=>{
   if(inputs.some(e=>!e.reportValidity()))return
-  save(Object.fromEntries(inputs.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value])))
+  if([...rows.querySelectorAll('input')].some(e=>!e.checkValidity())){track.open=true;rows.querySelector(':invalid')?.reportValidity();return}
+  const shots=[...rows.children].map(row=>[...row.querySelectorAll('input')].map(e=>+e.value))
+  save({shots,...Object.fromEntries(inputs.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value]))})
   d.close()
  }
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()
@@ -641,5 +661,33 @@ add('heat','Engine heat distortion',`
   f.stats.heat='Exhaust shimmer '+Math.round(100*heat)+'%'
  })
 },'uniform vec3 heat18;')
+add('director','Cinematic camera','',f=>{
+ const shots=f.c.shots||[[5,4,2,5,45]]
+ const original=f.camera.fov
+ let play=true,index=0,time=0
+ f.directing=true
+ f.action('Pause shot',b=>{play=!play;b.textContent=play?'Pause shot':'Resume shot'})
+ f.action('Next shot',()=>{index=(index+1)%shots.length;time=0})
+ f.action('Driving camera',b=>{
+  f.directing=!f.directing;b.textContent=f.directing?'Driving camera':'Cinematic camera'
+  f.camera.fov=original;f.camera.updateProjectionMatrix()
+ })
+ f.pre.unshift(dt=>{
+  if(!f.directing){f.stats.director='Driving camera';return}
+  if(play)time+=dt
+  if(time>=shots[index][0]){time=0;index=(index+1)%shots.length}
+  const a=shots[index],b=shots[(index+1)%shots.length],t=time/a[0],k=t*t*(3-2*t)
+  const position=new V(...a.slice(1,4)),next=new V(...b.slice(1,4))
+  position.lerp(next,k)
+  if(position.length()<1.5)position.y+=2
+  const car=f.player()
+  position.applyQuaternion(f.rig()?.rotation||car.quaternion).add(car.position)
+  f.camera.position.copy(position)
+  f.camera.lookAt(car.position.clone().add(new V(0,.4,0)))
+  f.camera.fov=a[4]+(b[4]-a[4])*k;f.camera.updateProjectionMatrix();f.camera.updateMatrixWorld()
+  f.stats.director='Shot '+(index+1)+' / '+shots.length+' · '+f.camera.fov.toFixed(1)+'°'
+ })
+ f.clean.push(()=>{f.camera.fov=original;f.camera.updateProjectionMatrix()})
+})
 // passes
 
