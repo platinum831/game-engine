@@ -1064,6 +1064,7 @@ let hour=(g.hour+(g.day?elapsed*24/g.day:0))%24,theta=(hour-6)*Math.PI/12,light=
 sun.position.set(16*Math.cos(theta),19*Math.max(.03,Math.sin(theta)),7);sun.intensity=2.5*light;ambient.intensity=.27+1.5*light
 scene.background.set(g.sky).multiplyScalar(light*(sky==='Clear'?1:.67))
 scene.fog=new T.FogExp2(scene.background,sky==='Fog'?.069:sky==='Clear'?.006:.019)
+scene.fog.density+=live16?.haze||0
 return hour
 }
 let iceSheet,iceCells

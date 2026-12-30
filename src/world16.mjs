@@ -36,6 +36,7 @@ export function configure(old,save){
  box.onclose=()=>box.remove();box.showModal()
 }
 export function startWorld(c,api){
+ if(c?.env_smoke||c?.env_spray)c={...c,env_fire:true}
  if(!c||!tools.some(t=>c['env_'+t.key]))return
  const hud=document.createElement('details')
  hud.id='world16';hud.open=true
@@ -247,6 +248,29 @@ feature('fire','Wildfires',w=>{
   }
   if(pulse>.3)pulse=0
   w.stats.fire='Wildfire · burning '+count+' / '+cells.size
+ }
+})
+feature('smoke','Smoke propagation',w=>{
+ const particles=Array.from({length:48},()=>{const m=w.mesh(new T.IcosahedronGeometry(.55,1),0x454950,0,0,0,.35);m.visible=false;return {m,age:10}})
+ let t=0,n=0
+ return dt=>{
+  t+=dt
+  const sources=[...(w.fires?.values()||[])].filter(f=>f.fuel>0)
+  if(t>.11&&sources.length){
+   t=0
+   const q=particles[n%particles.length];q.age=0;q.m.visible=true;q.m.position.copy(sources[n%sources.length].m.position);n++
+  }
+  let distance=0;w.haze=0
+  for(const q of particles)if(q.m.visible){
+   q.age+=dt
+   const p=q.m.position
+   p.addScaledVector(w.wind,dt*.24);p.x+=dt*1.8;p.y+=dt*.75
+   q.m.scale.setScalar(.5+q.age*.54);q.m.material.opacity=.42*(1-q.age/5)
+   if(q.age>5)q.m.visible=false
+   distance=Math.max(distance,q.age*1.8)
+   if(p.distanceTo(w.p)<q.m.scale.x+2)w.haze+=.022
+  }
+  w.stats.smoke='Smoke · drift '+distance.toFixed(1)+' m'
  }
 })
 // layers
