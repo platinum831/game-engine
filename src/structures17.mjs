@@ -7,6 +7,7 @@ const fields=[
  ['mass','Joint mass (kg)',180,50,2000],
  ['walls','Bearing walls',['On','Off']],
  ['soilKPa','Bearing capacity kPa',350,5,2000],['pad','Footing size m',1.1,.35,3],
+ ['material','Frame material',['Steel','Reinforced concrete']],
  // controls
 ]
 export function editor(saved,apply){
@@ -113,6 +114,23 @@ layers.push(w=>{
    }
   }
  }
+})
+layers.push(w=>{
+ if(w.c.material!=='Reinforced concrete')return
+ const concrete=w.edges.filter(e=>e.type!=='Brace')
+ for(const e of concrete){e.k*=1.8;e.color=0xabb2b3;e.mesh.material.color.set(e.color)}
+ function crack(e){
+  if(e.cracked||e.broken)return
+  e.cracked=true;e.k*=.21;e.width*=.33;e.limit=.17
+  e.mesh.material.color.set(0xb96849)
+  e.body?.remove();e.body=null
+  w.api.burst(e.mesh.position,'Glass',5)
+ }
+ w.hooks.push(e=>{if(e.type!=='Brace'&&Math.abs(e.strain)>.008)crack(e)})
+ w.action('Spall column',()=>crack(concrete.find(e=>!e.broken&&!e.cracked)))
+ w.updates.push(()=>{
+  w.stats.bar='Concrete '+concrete.length+' · exposed rebar '+concrete.filter(e=>e.cracked&&!e.broken).length
+ })
 })
 // stage
 export function simulate(c,api){

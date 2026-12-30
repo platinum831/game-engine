@@ -18,6 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{"floors":2},async()=>{await wait(/Bearing walls 8 · axial [1-9]/);await wait(/Impact contacts [1-9]/)}],
  [{"soilKPa":5,"pad":0.4},async()=>{await wait(/settlement [1-9]/)}],
  [{},async()=>{await act('Undercut base');await wait(/Unsupported [1-9]\d* · roof drop [1-9]/)}],
+ [{"material":"Reinforced concrete"},async()=>{await act('Spall column');await wait(/exposed rebar [1-9]/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')
