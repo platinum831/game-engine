@@ -1,0 +1,28 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),url=require('url')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950},deviceScaleFactor:.5}),errors=[]
+ p.setDefaultTimeout(12000)
+ p.on('dialog',d=>d.accept())
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ const el=s=>p.locator(s),click=id=>el('#'+id).click(),tab=name=>el('#dev20 nav').getByText(name,{exact:true}).click()
+ const drive=async()=>{
+  if(await el('#dev20').count())await click('dismiss20')
+  await click('play');await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent),null,{timeout:16000})
+ }
+ const status=async s=>p.waitForFunction(s=>document.querySelector('#dev20 output')?.textContent.includes(s),s)
+ const cases=[]
+cases.push(async()=>{await el('#source20').fill('if then');await click('check20');await status('near');await el('#source20').fill('message="RPM "..rpm');await click('write20');await status('Script saved');await drive();await el('#lua20').filter({hasText:'RPM'}).waitFor()})
+// cases
+ for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
+  await p.goto(url.pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+  await click('fresh');await click('perf19');await click('range19');await click('tools20')
+  await test()
+  await p.keyboard.up('w');assert.deepEqual(errors,[])
+  console.log('Developer tools',i+1,'passed')
+  await p.goto('about:blank')
+ }
+ }finally{await browser.close()}
+})()
