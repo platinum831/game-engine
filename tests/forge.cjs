@@ -19,6 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await click('forgeAdd');await click('fabricate');await el('#fEdit').selectOption('1');await fill('width',1.5);assert.equal(await el('#fEdit').inputValue(),'1')},
  async()=>{await mode('Bolt circle');await fill('bolts',6);await fill('pcdMM',140);assert.match(await read(),/6 × 140/)},
  async()=>{await mode('Wheel');await fill('spokes',10);assert.match(await read(),/4 wheels \/ 10 spokes/)},
+ async()=>{await mode('Suspension');await fill('track',2.2);await fill('wheelbase',2.9);assert.match(await read(),/2 independent axles/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()

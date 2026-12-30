@@ -9,7 +9,9 @@ modes.push("Extrude")
 modes.push("Boolean")
 modes.push("Bolt circle")
 modes.push("Wheel")
+modes.push("Suspension")
 const specs={
+ track:[2,1,4],wheelbase:[2.72,1,6],rideOffset:[0,-.2,.2],bump:[.16,.03,.4],droop:[.12,.03,.4],gain:[4,-30,30],springRate:[48000,5000,180000],
  tireRadius:[.38,.18,.9],tireWidth:[.29,.1,.65],spokes:[8,3,24],rimMass:[32,5,160],
  bolts:[5,3,10],pcdMM:[114,65,500],holeMM:[16,12,30],
  toolX:[.15,-3,3],toolRadius:[.09,.03,2],
@@ -195,7 +197,20 @@ export function forge(plan,point,link,check,commit){
     r.beams=r.beams.filter(e=>e.part15!==edit)
    }
    let info=''
-   if(d.mode==='Wheel'){
+   if(d.mode==='Suspension'){
+    const hubs=r.nodes.filter(n=>n.hub)
+    if(!hubs.some(n=>n.z>0)||!hubs.some(n=>n.z<0))throw Error('Requires front and rear hubs')
+    const axles=[...new Set(hubs.map(n=>n.z))].sort((a,b)=>a-b)
+    for(const n of hubs){
+     const row=axles.indexOf(n.z)
+     Object.assign(n,{layout:'Independent',axle:'Custom'+row,x:Math.sign(n.x)*d.track/2,z:d.wheelbase*(row/(axles.length-1)-.5),y:n.y-d.rideOffset,bump:d.bump,droop:d.droop,gain:d.gain})
+     const i=r.nodes.indexOf(n)
+     const springs=r.beams.filter(e=>e.type==='Spring'&&(e.a===i||e.b===i))
+     if(!springs.length)throw Error('Connect a spring to each hub')
+     for(const e of springs)e.k=d.springRate
+    }
+    info+=' · '+axles.length+' independent axles'
+   }else if(d.mode==='Wheel'){
     if(!Number.isInteger(d.spokes))throw Error('Use whole spokes')
     const hubs=r.nodes.filter(n=>n.hub)
     if(!hubs.length)throw Error('Create a hub first')
