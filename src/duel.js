@@ -3038,9 +3038,10 @@ s.area.makeEmpty();s.travel=0
 for(let u of s.nodes){s.area.expandByPoint(u.p).expandByPoint(u.old);s.travel=Math.max(s.travel,u.old.distanceTo(u.p))}
 s.area.expandByScalar(s.maxRadius)
 for(let f of s.skin){f.live=!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
-if(s.def.self!==false)contacts(s,s)}
+if(!s.asleep19&&s.def.self!==false)contacts(s,s)}
 for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++){
 let a=fleet[i],b=fleet[j];if(!a.area.intersectsBox(b.area))continue
+a.asleep19=b.asleep19=false;a.idle19=b.idle19=0
 for(let u of a.nodes)for(let v of b.nodes)pairImpact(u,v)
 contacts(a,b);contacts(b,a)
 }}
@@ -3103,11 +3104,11 @@ function equipmentGround(){
 }
 function solveRig(dt){
 let own=rig,h=dt/6
-for(let s of fleet){if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
+for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
 for(let sub=0;sub<6;sub++){
-for(let s of fleet){integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
+for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
 meet()
-for(let s of fleet)yieldFrame(s,dt,sub,h)
+for(let s of fleet)if(!s.asleep19)yieldFrame(s,dt,sub,h)
 }
 for(let s of fleet){
 if(s.fresh)components(s)

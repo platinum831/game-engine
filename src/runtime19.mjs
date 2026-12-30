@@ -198,5 +198,19 @@ add('compute','GPU compute physics',w=>{
  })
  w.clean.push(()=>{cloud.removeFromParent();geo.dispose();visible.dispose();quad.geometry.dispose();compute.dispose();targets.forEach(t=>t.dispose())})
 })
+add('sleep','Sleep idle vehicles',w=>{
+ let woke=0
+ function wake(s){if(s.asleep19)woke++;s.asleep19=false;s.idle19=0}
+ w.action('Wake fleet',()=>w.fleet.forEach(wake))
+ w.sleep=(s,dt)=>{
+  const busy=s===w.driver()||s.machine||s.fixture||s.obj.wind||s.obj.behavior&&s.obj.behavior!=='Coast'||
+    w.fleet.some(t=>t!==s&&t.mesh.position.distanceTo(s.mesh.position)<5.5)
+  if(busy||s.nodes.some(u=>u.v.lengthSq()>.075)){wake(s);return false}
+  s.idle19=(s.idle19||0)+dt
+  if(s.idle19>.65&&!s.asleep19){s.asleep19=true;for(const u of s.nodes){u.v.set(0,0,0);u.old.copy(u.p)}}
+  return s.asleep19
+ }
+ w.draw.push(()=>{w.stats.sleep='Sleeping '+w.fleet.filter(s=>s.asleep19).length+' · wakes '+woke})
+})
 // modules
 

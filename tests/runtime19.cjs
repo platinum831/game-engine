@@ -18,6 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['native',async()=>wait(/C\+\+ \/ Wasm · [1-9]\d+ constraints · 0 fallback/)],
  ['workers',async()=>{await wait(/Worker ticks [1-9]\d* \/ [1-9]\d* · prop hits [1-9]/)}],
  ['compute',async()=>{await wait(/GPU bodies 1024 · fall (?!0\.0000)\d/)}],
+ ['sleep',async()=>{await wait(/Sleeping 1/);await act('Wake fleet');await wait(/wakes [1-9]/)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')
