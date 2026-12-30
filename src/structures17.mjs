@@ -91,6 +91,29 @@ layers.push(w=>{
   w.stats.base='Footings '+worst.toFixed(1)+' kPa · settlement '+(settled*1000).toFixed(0)+' mm'
  })
 })
+layers.push(w=>{
+ if(!w.rows)return
+ const top=w.rows.at(-1)
+ w.action('Undercut base',()=>{
+  for(const n of w.rows[0])for(const e of n.links)w.sever(e,'Undercut')
+ })
+ w.updates.push(()=>{
+  const connected=new Set(w.nodes.filter(n=>n.fixed))
+  for(const n of connected)for(const e of n.links)if(!e.broken)connected.add(n===e.a?e.b:e.a)
+  const drop=top.reduce((s,n)=>s+n.origin.y-n.p.y,0)/top.length
+  w.stats.collapse='Unsupported '+(w.nodes.length-connected.size)+' · roof drop '+drop.toFixed(2)+' m'
+ })
+ w.floorContacts=()=>{
+  for(const n of w.nodes)if(!n.fixed)for(const m of w.nodes){
+   if(n.id<=m.id||m.fixed)continue
+   const d=n.p.distanceToSquared(m.p)
+   if(d<.0676&&d>0){
+    const v=n.p.clone().sub(m.p).normalize().multiplyScalar((.26-Math.sqrt(d))*.5)
+    n.p.add(v);m.p.sub(v)
+   }
+  }
+ }
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -195,6 +218,7 @@ export function simulate(c,api){
     e.load=Math.abs(e.lambda)/(h*h)
    }
   }
+  w.floorContacts?.()
   for(const n of nodes)if(!n.fixed){
    const floor=api.height(n.p.x,n.p.z)
    if(n.p.y<(Number.isFinite(floor)?floor:y)+.09)n.p.y=(Number.isFinite(floor)?floor:y)+.09
