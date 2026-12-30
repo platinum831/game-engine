@@ -41,6 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await drive({radiator:100,litres:2},()=>observe(/Coolant 1\.\d+ L.*radiator leak/))},
  async()=>{await drive({tankDent:100},()=>observe(/Fuel 29\.\d+ \/ 30.0 L · leaking/))},
  async()=>{await drive({filter:50},()=>observe(/Combustion 50.0%[\s\S]*Fuel rail 1.50 bar/))},
+ async()=>{await drive({alternator:'Failed'},()=>observe(/Battery 44\.\d+ Ah · 12.6 V · discharging/));await drive({},()=>observe(/14.0 V · charging/))},
  // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}

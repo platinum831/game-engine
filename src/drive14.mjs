@@ -15,6 +15,8 @@ const fields=[
  ['litres','Coolant L',6,0,6],
  ['tankDent','Tank crush %',0,0,100],
  ['filter','Fuel filter flow %',100,0,100],
+ ['charge','12 V battery Ah',45,0,60],
+ ['alternator','Alternator','Online',['Online','Failed']],
  // fields
 ]
 function settings(o){
@@ -76,6 +78,7 @@ export function machine(state,o){
  m.radiator=c.radiator/100;m.coolant=c.litres
  m.burn=o.burn??1;m.dent=c.tankDent/100;m.fuel=state.fuel??40
  m.filter=c.filter/100
+ m.ah=c.charge;m.alternatorFault=c.alternator==='Failed';m.running=m.ah>1.5
  // init
  return m
 }
@@ -101,6 +104,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
  state.fuel=m.fuel
  factor*=Math.min(1,m.pressure/(1+2*Math.abs(gas)))
+ if(!m.running)factor=0
  // output
  m.factor=factor
  if(active){
@@ -114,6 +118,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Coolant '+m.coolant.toFixed(2)+' L · '+m.temperature.toFixed(1)+' °C'+(m.radiator?' · radiator leak':''))
   lines.push('Fuel '+m.fuel.toFixed(2)+' / '+m.capacity.toFixed(1)+' L'+(m.dent>.4?' · leaking':''))
   lines.push('Fuel rail '+m.pressure.toFixed(2)+' bar')
+  lines.push('Battery '+m.ah.toFixed(4)+' Ah · '+m.volts.toFixed(1)+' V · '+(m.volts===14?'charging':'discharging'))
  // readout
   show(m,lines)
  }
