@@ -161,7 +161,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){perf?.tick(dt);simulateTick(dt);perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -3121,12 +3121,14 @@ function equipmentGround(){
   sample:groundSample}
 }
 function solveRig(dt){
-let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
+perf?.mark?.('World');let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
 for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
+perf?.mark?.('Power')
 for(let sub=0;sub<count19;sub++){
 for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
-meet()
+perf?.mark?.('Integrate');meet();perf?.mark?.('Contacts')
 for(let s of fleet)if(!s.asleep19)yieldFrame(s,dt,sub,h)
+perf?.mark?.('Deform')
 }
 for(let s of fleet){
 if(s.fresh)components(s)

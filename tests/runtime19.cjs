@@ -30,6 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['textures',async()=>{await wait(/Resident [1-9]\d* full · [1-9]\d* preview/)}],
  ['batch',async()=>{await wait(/Batched 24 meshes · 1 draws/)}],
  ['memory',async()=>{await wait(/GPU resources [1-9]/);await act('Reset peak');await wait(/Mesh buffers (?!0\.00)\d/)}],
+ ['timing',async()=>{await wait(/Costliest [A-Za-z]+ · ms\/tick/);assert.match(await el('#live19 div').textContent(),/Contacts .*|Integrate /)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')

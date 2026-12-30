@@ -468,5 +468,19 @@ add('memory','Memory profiler',w=>{
   w.stats.memory='Mesh buffers '+mb(bytes)+' · peak '+mb(peak)+'\nGPU resources '+info.geometries+' geometries · '+info.textures+' textures · '+maps.size+' bound maps'+(performance.memory?'\nJS heap '+mb(performance.memory.usedJSHeapSize):'')
  })
 })
+add('timing','Physics bottleneck analyzer',w=>{
+ let last,totals={},ticks=0
+ w.mark=label=>{
+  const now=performance.now()
+  if(label)totals[label]=(totals[label]||0)+now-last
+  last=now
+ }
+ w.post.push(()=>{
+  if(++ticks<30)return
+  const rank=Object.entries(totals).sort((a,b)=>b[1]-a[1])
+  w.stats.timing='Costliest '+rank[0][0]+' · ms/tick (30 ticks)\n'+rank.map(([k,n])=>k+' '+(n/ticks).toFixed(3)).join(' · ')
+  totals={};ticks=0
+ })
+})
 // modules
 
