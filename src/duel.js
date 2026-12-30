@@ -335,7 +335,7 @@ return surface[k]*(1-Math.max(u,v))+surface[k+N+1]*Math.min(u,v)+(u>=v?surface[k
 function groundInfo(x,z){
  const k=earth.index(x,z,scaleLand),cut=-(diffs[k]||0)
  const mud=earth.mudDepth(g,k,cut,lastClimate)
- return {k,mud,material:earth.layer(g,cut),grip:earth.mudGrip(mud)*(snowCover[k]>.01?.65:1)}
+ return {k,mud,material:earth.layer(g,cut),grip:(live16?.grip??1)*earth.mudGrip(mud)*(snowCover[k]>.01?.65:1)}
 }
 function canDig(){return !!g.land&&g.soil!=='Rigid'}
 function stamp(x,z,r,amount,rut=false){
@@ -1396,7 +1396,7 @@ let axles=mech.range==='Stock'?[d.drive!=='RWD',d.drive!=='FWD']:[mech.range!=='
 for(let i=0;i<4;i++){
 let w=car.wheelInfos[i],flat=t.flat[i],lost=t.lost[i]
 w.radius=lost?.001:d.radius*(flat?.57:clamp(.9+d.psi*.003,.91,1.06))
-w.frictionSlip=d.grip*(flat?.26:clamp(1-Math.abs(d.psi-30)*.012,.48,1))
+w.frictionSlip=d.grip*(live16?.grip??1)*(flat?.26:clamp(1-Math.abs(d.psi-30)*.012,.48,1))
 let contact=car.wheelInfos[i^2].raycastResult.body&&!t.lost[i^2],share=contact?.5:d.diff==='Locked'?1:d.diff==='Limited slip'?.73:0
 car.applyEngineForce(!lost&&axles[i%2]&&t.axles[i%2]?per*share:0,i);car.setBrake(brake?48+(axles[i%2]?mech.regen*.06:0):flat?6:gas?0:1.4,i)
 if(!lost)t.wheels[i].scale.setScalar(w.radius/.43)

@@ -129,6 +129,16 @@ function drift(w,snow){
  }
 }
 feature('dunes','Windblown dunes',w=>drift(w,false))
+feature('snow','Snowbanks',w=>{
+ const shift=drift(w,true)
+ return dt=>{
+  shift(dt)
+  if(Math.abs(w.p.z-w.z+6)<5&&Math.abs(w.p.x-w.x)<6){
+   w.grip*=.57
+   if(w.keys.KeyW||w.keys.KeyS)w.sculpt(w.p.x,w.p.z,.85,-.13*dt,true)
+  }
+ }
+})
 // layers
 
 
