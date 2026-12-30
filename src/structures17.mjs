@@ -6,6 +6,7 @@ const fields=[
  ['floors','Stories',3,1,8],['bay','Bay width (m)',3,2,6],
  ['mass','Joint mass (kg)',180,50,2000],
  ['walls','Bearing walls',['On','Off']],
+ ['soilKPa','Bearing capacity kPa',350,5,2000],['pad','Footing size m',1.1,.35,3],
  // controls
 ]
 export function editor(saved,apply){
@@ -66,6 +67,28 @@ layers.push(w=>{
    for(const e of ribs)force+=e.load
   }
   w.stats.walls='Bearing walls '+live+' · axial '+(force/1000).toFixed(1)+' kN'
+ })
+})
+layers.push(w=>{
+ if(!w.rows)return
+ const bases=w.rows[0].map(n=>{
+  const m=w.mesh(new T.BoxGeometry(w.c.pad,.34,w.c.pad),0x657582)
+  return {m,n,sink:0}
+ })
+ w.bases=bases
+ w.updates.push(dt=>{
+  let worst=0,settled=0
+  for(const b of bases){
+   const n=b.n,ground=w.api.height(n.p.x,n.p.z)
+   const load=n.links.reduce((sum,e)=>sum+(e.broken?0:Math.abs(e.a.p.y-e.b.p.y)*e.load/e.rest),0)
+   const stress=load/(1000*w.c.pad**2)
+   worst=Math.max(stress,worst)
+   b.sink=Math.min(1.5,b.sink+dt*clamp(stress/w.c.soilKPa-1,0,4)*.16)
+   n.p.y=Math.min(n.origin.y,Number.isFinite(ground)?ground:n.origin.y)-b.sink
+   b.m.position.copy(n.p);b.m.position.y-=.1
+   settled=Math.max(settled,n.origin.y-n.p.y)
+  }
+  w.stats.base='Footings '+worst.toFixed(1)+' kPa · settlement '+(settled*1000).toFixed(0)+' mm'
  })
 })
 // stage
