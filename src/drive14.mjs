@@ -7,6 +7,7 @@ const fields=[
  ['rod','Cylinder 1 rod health %',100,0,100],
  ['temperature','Initial engine °C',90,20,220],
  ['piston','Cylinder 1 piston %',100,0,100],
+ ['gasket','Head gasket','Intact',['Intact','Blown']],
  // fields
 ]
 function settings(o){
@@ -62,6 +63,7 @@ export function machine(state,o){
  m.cylinders[0].rod=c.rod/100
  m.cylinders[0].piston=c.piston/100
  m.block=c.temperature
+ m.blown=c.gasket==='Blown'
  // init
  return m
 }
@@ -83,6 +85,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   for(const [i,x] of m.cylinders.entries())lines.push((i+1)+' '+(x.powerStroke?'power':'return')+' '+Math.round(100*x.travel)+'%')
    lines.push('Rods intact '+m.cylinders.filter(x=>x.rod>0).length+'/'+c.cylinders+' · oil '+Math.round(oil*100)+'%')
   lines.push('Piston 1 '+Math.floor(m.cylinders[0].piston*100)+'% · '+heat.toFixed(1)+' °C')
+  if(m.blown)lines.push('Head gasket blown · cylinders 1–2 leaking')
  // readout
   show(m,lines)
  }
