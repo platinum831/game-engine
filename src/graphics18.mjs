@@ -17,6 +17,7 @@ export function editor(old,save){
  </style><h2>Driving graphics</h2><p>Enable effects for Play. Save the project to keep these settings. Start with a few effects and check frame time on your device.</p>
  <article>${tools.map(t=>'<label><input type="checkbox" name="'+t.key+'">'+t.title+'</label>').join('')}
  <label>Target FPS<input type="number" name="fps" min="20" max="144" value="60" required></label>
+ <label>LOD threshold (pixels)<input type="number" name="lodPixels" value="180" min="20" max="1200" required></label>
  <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -300,7 +301,7 @@ add('pages','Virtualized geometry','',f=>{
  })
  function drop(p){
   if(!p.mesh)return
-  p.mesh.removeFromParent();p.mesh.geometry.dispose();p.mesh=null
+  f.releaseLOD?.(p.mesh);p.mesh.removeFromParent();p.mesh.geometry.dispose();p.mesh=null
  }
  const frustum=new T.Frustum(),tmp=new T.Box3(),vp=new T.Matrix4()
  f.pre.push(()=>{
@@ -321,13 +322,61 @@ add('pages','Virtualized geometry','',f=>{
     }
     p.mesh=new T.Mesh(geo,sources.find(q=>q.m===p.m).original)
     p.mesh.castShadow=p.m.castShadow;p.mesh.receiveShadow=p.m.receiveShadow
-    p.m.add(p.mesh)
+    p.m.add(p.mesh);f.registerLOD?.(p.mesh,geo)
    }
    resident++
   }
   f.stats.pages='Resident pages '+resident+' / '+pages.length
  })
  f.clean.push(()=>{pages.forEach(drop);for(const {m,original} of sources){m.material.dispose();m.material=original}})
+})
+function simplify(g,cells){
+ const pos=g.attributes.position,index=g.index?.array||Array.from({length:pos.count},(_,i)=>i)
+ g.computeBoundingBox()
+ const size=g.boundingBox.getSize(new V()),origin=g.boundingBox.min,map=new Map(),vertices=[]
+ for(let i=0;i<pos.count;i++){
+  const v=new V().fromBufferAttribute(pos,i).sub(origin)
+  const k=['x','y','z'].map(a=>Math.round(v[a]*cells/(size[a]||1))).join(',')
+  if(!map.has(k))map.set(k,i)
+  vertices.push(map.get(k))
+ }
+ const kept=[]
+ for(let i=0;i<index.length;i+=3){
+  const a=vertices[index[i]],b=vertices[index[i+1]],c=vertices[index[i+2]]
+  if(a!==b&&a!==c&&b!==c)kept.push(a,b,c)
+ }
+ const out=g.clone()
+ if(kept.length){out.setIndex(kept);out.clearGroups();out.computeVertexNormals()}
+ return out
+}
+add('lod','Automatic LOD','',f=>{
+ const list=[]
+ function register(m,g){
+  g.computeBoundingSphere()
+  const levels=[g,simplify(g,9),simplify(g,4)]
+  list.push({m,levels})
+ }
+ if(!f.c.pages)staticMeshes(f,register)
+ f.registerLOD=register
+ f.releaseLOD=m=>{
+  const i=list.findIndex(e=>e.m===m)
+  if(i<0)return
+  const {levels}=list.splice(i,1)[0]
+  m.geometry=levels[0];levels.slice(1).forEach(g=>g.dispose())
+ }
+ f.pre.push(()=>{
+  let saved=0
+  for(const {m,levels} of list){
+   m.updateWorldMatrix(true,false)
+   const s=levels[0].boundingSphere.clone().applyMatrix4(m.matrixWorld)
+   const pixels=s.radius*f.r.domElement.height/(Math.max(.01,s.center.distanceTo(f.camera.position))*Math.tan(f.camera.fov*Math.PI/360))
+   const level=pixels>f.c.lodPixels?0:pixels>f.c.lodPixels*.45?1:2
+   m.geometry=levels[level]
+   saved+=(levels[0].index?.count||levels[0].attributes.position.count)-(m.geometry.index?.count||m.geometry.attributes.position.count)
+  }
+  f.stats.lod='LOD · '+list.length+' meshes · '+Math.round(saved/3)+' triangles saved'
+ })
+ f.clean.push(()=>{for(const q of [...list])f.releaseLOD(q.m)})
 })
 // passes
 
