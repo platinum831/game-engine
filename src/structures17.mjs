@@ -259,6 +259,37 @@ layers.push(w=>{
   w.stats.progress='Redistributed '+w.edges.filter(e=>e.damage).length+' · secondary failures '+secondary
  })
 })
+layers.push(w=>{
+ const menu=document.createElement('select')
+ menu.id='member17';menu.setAttribute('aria-label','Structural member')
+ menu.style.cssText='display:block;width:100%;padding:5px;background:#193445;color:white'
+ for(const e of w.edges)menu.add(new Option('#'+e.id+' '+e.type+' · '+e.a.id+' → '+e.b.id,e.id))
+ w.panel.lastChild.append(menu)
+ w.selected=()=>w.edges[+menu.value]
+ const index=w.edges.findIndex(e=>e.type==='Column'&&e.a.p.x===w.c.x)
+ menu.selectedIndex=Math.max(0,index)
+ const marker=w.mesh(new T.SphereGeometry(.17,10,8),0xffd058)
+ w.render.push(()=>{
+  const e=w.selected()
+  if(e)marker.position.lerpVectors(e.a.p,e.b.p,.5)
+ })
+ w.action('Breaker',()=>{
+  const e=w.selected()
+  if(!e)return
+  w.sever(e,'Breaker');w.api.burst(marker.position,'Glass',8)
+ })
+ w.action('Wrecking ball',()=>{
+  const target=w.selected()
+  if(!target)return
+  const q=marker.position.clone()
+  for(const n of w.nodes)if(!n.fixed){
+   const d=n.p.distanceTo(q)
+   if(d<4)n.v.z-=Math.max(0,4-d)*6
+  }
+  target.impact=9000;w.sever(target,'Ball impact')
+ })
+ w.updates.push(()=>{const e=w.selected();if(e)w.stats.tool='Target #'+e.id+' · '+(e.broken?e.reason:'Connected')})
+})
 // stage
 export function simulate(c,api){
  if(!c)return
