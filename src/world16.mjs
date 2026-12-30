@@ -20,6 +20,7 @@ export function configure(old,save){
  <section><label>X<input id="originX" type="number" value="0" min="-240" max="240"></label><label>Z<input id="originZ" type="number" value="0" min="-240" max="240"></label>
  <label>Air °C<input type="number" id="air16" value="-8" min="-50" max="55" required></label>
  <label>Seconds / season<input type="number" id="period16" value="60" min="2" max="3600" required></label>
+ <label>Wind m/s<input type="number" id="wind16" value="38" min="0" max="95" required></label>
  <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
@@ -170,6 +171,23 @@ feature('seasons','Dynamic seasons',w=>{
   season=n
   w.temp=[12,27,7,-12][n];w.sky=['Rain','Clear','Fog','Snow'][n]
   w.stats.season=['Spring','Summer','Autumn','Winter'][n]+' · '+w.temp+' °C · '+w.sky
+ }
+})
+feature('storm','Hurricane / tornado',w=>{
+ let tornado=false
+ const rings=Array.from({length:12},(_,i)=>w.mesh(new T.TorusGeometry(1,.14,6,22),0x8699a3,0,0,0,.28))
+ w.action('Switch storm',()=>tornado=!tornado)
+ return dt=>{
+  const cx=w.x+6*Math.sin(w.time*.27),cz=w.z+4*Math.cos(w.time*.31)
+  const x=w.p.x-cx,z=w.p.z-cz,d=Math.max(.1,Math.hypot(x,z)),r=tornado?2:9
+  const speed=(w.c.wind16??38)*Math.min(d/r,r/d)
+  w.wind.set(-z-.2*x,0,x-.2*z).normalize().multiplyScalar(speed)
+  w.push(w.wind.x*speed*.0018,tornado?limit(1-d/6)*speed*.23:0,w.wind.z*speed*.0018,dt)
+  rings.forEach((m,i)=>{
+   m.position.set(cx+.28*Math.sin(w.time*4+i),.45+i*.91,cz+.28*Math.cos(w.time*4+i))
+   m.rotation.x=Math.PI/2;m.rotation.z=w.time+i*.1;m.scale.setScalar(tornado?.6+i*.31:r+i*.4)
+  })
+  w.stats.storm=(tornado?'Tornado':'Hurricane')+' · '+speed.toFixed(1)+' m/s'
  }
 })
 // layers
