@@ -210,9 +210,43 @@ feature('wind','Wind damage',w=>{
     b.m.position.y=b.y+.12+1.38*Math.cos(b.m.rotation.z)
    }
   }
+  if(load>500)w.stress(load)
   if(load>1200)w.harm((load-1200)*.00003*dt)
   if(!w.c.env_storm)w.push(load*.001,0,0,dt)
   w.stats.wind='Wind load '+Math.round(load)+' Pa · panels lost '+broken
+ }
+})
+feature('fire','Wildfires',w=>{
+ const cells=new Map()
+ function ignite(i,j){
+  if(Math.abs(i)>6||Math.abs(j)>6)return
+  const id=i+','+j
+  if(cells.has(id))return
+  const x=w.x+i*1.2,z=w.z+j*1.2,y=w.height(x,z)
+  if(!Number.isFinite(y))return
+  const m=w.mesh(new T.ConeGeometry(.55,1.9,6),0xff681f,x,y+.9,z,.85)
+  cells.set(id,{i,j,m,fuel:1,age:0})
+ }
+ ignite(0,0);w.fires=cells
+ let pulse=0
+ return dt=>{
+  pulse+=dt
+  let count=0
+  for(const f of [...cells.values()]){
+   if(f.fuel<=0)continue
+   const p=f.m.position
+   f.age+=dt;f.fuel-=dt*(w.sky==='Rain'?.5:.12)
+   f.m.scale.y=Math.max(0,f.fuel)*(.9+.25*Math.sin(f.age*12+f.i))
+   if(f.age>.6&&!f.spread){
+    f.spread=true
+    for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(w.wind.x*i+w.wind.z*j>-8)ignite(f.i+i,f.j+j)
+   }
+   if(p.distanceTo(w.p)<2)w.harm(.07*dt)
+   if(f.fuel<=0){f.m.visible=false;w.tint(w.index(p.x,p.z),0x30261b);w.upload()}
+   else{if(pulse>.3&&count<16)w.burst(p,'Fire',2);count++}
+  }
+  if(pulse>.3)pulse=0
+  w.stats.fire='Wildfire · burning '+count+' / '+cells.size
  }
 })
 // layers

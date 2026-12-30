@@ -979,7 +979,7 @@ envButton.onclick=()=>configure(g.environment16,(c,choice)=>{
 })
 function begin16(){
  live16=startWorld(g.environment16,{
-  group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
+  burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
   index:(x,z)=>earth.index(x,z,scaleLand),
   tint(k,color){const c=new T.Color(color);terrainMesh.geometry.attributes.color.setXYZ(k,c.r,c.g,c.b)},
   set(k,d){if(!Number.isFinite(d)||k<0||k>=N*N)return 0
@@ -996,6 +996,9 @@ function begin16(){
    const hit={box}
    for(const s of fleet)(s.rock16??=[]).push(hit)
    return ()=>{for(const s of fleet)s.rock16=s.rock16?.filter(v=>v!==hit)}
+  },
+  stress(load){
+   for(const a of actors)if(a.o.role==='Building'&&!a.broken)strike9(a,load*.006)
   },
   harm(amount){
    if(car)tune.engine=Math.max(0,tune.engine-amount)
