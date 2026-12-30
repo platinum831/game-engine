@@ -5,6 +5,8 @@ const fields=[
  ['cylinders','Cylinders',4,1,16,1],
  ['oil','Oil supply %',100,0,100],
  ['rod','Cylinder 1 rod health %',100,0,100],
+ ['temperature','Initial engine °C',90,20,220],
+ ['piston','Cylinder 1 piston %',100,0,100],
  // fields
 ]
 function settings(o){
@@ -58,6 +60,8 @@ export function machine(state,o){
  const c=settings(o),m=state.machine=new Machine(c.cylinders)
  m.c=c
  m.cylinders[0].rod=c.rod/100
+ m.cylinders[0].piston=c.piston/100
+ m.block=c.temperature
  // init
  return m
 }
@@ -67,6 +71,8 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.speed=Math.abs(speed)*3.6
  let heat=state.coolant??90,oil=Math.min(1,(state.oilBar??3)/2),impact=0
  oil*=c.oil/100
+ m.block+=dt*(Math.abs(gas)*2-(m.block-85)*(.08+speed*.001))
+ heat=Math.max(m.block,state.coolant??0)
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -76,6 +82,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   const lines=['Combustion '+(factor*100).toFixed(1)+'%','Cylinder · stroke · travel']
   for(const [i,x] of m.cylinders.entries())lines.push((i+1)+' '+(x.powerStroke?'power':'return')+' '+Math.round(100*x.travel)+'%')
    lines.push('Rods intact '+m.cylinders.filter(x=>x.rod>0).length+'/'+c.cylinders+' · oil '+Math.round(oil*100)+'%')
+  lines.push('Piston 1 '+Math.floor(m.cylinders[0].piston*100)+'% · '+heat.toFixed(1)+' °C')
  // readout
   show(m,lines)
  }
