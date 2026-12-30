@@ -216,4 +216,45 @@ feature('park','AI parking',w=>{
   w.stats.park='Bay '+(spaces.indexOf(bay)+1)+' · '+(gap<1.5&&w.car.speed<.35?'Parked':'Approach')+' '+gap.toFixed(1)+' m'
  })
 })
+function route(w,start,end,terrain=false){
+ const boxes=solids(w).map(b=>b.expandByScalar(1.4)),open=[],best=new Map()
+ function push(x,z,parent){
+  const v=new V(x,0,z)
+  const h=w.ground(x,z)
+  if(!Number.isFinite(h)||!terrain&&boxes.some(b=>x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z))return
+  v.y=h
+  if(terrain&&boxes.some(b=>b.containsPoint(v)))return
+  const slope=parent?Math.abs(h-parent.v.y)/2:0
+  if(slope>(terrain?.7:.32))return
+  const cost=parent?parent.cost+2+slope*(terrain?15:4):0,key=x+','+z
+  if(best.has(key)&&best.get(key)<=cost)return
+  best.set(key,cost);open.push({v,parent,cost,rank:cost+distance(v,end)})
+ }
+ push(start.x,start.z)
+ for(let i=0;open.length&&i<1200;i++){
+  open.sort((a,b)=>b.rank-a.rank)
+  const n=open.pop()
+  if(distance(n.v,end)<1.6){
+   const path=[]
+   for(let k=n;k;k=k.parent)path.unshift(k.v)
+   return path
+  }
+  for(const [dx,dz] of [[0,-2],[-2,0],[2,0],[0,2]])push(n.v.x+dx,n.v.z+dz,n)
+ }
+ return []
+}
+function navigate(w,points,key,priority){
+ const markers=points.map(v=>w.place(w.box(.34,.08,.34,0x4bd0b8),v,.06))
+ let i=0
+ w.ticks.push(()=>{
+  if(!points.length){w.stats[key]=key+' unreachable';if(w.priority<priority)w.stop=true;return}
+  const a=w.car.mesh.position
+  while(i<points.length&&distance(points[i],a)<2.4)markers[i++].visible=false
+  w.aim(points[Math.min(points.length-1,i+1)],priority)
+  w.stats[key]=key+' waypoint '+i+'/'+points.length
+ })
+}
+feature('path','Vehicle path planning',w=>{
+ if(w.car)navigate(w,route(w,w.car.mesh.position,w.point(4,-17)),'Road',10)
+})
 // tools
