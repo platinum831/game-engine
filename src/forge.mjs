@@ -209,6 +209,7 @@ export function forge(plan,point,link,check,commit){
 <label>Scale<input type="range" id="fScale" min="10" max="250" value="100"></label>
 <label>Offset X<input type="range" id="fLeft" min="-100" max="100" value="0"></label>
 <label>Offset Y<input type="range" id="fTop" min="-100" max="100" value="0"></label>
+ <label>Explode<input type="range" id="fExplode" value="0" min="0" max="100"></label>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -304,6 +305,16 @@ export function forge(plan,point,link,check,commit){
    g.dispose()
    }
    check(r,false)
+   next=structuredClone(r)
+   const gap=+$('#fExplode').value/100
+   if(gap){
+    for(const n of r.nodes){
+     if(n.hub)n.x+=Math.sign(n.x)*gap
+     else if(n.part15)n.y+=gap*n.part15
+     else if(n.mount)n.z-=gap
+    }
+    info+=' · exploded preview'
+   }
    if(d.collision==='Convex'){
     const hull=collisionFaces(r).filter(f=>f.part15===r.nodes.at(-1)?.part15)
     info+=' · '+hull.length+' collision triangles'
@@ -325,7 +336,7 @@ export function forge(plan,point,link,check,commit){
     }
    }
    out.textContent=r.nodes.length+' nodes · '+r.beams.length+' beams · '+r.faces.length+' panels'+info
-   next=r;add.disabled=false
+   add.disabled=false
   }catch(e){out.textContent=e.message}
   render()
  }
@@ -359,7 +370,7 @@ export function forge(plan,point,link,check,commit){
   }catch(e){out.textContent=e.message;add.disabled=true}
  }
  box.oninput=preview;$('#forgeClose').onclick=()=>box.close()
- add.onclick=()=>{if(next){commit(next);box.close()}}
+ add.onclick=()=>{if(next&&!add.disabled){commit(next);box.close()}}
  box.onclose=()=>{resize.disconnect();orbit.dispose();clear(scene);renderer.dispose();renderer.forceContextLoss();box.remove()}
  preview()
 }

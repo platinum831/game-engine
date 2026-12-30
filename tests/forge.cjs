@@ -23,6 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await mode('Mesh');await el('#fObj').setInputFiles({name:'plate.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});await p.waitForFunction(()=>!document.querySelector('#forgeAdd').disabled);assert.match(await read(),/35 nodes/)},
  async()=>{await el('#forge [name=collision]').selectOption('Convex');assert.match(await read(),/12 collision triangles/)},
  async()=>{const png=await el('#sketch15').screenshot();await el('#fPrint').setInputFiles({name:'front.png',mimeType:'image/png',buffer:png});await el('#fAxis').selectOption('Front');await p.waitForFunction(()=>document.querySelector('#forge main img').naturalWidth>0)},
+ async()=>{await el('#fExplode').fill('65');assert.match(await read(),/exploded preview/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()
