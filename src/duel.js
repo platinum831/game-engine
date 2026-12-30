@@ -994,7 +994,7 @@ structureButton.onclick=()=>structureEditor(g.structure17,(c,id)=>{
   const truck=vehicle(c.x,1.15,c.z+7)
   if(id==='rig17')Object.assign(truck,{shape:'Rig',rig:demoRig(),s:[1,1,1],p:[c.x,.12,c.z+7]})
   g.objects=[truck];idx=0
-  g.land=Array(4225).fill(0)
+  g.land=Array.from({length:4225},(_,i)=>{const z=Math.floor(i/65)-32;return c.kind==='Bridge'&&z<c.z&&z>c.z-c.span&&Math.abs(i%65-32-c.x)<7?-4:0})
  }
  g.structure17=c;build();world()
 })

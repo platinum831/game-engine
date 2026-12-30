@@ -1,13 +1,14 @@
 import * as T from 'three'
 const V=T.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const fields=[
- ['kind','Structure',['Building']],
+ ['kind','Structure',['Building','Bridge']],
  ['x','Centre X (m)',0,-25,25],['z','Near end Z (m)',0,-10,24],
  ['floors','Stories',3,1,8],['bay','Bay width (m)',3,2,6],
  ['mass','Joint mass (kg)',180,50,2000],
  ['walls','Bearing walls',['On','Off']],
  ['soilKPa','Bearing capacity kPa',350,5,2000],['pad','Footing size m',1.1,.35,3],
  ['material','Frame material',['Steel','Reinforced concrete']],
+ ['span','Bridge length m',18,10,20],
  // controls
 ]
 export function editor(saved,apply){
@@ -132,6 +133,60 @@ layers.push(w=>{
   w.stats.bar='Concrete '+concrete.length+' · exposed rebar '+concrete.filter(e=>e.cracked&&!e.broken).length
  })
 })
+layers.unshift(w=>{
+ if(w.c.kind!=='Bridge')return
+ const c=w.c,rows=[],tiles=[],length=c.span/10
+ for(let i=0;i<=10;i++){
+  const row=[]
+  for(const dy of [0,1.1])for(const side of [-1,1])row.push(w.node(c.x+side*c.bay,w.y+dy,c.z-i*length,i===0||i===10))
+  rows.push(row)
+  w.tie(row[0],row[1],'Cross',.12)
+  for(let j=0;j<2;j++){
+   w.tie(row[j],row[j+2],'Post')
+   if(i)w.quad(rows[i-1][j],row[j],row[j+2],rows[i-1][j+2])
+  }
+  if(i){
+   const prev=rows[i-1],m=w.mesh(new T.BoxGeometry(1,1,1),0x546672)
+   m.scale.set(c.bay*2,.16,length+.015)
+   const diagonal=w.tie(prev[0],row[1],'Deck',.09)
+   tiles.push({m,row,prev,diagonal})
+  }
+ }
+ w.bridge={rows,tiles}
+ w.updates.push(()=>{
+  for(const n of w.nodes)n.extra=0
+  let tons=0
+  for(const {p,m} of w.api.vehicles()){
+   const t=(c.z-p.z)/length
+   if(t<0||t>=10||Math.abs(p.x-c.x)>c.bay||Math.abs(p.y-w.y)>2.5)continue
+   const tile=tiles[Math.floor(t)]
+   if(tile.diagonal.broken)continue
+   tons+=m/1000
+   for(const row of [tile.prev,tile.row])for(const n of row.slice(0,2))n.extra+=9.81*m/(4*n.m)
+  }
+  w.tons=tons
+  w.stats.deck='Deck load '+tons.toFixed(2)+' t · sag '+Math.round(1000*(w.y-rows[5][0].p.y))+' mm'
+ })
+ w.render.push(()=>{
+  for(const t of tiles){
+   const {m,row,prev,diagonal}=t
+   m.visible=!diagonal.broken
+   if(!m.visible){t.body?.remove();t.body=null;continue}
+   const a=prev[0].p.clone().lerp(prev[1].p,.5),b=row[0].p.clone().lerp(row[1].p,.5)
+   m.position.lerpVectors(a,b,.5);m.position.y-=.04
+   m.rotation.x=Math.atan2(b.y-a.y,a.z-b.z)
+   t.body??=w.api.box(m,()=>{})
+   t.body?.sync()
+  }
+ })
+ w.deckContact=(u,r,h,resolve)=>{
+  const i=Math.floor((c.z-u.p.z)/length),t=tiles[i]
+  if(!t||!t.m.visible||Math.abs(u.p.x-c.x)>c.bay)return
+  const floor=t.m.position.y+.08-Math.tan(t.m.rotation.x)*(u.p.z-t.m.position.z)
+  const depth=floor+r-u.p.y
+  if(depth>0&&depth<r+.25)resolve(u,new V(0,1,0).applyQuaternion(t.m.quaternion),depth,h,false,'Metal')
+ }
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -213,7 +268,7 @@ export function simulate(c,api){
   for(const n of nodes){
    n.old.copy(n.p)
    if(n.fixed)continue
-   n.v.y-=9.81*h;n.p.addScaledVector(n.v,h)
+   n.v.y-=(9.81+(n.extra||0))*h;n.p.addScaledVector(n.v,h)
   }
   for(const e of edges)e.lambda=0
   for(let pass=0;pass<6;pass++){
@@ -260,6 +315,7 @@ export function simulate(c,api){
    }
   },
   contact(u,r,h,resolve){
+   w.deckContact?.(u,r,h,resolve)
    for(const e of edges){
     if(e.broken)continue
     const a=e.a.p,b=e.b.p,size=r+e.width*.5
