@@ -203,6 +203,12 @@ export function forge(plan,point,link,check,commit){
  <label>Edit<select id="fEdit"><option value="0">New part</option></select></label>
  <label>Triangle mesh<input id="fObj" type="file" accept=".obj"></label><small>Load an OBJ, then choose Mesh. Dimensions set fit size.</small>
  <label>Collision<select name="collision"><option>Panels</option><option>Convex</option></select></label>
+ <label>Blueprint<input id="fPrint" type="file" accept="image/png,image/jpeg"></label>
+<label>View<select id="fAxis"><option>Orbit</option><option>Front</option><option>Side</option><option>Top</option></select></label>
+<label>Opacity<input type="range" id="fAlpha" value="45"></label>
+<label>Scale<input type="range" id="fScale" min="10" max="250" value="100"></label>
+<label>Offset X<input type="range" id="fLeft" min="-100" max="100" value="0"></label>
+<label>Offset Y<input type="range" id="fTop" min="-100" max="100" value="0"></label>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -220,6 +226,26 @@ export function forge(plan,point,link,check,commit){
  const resize=new ResizeObserver(()=>{camera.aspect=main.clientWidth/main.clientHeight;camera.updateProjectionMatrix();renderer.setSize(main.clientWidth,main.clientHeight);render()})
  resize.observe(main)
  function clear(root){root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root.clear()}
+ const image=new Image()
+ image.style.cssText='position:absolute;pointer-events:none;transform:translate(-50%,-50%);max-width:none;z-index:1'
+ main.append(image)
+ let reference=plan.reference15
+ if(reference)image.src=reference
+ $('#fPrint').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return
+  try{
+   const bmp=await createImageBitmap(file),canvas=document.createElement('canvas')
+   const ratio=Math.min(1,1400/Math.max(bmp.width,bmp.height))
+   canvas.width=bmp.width*ratio;canvas.height=bmp.height*ratio
+   canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);bmp.close()
+   image.src=reference=canvas.toDataURL();preview()
+  }catch{out.textContent='Use a PNG or JPEG image'}
+ }
+ $('#fAxis').onchange=()=>{
+  const axis=$('#fAxis').value
+  camera.position.set(...({Side:[7,0,0],Top:[0,7,.0001],Front:[0,0,-7],Orbit:[4,3,5]}[axis])).add(orbit.target)
+  orbit.update();render()
+ }
  let next,tri
  function preview(){
   add.disabled=true;next=null;clear(group)
@@ -230,7 +256,11 @@ export function forge(plan,point,link,check,commit){
     d[e.name]=e.type==='number'?+e.value:e.value
    }
    if(d.mode==='Mesh')d.tri=tri
-   const r=structuredClone(plan)
+   image.style.opacity=$('#fAlpha').value/100
+   image.style.width=$('#fScale').value+'%'
+   image.style.left=(50+Number($('#fLeft').value))+'%'
+   image.style.top=(50+Number($('#fTop').value))+'%'
+   const r=structuredClone(plan);r.reference15=reference
    const edit=+$('#fEdit').value
    if(edit){
     const at=r.nodes.findIndex(n=>n.part15===edit)
