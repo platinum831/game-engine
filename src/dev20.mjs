@@ -65,6 +65,56 @@ live.push(({g,read})=>{
  const timer=setInterval(()=>out.textContent=read().notice,100)
  return ()=>{clearInterval(timer);out.remove()}
 })
+const reference=`Relay object scripting API · Lua
+Each scripted object runs a separate state once each fixed tick.
+The shared extension precedes the script. Globals persist until reload.
+Base Lua and math are available. No file, OS, network or package APIs.
+Disabled base functions include load, loadfile, dofile, collectgarbage,
+print, pcall and xpcall. Instruction budget 20,000 per invocation.
+
+READ INPUTS
+dt, time   seconds per tick and elapsed simulation seconds
+level      one-based scene number
+remaining  uncollected pickups
+touching   player and object bounds intersect (boolean)
+space, action  Space and E key state (booleans)
+px, py, pz     player world coordinates
+engine, driveline   vehicle condition values
+fire       vehicle fire flag (boolean)
+fuel       current vehicle fuel
+rpm        engine revolutions per minute
+gear       reported gear number
+damage     vehicle damage
+impact     collision intensity
+detached   separated parts count
+Vehicle inputs default to zero or false when unavailable.
+
+READ AND WRITE
+x, y, z    world position, meters
+angle      yaw in degrees
+Transforms only apply to non-player objects outside simulated rigs.
+score      shared numeric score
+message    HUD text, up to 160 characters. Empty keeps previous notice.
+win        set true to complete the scene
+restart    set true to reset simulation
+
+FUNCTIONS
+ground(x,z) -> height in meters or nil
+deform(x,z,radius,delta) -> terrain stamp, delta limited to ±3,
+                            eight requests per simulation tick
+giveItem(id) -> add an inventory item by string identifier
+countItem(id) -> numeric quantity or 0
+nextScene() -> request scene transition on next tick
+
+EXAMPLE`
+tool('API',({panel,q,show})=>{
+ panel.innerHTML='<input id="lookup20" placeholder="Filter API"><button id="example20">Try example in Code</button><pre></pre>'
+ const example='if rpm > 0 then message = "Rev counter "..math.floor(rpm) end'
+ const input=q('#lookup20')
+ input.oninput=()=>q('pre').textContent=(reference+'\n'+example).split('\n').filter(s=>s.toLowerCase().includes(input.value.toLowerCase())).join('\n')
+ input.oninput()
+ q('#example20').onclick=()=>{show(0);q('#source20').value=example;q('#source20').oninput()}
+})
 // tools
 export function start(api){
  const cleanup=[]
