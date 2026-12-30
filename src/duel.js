@@ -1053,12 +1053,13 @@ townButton.id='world21';townButton.textContent='Living world';devButton.after(to
 townButton.onclick=()=>living21.edit(g.living21,(c,town)=>{
  checkpoint()
  if(town){
-  g=project();g.title='Riverbend district';g.soil='Rigid';g.land=Array.from({length:4225},(_,i)=>c.trail?3*Math.exp(-((i%65-26)**2+(Math.floor(i/65)-29)**2)/10):0)
+  g=project();g.district21=true;g.title='Riverbend district';g.soil='Rigid';g.land=Array.from({length:4225},(_,i)=>c.trail?3*Math.exp(-((i%65-26)**2+(Math.floor(i/65)-29)**2)/10):0)
   g.objects=[0,-4].map((x,i)=>({...item('Rig',i?'Decor':'Player',x,.16,i?15:12,[1,1,1],i?'#38a5d2':'#f58e42',i?'Traffic':'Player'),rig:demoRig()}))
   for(const side of [-1,1])for(let j=0;j<6;j++)g.objects.push(item('Box','Solid',side*15,2,17-j*8,[5,4,5],j%2?'#677e8a':'#916c54','Store'))
   g.objects.push(item('Box','Solid',0,1.5,-24,[24,3,1],'#8a614c','Barrier'))
   idx=0
  }
+ if(town&&c.scenario)living21.generate(g,c,item)
  g.living21=c;build();world()
 })
 perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{

@@ -14,6 +14,7 @@ export function edit(old,save){
  <article>${features.map(f=>'<label><input type="checkbox" name="'+f.id+'">'+f.label+'</label>').join('')}
  <label>Start hour<input type="number" required min="0" max="23" name="hour" value="7"></label>
 <label>Driver skill<select name="skill"><option>Casual</option><option selected>Standard</option><option>Expert</option></select></label>
+<label>Scenario seed<input name="seed" type="number" required min="1" max="1000000" value="37"></label>
 <!-- fields --></article>
  <button id="all21">Select all</button><button id="none21">Clear</button><button id="cancel21">Cancel</button><button id="apply21">Apply</button><button id="town21">New district</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -53,30 +54,32 @@ export function start(api){
   place(m,v,h=0){m.position.set(v.x,(api.ground(v.x,v.z)||0)+h,v.z);return m},
   action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{b.blur();fn()};hud.append(b)}
  }
+ streets(w)
  const starts=traffic.map(s=>s.mesh.position.clone())
+ const ends=starts.map(v=>v.clone().add(new V(0,0,-32)))
  for(const f of features)if(c[f.id])f.setup(w)
  let next=0
  return {step(dt){
-  w.time+=dt;w.dt=dt;w.limit=7;w.stop=false;w.goal=null;w.priority=-1
+  w.time+=dt;w.dt=dt;w.limit=7;w.stop=false;w.goal=null;w.priority=-1;w.emergency=false;w.holdPriority=-1
   w.aim=(v,priority)=>{if(priority>w.priority){w.goal=v;w.priority=priority}}
   for(const tick of ticks)tick(dt)
   w.adjust?.()
   traffic.forEach((s,i)=>{
    if(s===api.driver()){delete s.ai21;return}
-   const a=s.mesh.position,b=(!i&&w.goal)||starts[i].clone().add(new V(0,0,-32))
+   const a=s.mesh.position,b=(!i&&w.goal)||ends[i]
    const dir=b.clone().sub(a);dir.y=0
    const gap=dir.length();dir.normalize()
    const speed=Math.min(w.limit,Math.sqrt(Math.max(0,gap-1)*4))
    let mode
    const choose=name=>()=>{mode=name;return true}
-   tree({any:[{all:[()=>w.stop||gap<1.1,choose('Hold')]},{all:[()=>s.speed>speed+.3,choose('Brake')]},{all:[()=>s.speed<speed-.15,choose('Drive')]},choose('Coast')]})
+   tree({any:[{all:[()=>w.stop||(!i&&w.priority>=0&&w.holdPriority===w.priority)||gap<1.1,choose('Hold')]},{all:[()=>s.speed>speed+.3,choose('Brake')]},{all:[()=>s.speed<speed-.15,choose('Drive')]},choose('Coast')]})
    const reverse=dir.dot(s.forward)<-.2?-1:1
    if(s.ai21&&w.time<(s.aiNext||0))return
    s.aiNext=w.time+(w.delay||0)
    s.ai21={gas:mode==='Drive'?reverse*clamp((speed-s.speed)*.5,.18,1):0,brake:mode==='Hold'||mode==='Brake',turn:clamp(-dir.dot(s.side)*(w.gain||2),-1,1)}
    if(!i&&c.tree)stats.tree=mode+' · travel '+distance(a,starts[i]).toFixed(1)+' m'
   })
-  if(w.time>=next){next=w.time+.1;hud.lastChild;hud.querySelector('div').textContent=Object.values(stats).join('\n')+(!car?'\nAdd a second rig for traffic':'')}
+  if(w.time>=next){next=w.time+.1;hud.querySelector('div').textContent=Object.values(stats).join('\n')+(!car?'\nAdd a second rig for traffic':'')}
  },close(){
   clean.forEach(f=>f());traffic.forEach(s=>delete s.ai21)
   root.removeFromParent();root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});hud.remove()
@@ -86,6 +89,59 @@ feature('tree','AI behavior trees',w=>{
  w.action('Stop traffic',()=>w.halt=!w.halt)
  w.ticks.push(()=>w.stop=!!w.halt)
 })
+function streets(w){
+ if(!w.g.district21)return
+ function strip(x,z,width,length,color,offset){
+  const geo=new T.PlaneGeometry(width,length,Math.ceil(width*4),Math.ceil(length*4)).rotateX(-Math.PI/2)
+  const v=geo.attributes.position
+  // Match the terrain's diagonal to keep the road above steep cells.
+  const indices=geo.index.array
+  for(let i=0;i<indices.length;i+=6){
+   const a=indices[i],c=indices[i+4]
+   indices[i+2]=c;indices[i+3]=a
+  }
+  for(let i=0;i<v.count;i++)v.setY(i,(w.ground(x+v.getX(i),z+v.getZ(i))||0)+offset)
+  geo.computeVertexNormals()
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.92}))
+  m.position.set(x,0,z);m.receiveShadow=true;w.root.add(m)
+ }
+ strip(0,0,14,46,0x364150,.007)
+ for(const side of [-1,1]){
+  strip(side*6.75,0,.12,46,0xf6dfab,.015)
+  strip(side*8,0,2,46,0x939597,.012)
+  for(let z=-20;z<22;z+=4)strip(side*2.45,z,.1,2,0xf5f0d5,.016)
+  for(let z=-20;z<=20;z+=10){
+   const x=side*7.5
+   w.box(.11,5,.11,0x283341).position.set(x,2.5,z)
+   w.box(1.6,.12,.12,0x283341).position.set(x-side*.75,5,z)
+   const light=w.box(.75,.15,.36,0xffe1a8)
+   light.material.emissive.setHex(0xe5b978);light.position.set(x-side*1.4,4.93,z)
+  }
+ }
+ for(const o of w.g.objects.filter(o=>o.name==='Store')){
+  const [x,,z]=o.p,side=Math.sign(x)
+  w.box(5.3,.26,5.3,0x344053).position.set(x,4.1,z)
+  for(const k of [-1,0,1]){
+   w.box(.12,1.4,1.15,0x253d51).position.set(x-side*2.52,1.75,z+k*1.54)
+   w.box(1.15,1.4,.12,0x253d51).position.set(x+k*1.54,1.75,z+2.52)
+  }
+  w.box(.88,.23,5,side>0?0x2f9e94:0xeb8842).position.set(x-side*2.7,2.75,z)
+ }
+ const sign=document.createElement('canvas');sign.width=768;sign.height=128
+ const pen=sign.getContext('2d')
+ pen.fillStyle='#123947';pen.fillRect(0,0,768,128)
+ pen.fillStyle='#fabc52';pen.fillRect(0,113,768,15)
+ pen.font='bold 63px system-ui';pen.fillText('RIVERBEND',35,80)
+ pen.fillStyle='#e7f2f4';pen.font='bold 32px system-ui';pen.fillText('DISTRICT   /   21',475,75)
+ const tex=new T.CanvasTexture(sign);tex.colorSpace=T.SRGBColorSpace
+ const face=new T.Mesh(new T.PlaneGeometry(11,1.84),new T.MeshBasicMaterial({map:tex}))
+ face.position.set(0,1.63,-23.46);w.root.add(face);w.clean.push(()=>tex.dispose())
+ for(let i=-3;i<=3;i++){
+  const h=6+Math.abs(i%3)*3
+  w.box(5.8,h,5,0x546776).position.set(i*7,h/2,-29)
+  for(let j=3;j<h;j+=2)w.box(5.15,.65,.15,0x99b3bb).position.set(i*7,j,-26.48)
+ }
+}
 function solids(w){
  return w.g.objects.filter(o=>o.role==='Solid'&&!o.rig).map(o=>new T.Box3().setFromCenterAndSize(new V(...o.p),new V(...o.s)))
 }
@@ -152,7 +208,7 @@ feature('rescue','Emergency vehicles',w=>{
   w.aim(target,40);light(active&&!arrived)
   if(active&&!arrived){w.limit=11;w.emergency=true}
   else w.emergency=false
-  if(arrived)w.stop=true
+  if(arrived)w.holdPriority=40
   w.stats.rescue=(arrived?'On site':active?'Emergency response':'Returning')+' · '+distance(w.car.mesh.position,target).toFixed(1)+' m'
  })
 })
@@ -170,7 +226,7 @@ feature('police','Police pursuits',w=>{
    w.aim(target,55);w.limit=12;w.emergency=true
    stopped=speed<.7&&gap<6?stopped+dt:0
    label=seen?'Pursuit':'Search'
-   if(gap<3.8)w.stop=true
+   if(gap<3.8)w.holdPriority=55
    if(stopped>1.2||gap>38||!seen&&w.time-w.lastSeen.at>8){
     chase=false;cooldown=w.time+5;label=stopped?'Detained':'Escaped';w.stats.outcome=label;stopped=0
    }
@@ -217,7 +273,7 @@ feature('park','AI parking',w=>{
   if(w.priority!==25){w.stats.park='Parking suspended';return}
   const gap=distance(w.car.mesh.position,bay)
   w.limit=Math.min(w.limit,3.5)
-  if(gap<1.2)w.stop=true
+  if(gap<1.2)w.holdPriority=25
   w.stats.park='Bay '+(spaces.indexOf(bay)+1)+' · '+(gap<1.5&&w.car.speed<.35?'Parked':'Approach')+' '+gap.toFixed(1)+' m'
  })
 })
@@ -294,7 +350,6 @@ feature('operator','AI equipment operators',w=>{
    phase=(phase+1)%4;t=0
    if(phase===3){
     cycles++;w.stock++
-    
    }
   }
   const u=t*t*(3-2*t)
@@ -499,5 +554,31 @@ feature('skillAI','AI difficulty',w=>{
   w.limit*=factor;w.delay=delay;w.gain=gain
   w.stats.skill=skill+' · '+Math.round(delay*1000)+' ms · target '+w.limit.toFixed(1)+' m/s'
  }
+})
+export function generate(g,c,item){
+ const rng=random21(c.seed)
+ g.title='Riverbend '+c.seed
+ for(let i=0;i<5;i++){
+  const side=rng()>.5?1:-1
+  g.objects.push(item('Box','Solid',side*(7+rng()*4),.6,10-i*6,[1.5,1.2,1.6],'#ce804b','Cargo'))
+ }
+ g.sky=['#a9c9ce','#f5c686','#7d8993'][Math.floor(rng()*3)]
+}
+feature('scenario','Scenario generator',w=>{
+ const rand=random21(w.c.seed||1)
+ const kind=Math.floor(rand()*3),name=['Courier','Clean run','Speed trial'][kind]
+ const gates=Array.from({length:3},(_,i)=>w.point(i?Math.round(rand()*4-2):0,-5-i*9))
+ const posts=gates.map(v=>[-1,1].map(side=>w.place(w.box(.18,2,.18,0xffb31b),v.clone().add(new V(side*2.6,0,0)),1)))
+ let i=0,outcome='',time=kind===2?10:25
+ w.ticks.push(dt=>{
+  if(outcome)return
+  time-=dt
+  if(time<=0||kind===1&&w.driver()?.impact>4)outcome='Failed'
+  else if(distance(w.p,gates[i])<2.6){
+   posts[i].forEach(m=>m.material.color.setHex(0x48d6af))
+   if(++i===3)outcome='Complete'
+  }
+  w.stats.scenario=name+' #'+w.c.seed+' · gates '+i+'/3 · '+(outcome||time.toFixed(1)+' s')
+ })
 })
 // tools
