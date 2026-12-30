@@ -20,6 +20,7 @@ const fields=[
  ...['pump','ecu','starter'].map(k=>['wire'+k,'Battery → '+k,'Connected',['Connected','Open']]),
  ['fusepump','Pump fuse A',10,0,50],['fuseecu','ECU fuse A',5,0,50],['fusestarter','Starter fuse A',200,0,300],
  ['ignition','Initial ignition','Running',['Running','Off']],
+ ['low','ECU below 2k %',100,0,160],['mid','ECU 2k–4.5k %',100,0,160],['high','ECU above 4.5k %',100,0,160],['limit','ECU limiter rpm',7200,800,14000],
  // fields
 ]
 function settings(o){
@@ -94,6 +95,7 @@ export function machine(state,o){
  m.wires=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['wire'+k]==='Connected']))
  m.fuses=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['fuse'+k]]))
  if(c.ignition==='Off')m.running=false
+ m.map=[c.low,c.mid,c.high].map(v=>v/100);m.limit=c.limit
  // init
  return m
 }
@@ -124,6 +126,8 @@ export function engine(state,o,dt,gas,speed,brake,active){
   m.crankLeft-=dt
   if(m.running||m.crankLeft<=0)m.start=false
  }
+ m.scale=rpm>m.limit?0:m.map[rpm<2000?0:rpm<4500?1:2]
+ factor*=m.scale
  // output
  m.factor=factor
  if(active){
@@ -141,6 +145,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Open circuits · '+(Object.keys(m.wires).filter(k=>!m.wires[k]).join(', ')||'none'))
   lines.push('Fuses · '+Object.entries(m.fuses).map(([k,a])=>k+' '+(a?a+' A':'BLOWN')).join(' / '))
   lines.push('Ignition · '+(m.running?'running':m.start?'cranking':'stopped'))
+  lines.push('ECU '+Math.round(m.scale*100)+'% · limit '+m.limit+' rpm')
  // readout
   show(m,lines)
  }
