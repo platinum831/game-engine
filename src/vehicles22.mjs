@@ -333,4 +333,21 @@ function quad(s,utility){
 function bumps(g){g.land=g.land.map((_,i)=>Math.sin(i%65*.92)*Math.cos(Math.floor(i/65)*1.3)*.24)}
 register('atv','ATV',s=>quad(s,false),{course:bumps})
 register('utv','UTV',s=>quad(s,true),{course:bumps})
+register('kart','Go-kart',s=>{
+ const p=s.root
+ s.top=24;s.accel=8.4;s.span=.63
+ box(p,s.color,0,.22,0,1.16,.15,1.94)
+ axles(s,.64,[-.68,.68],.21)
+ box(p,dark,0,.48,.36,.56,.52,.18)
+ box(p,metal,.32,.42,.79,.47,.32,.45)
+ box(p,s.color,0,.35,-.92,1.42,.18,.24)
+ mesh(p,new T.TorusGeometry(.19,.032,6,18),dark,0,.69,-.24)
+ s.integrate=(s,dt)=>{
+  const a=s.steer*.42/(1+.025*s.speed*s.speed)
+  s.turn=Math.min(2.2,Math.tan(Math.abs(a))*Math.max(3,Math.abs(s.speed))/1.36)
+  land(s,dt)
+  for(let i=0;i<2;i++)s.axles[i].rotation.y=Math.atan2(1.36*Math.sin(a),1.36*Math.cos(a)+(i?1:-1)*.64*Math.sin(a))
+  s.info='Ackermann '+s.axles.slice(0,2).map(m=>Math.round(m.rotation.y*57.3)).join(' / ')+'°'
+ }
+})
 // tools

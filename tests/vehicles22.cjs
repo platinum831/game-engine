@@ -23,6 +23,7 @@ cases.push(async()=>{await drive('tractor');await wait(/tilled (?!0\.00)/);await
 cases.push(async()=>{await drive('motorbike');await down('a');await wait(/Lean [1-9]\d°/)})
 cases.push(async()=>{await drive('cycle');await wait(/cadence [1-9]/);await up('w');await wait(/cadence 0 rpm/)})
 cases.push(async()=>{await drive('atv');await wait(/Sport · suspension [1-9]/);await up('w');await click('play');await drive('utv');await wait(/Utility · suspension [1-9]/)})
+cases.push(async()=>{await drive('kart');await down('a');await wait(/Ackermann [1-9]/);const a=(await el('#drive22').textContent()).match(/Ackermann (\d+) \/ (\d+)/);assert.ok(+a[1]>+a[2])})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
