@@ -21,6 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['snow',async()=>{await wait(/Snow drift (?!0\.000)\d/)}],
  ['frost',async()=>{await wait(/Frozen 100% · grip 0\.36/)}],
  ['thermal',async()=>{await wait(/softness 0\.35/);await act('Warm front');await wait(/softness (0\.[6-9]|1)/)}],
+ ['seasons',async()=>{await wait(/Spring/);await act('Next season');await wait(/Summer/);await act('Next season');await act('Next season');await wait(/Winter · -12 °C · Snow/)}],
  ]
  for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('worldLab')

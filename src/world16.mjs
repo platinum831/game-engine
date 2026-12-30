@@ -19,6 +19,7 @@ export function configure(old,save){
  <p>World origin in metres · X across, Z along the track</p>
  <section><label>X<input id="originX" type="number" value="0" min="-240" max="240"></label><label>Z<input id="originZ" type="number" value="0" min="-240" max="240"></label>
  <label>Air °C<input type="number" id="air16" value="-8" min="-50" max="55" required></label>
+ <label>Seconds / season<input type="number" id="period16" value="60" min="2" max="3600" required></label>
  <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
@@ -158,6 +159,17 @@ feature('thermal','Thermal soil',w=>{
   const factor=limit(.55+ground*.025,.08,1.4)
   w.soft*=factor;w.grip*=limit(.85+ground*.01,.5,1.05)
   w.stats.temp='Soil '+ground.toFixed(1)+' °C · softness '+w.soft.toFixed(2)
+ }
+})
+feature('seasons','Dynamic seasons',w=>{
+ let season=-1,offset=0
+ w.action('Next season',()=>offset++)
+ return ()=>{
+  const n=(Math.floor(w.time/(w.c.period16||60))+offset)%4
+  if(n===season)return
+  season=n
+  w.temp=[12,27,7,-12][n];w.sky=['Rain','Clear','Fog','Snow'][n]
+  w.stats.season=['Spring','Summer','Autumn','Winter'][n]+' · '+w.temp+' °C · '+w.sky
  }
 })
 // layers
