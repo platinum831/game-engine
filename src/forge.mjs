@@ -150,6 +150,76 @@ function estimate(r,id,d){
  for(const n of part)n.m=Math.max(.5,mass/part.length)
  return '\n'+mass.toFixed(2)+' kg stock · material $'+material.toFixed(2)+' · fabrication $'+labor.toFixed(2)+' · total $'+(material+labor).toFixed(2)+'\nWeakest member estimate · '+(weakest/1000).toFixed(2)+' kN · axial safety factor '+(weakest/1000/d.loadKN).toFixed(2)
 }
+import initCAD from './occt15.cjs'
+import {FBXLoader} from './package/examples/jsm/loaders/FBXLoader.js'
+import {STLLoader} from './package/examples/jsm/loaders/STLLoader.js'
+const wasmURL='https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js.wasm'
+let occt
+async function triangles(file,wasm){
+ const buffer=await file.arrayBuffer(),tri=[]
+ function append(g,matrix){
+  const p=g.attributes.position
+  if(!p)return
+  for(let j=0;j<(g.index?.count||p.count);j++){
+   const v=new V().fromBufferAttribute(p,g.index?g.index.getX(j):j)
+   if(matrix)v.applyMatrix4(matrix)
+   tri.push(v.x,v.y,v.z)
+  }
+ }
+ const type=file.name.split('.').pop().toLowerCase()
+ if(type==='obj')return readObj(new TextDecoder().decode(buffer))
+ if(type==='stl')append(new STLLoader().parse(buffer))
+ else if(type==='fbx'){
+  const manager=new T.LoadingManager()
+  manager.setURLModifier(()=> 'data:,')
+  const root=new FBXLoader(manager).parse(buffer,'')
+  root.updateMatrixWorld(true)
+  root.traverse(obj=>{if(obj.isMesh)append(obj.geometry,obj.matrixWorld)})
+ }else if(['stp','step'].includes(type)){
+  if(!occt){
+   let data
+   if(wasm)data=await wasm.arrayBuffer()
+   else {
+    try{
+     const response=await fetch(wasmURL,{integrity:'sha256-MzkfydlOpchppnGEiL8KmkZCIrrJvcdk3+FpDO8oGVI=',signal:AbortSignal.timeout(16000)})
+     if(!response.ok)throw Error()
+     data=await response.arrayBuffer()
+    }catch{throw Error('Offline? Choose occt-import-js.wasm, then reload the STEP file.')}
+   }
+   occt=await initCAD({wasmBinary:new Uint8Array(data)})
+  }
+  const model=occt.ReadStepFile(new Uint8Array(buffer),null)
+  if(!model.success)throw Error('Could not tessellate STEP model')
+  for(const m of model.meshes){
+   const p=m.attributes.position.array
+   for(const i of m.index.array)tri.push(p[3*i],p[3*i+1],p[3*i+2])
+  }
+ }else throw Error('Choose STEP, FBX, STL or OBJ')
+ return tri
+}
+function decimate(source,budget){
+ if(!source.length||source.length%9||source.some(v=>!Number.isFinite(v)))throw Error('No valid triangles in file')
+ const box=new T.Box3().setFromArray(source),size=box.getSize(new V())
+ for(const bins of [4096,64,32,20,14,10,8,6,5,4,3,2,1]){
+  const unique=new Map(),faces=new Set(),result=[]
+  for(let i=0;i<source.length;i+=9){
+   const ids=[]
+   for(let j=i;j<i+9;j+=3){
+    const key=['x','y','z'].map((k,t)=>Math.round((source[j+t]-box.min[k])*bins/(size[k]||1))).join()
+    if(!unique.has(key))unique.set(key,{id:unique.size,p:source.slice(j,j+3)})
+    ids.push(unique.get(key))
+   }
+   if(unique.size>budget)break
+   const key=ids.map(q=>q.id).sort().join()
+   if(new Set(ids).size===3&&!faces.has(key)){
+    faces.add(key)
+    for(const q of ids)result.push(...q.p)
+   }
+  }
+  if(unique.size<=budget&&result.length&&faces.size<650)return result
+ }
+ throw Error('Reduce mesh detail or free more rig nodes')
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -226,13 +296,13 @@ export function forge(plan,point,link,check,commit){
  box.innerHTML=`<style>
  #forge{width:min(1100px,94vw);height:min(760px,92vh);padding:0;color:#d6e7ef;background:#101c27;border:1px solid #395263;border-radius:12px}
  #forge[open]{display:grid;grid-template-columns:min(310px,41%) 1fr;grid-template-rows:1fr auto}
- #forge section{overflow:auto;padding:16px;background:#182936}
+ #forge section{min-height:0;overflow:auto;padding:16px;background:#182936}
  #forge label{display:flex;justify-content:space-between;align-items:center;margin:5px 0;font:13px system-ui}
  #forge input,#forge select{width:50%;min-width:0;padding:5px;background:#0f1c25;color:#f2fbff;border:1px solid #405767}
- #forge main{position:relative;overflow:hidden;min-height:0}
+ #forge main{min-width:0;position:relative;overflow:hidden;min-height:0}
  #forge canvas{display:block}
  #forge footer{grid-column:1/-1;padding:12px;display:flex;align-items:center;gap:10px}
- #forge output{flex:1;white-space:pre-line;font:13px/1.5 system-ui}
+ #forge output{overflow-wrap:anywhere;flex:1;white-space:pre-line;font:13px/1.5 system-ui}
  #forge button{padding:7px 10px}#forgeAdd{background:#78e2c8;color:#142830}
  </style><section><b>FABRICATION / 15</b><p>Metres · degrees · drag to orbit</p>
  <label>Tool<select id="fMode">${modes.map(s=>'<option>'+s+'</option>').join('')}</select></label>
@@ -243,7 +313,7 @@ export function forge(plan,point,link,check,commit){
  <label>Rails XYZ<input name="rails" value="-.7,0,0 -.55,.9,0 .55,.9,0 .7,0,0"></label><small>Separate rails with | and points with spaces. Coordinates in metres relative to rail bounds.</small>
  <label>Combine<select name="operation"><option>Cut</option><option>Weld</option></select></label>
  <label>Edit<select id="fEdit"><option value="0">New part</option></select></label>
- <label>Triangle mesh<input id="fObj" type="file" accept=".obj"></label><small>Load an OBJ, then choose Mesh. Dimensions set fit size.</small>
+ <label>Triangle mesh<input id="fObj" type="file" accept=".obj,.stl,.fbx,.step,.stp"></label><small>OBJ / STL / FBX / STEP. Dimensions set fit size. Dense meshes are simplified. STEP loads Open Cascade from jsDelivr unless supplied below. Files stay local.</small><label>Offline STEP reader<input id="fWasm" type="file" accept=".wasm"></label><small id="importNote"></small>
  <label>Collision<select name="collision"><option>Panels</option><option>Convex</option></select></label>
  <label>Blueprint<input id="fPrint" type="file" accept="image/png,image/jpeg"></label>
 <label>View<select id="fAxis"><option>Orbit</option><option>Front</option><option>Side</option><option>Top</option></select></label>
@@ -257,6 +327,14 @@ export function forge(plan,point,link,check,commit){
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
+ const section=box.querySelector('section')
+ for(const e of section.querySelectorAll('input[type=number]')){
+  e.previousSibling.textContent=e.name.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,s=>s.toUpperCase())
+ }
+ for(const name of ['roll','yaw','pitch','z','y','x','depth','height','width','shape']){
+  const label=section.querySelector('[name='+name+']').parentElement
+  section.querySelector('#fMode').parentElement.after(label)
+ }
  const $=s=>box.querySelector(s),out=$('output'),main=$('main'),add=$('#forgeAdd')
  const renderer=new T.WebGLRenderer({antialias:true}),camera=new T.PerspectiveCamera(42,1,.02,100),scene=new T.Scene()
  main.append(renderer.domElement);renderer.setClearColor(0x101c27)
@@ -309,10 +387,23 @@ export function forge(plan,point,link,check,commit){
   add.disabled=true;next=null;clear(group)
   try{
    const d={mode:$('#fMode').value}
+   const lists={
+    Wheel:'tireRadius tireWidth spokes rimMass',Suspension:'track wheelbase rideOffset bump droop gain springRate',
+    'Tube frame':'radius bend wallMM rails',Sketch:'outline',Extrude:'outline bevel',Boolean:'operation toolX toolRadius',
+    'Bolt circle':'bolts pcdMM holeMM','Folded sheet':'flange fold',Solid:'shape'
+   }
+   const chassis=['Wheel','Suspension'].includes(d.mode)
+   const active=new Set(('color '+(lists[d.mode]||'')+(chassis?'':' width height depth x y z pitch yaw roll stock gaugeMM collision loadKN hourlyUSD scrapPct')).split(' '))
    for(const e of box.querySelectorAll('[name]')){
+    const show=active.has(e.name)
+    e.parentElement.style.display=show?'flex':'none'
+    if(!show&&e.type==='number'){d[e.name]=specs[e.name][0];continue}
     if(e.type==='number'&&(!e.value||!e.validity.valid))throw Error(e.name+' requires '+e.min+' to '+e.max)
     d[e.name]=e.type==='number'?+e.value:e.value
    }
+   $('#sketch15').style.display=active.has('outline')?'block':'none'
+   $('#sketch15').previousElementSibling.style.display=active.has('outline')?'block':'none'
+   $('[name=rails]').parentElement.nextElementSibling.style.display=d.mode==='Tube frame'?'block':'none'
    if(d.mode==='Mesh')d.tri=tri
    image.style.opacity=$('#fAlpha').value/100
    image.style.width=$('#fScale').value+'%'
@@ -425,9 +516,14 @@ export function forge(plan,point,link,check,commit){
  $('#fObj').onchange=async e=>{
   try{
    const file=e.target.files[0];if(!file)return
-   tri=readObj(await file.text())
+   add.disabled=true
+   if(file.size>32000000)throw Error('Use an input file smaller than 32 MB')
+   const raw=await triangles(file,$('#fWasm').files[0])
+   tri=decimate(raw,Math.min(180,350-plan.nodes.length))
+   $('#importNote').textContent=file.name+' · '+raw.length/9+' → '+tri.length/9+' triangles'
+   e.target.value=''
    $('#fMode').value='Mesh';preview()
-  }catch(e){out.textContent=e.message;add.disabled=true}
+  }catch(err){tri=null;e.target.value='';out.textContent=err.message;add.disabled=true}
  }
  box.oninput=preview;$('#forgeClose').onclick=()=>box.close()
  add.onclick=()=>{if(next&&!add.disabled){commit(next);box.close()}}

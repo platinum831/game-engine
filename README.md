@@ -39,6 +39,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Vehicle fabrication guide](guides/Fabrication.md) covers the 3D part editor, mesh imports and testing new parts in Play.
+
 [Mechanical driving guide](guides/Mechanical-Driving.md) covers truck and Frame Lab setup, live diagnostics, powertrain failures and service.
 
 Read [Frame Lab](guides/Frame-Lab-Guide.md), [terrain deformation](guides/World-Deformation.md) and [earlier workflow guides](guides). The current editor supersedes earlier 3D builds. Multi-vehicle deformation requires Frame Lab rigs. High-speed impacts can clip, large rigs increase CPU cost and crash damage resets on replay. This simulation is intended for games.
