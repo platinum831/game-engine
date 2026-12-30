@@ -271,6 +271,7 @@ async function decode(src){
  return createImageBitmap(image,{imageOrientation:'flipY'})
 }
 add('assets','Background asset loading',w=>{
+ if(w.c.textures)return
  let done=0
  const textures=new Map()
  for(const [i,o] of w.g.objects.entries()){
@@ -391,6 +392,43 @@ add('instances','GPU instancing',w=>{
   w.clean.push(()=>{for(const {m} of list)delete m.userData.group19;batch.removeFromParent();batch.dispose()})
  }
  w.stats.instances='Instanced '+count+' objects in '+groups.length+' draws'
+})
+add('textures','Texture streaming',w=>{
+ const entries=scenery(w).filter(({o})=>o.shape==='Box'&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex))
+ const cache=new Map()
+ function release(q){
+  const slot=q.slot
+  if(!slot)return
+  q.slot=null
+  q.m.material.map=q.prior;q.m.material.needsUpdate=true
+  if(!--slot.refs){cache.delete(slot.key);slot.tex?.dispose();slot.tex?.image.close()}
+ }
+ for(const q of entries)q.prior=q.m.material.map
+ w.draw.push(()=>{
+  let near=0,low=0
+  for(const q of entries){
+   const d=q.b.distanceToPoint(w.player().position),tier=d<(q.slot?.high?13:10)?2:d<80?1:0
+   if(q.slot?.tier!==tier){
+    release(q)
+    if(!tier)continue
+    const key=[tier,q.o.repeat,q.o.tex].join('/')
+    let s=cache.get(key)
+    if(!s){
+     s={key,tier,high:tier===2,refs:0};cache.set(key,s)
+     s.ready=fetch(q.o.tex).then(r=>r.blob()).then(blob=>createImageBitmap(blob,{imageOrientation:'flipY',...(!s.high?{resizeWidth:64}:{})})).then(b=>{
+      if(!s.refs){b.close();return}
+      const t=s.tex=new T.Texture(b)
+      t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(q.o.repeat||1);t.needsUpdate=true
+     }).catch(()=>w.stats.decode='Texture unavailable')
+    }
+    q.slot=s;s.refs++
+    s.ready.then(()=>{if(q.slot===s&&s.tex){q.m.material.map=s.tex;q.m.material.needsUpdate=true}})
+   }
+   if(q.slot?.tex)q.slot.high?near++:low++
+  }
+  w.stats.textures='Resident '+near+' full · '+low+' preview'
+ })
+ w.clean.push(()=>entries.forEach(release))
 })
 // modules
 

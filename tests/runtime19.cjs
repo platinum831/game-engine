@@ -27,6 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['origin',async()=>{await wait(/Origin 0 \/ 16 m/);await wait(/Origin 0 \/ 0 m/)}],
  ['occlude',async()=>{await wait(/Occluded [1-9]/)}],
  ['instances',async()=>{await wait(/Instanced 24 objects in 1 draws/)}],
+ ['textures',async()=>{await wait(/Resident [1-9]\d* full · [1-9]\d* preview/)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')

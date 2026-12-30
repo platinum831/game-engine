@@ -940,7 +940,7 @@ function surfaceMaterial(m,o){
 if(o.rough===undefined&&!o.tex)return
 const slots=graphics.textures(T,o)
 let tex
-if(!(g.runtime19?.assets&&o.shape==='Box')&&o.tex&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)){tex=new T.TextureLoader().load(o.tex);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(o.repeat,o.repeat);tex.colorSpace=T.SRGBColorSpace;tex.userData.relayMap=true;if(o.model)tex.flipY=false}
+if(!((g.runtime19?.assets||g.runtime19?.textures)&&o.shape==='Box')&&o.tex&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)){tex=new T.TextureLoader().load(o.tex);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(o.repeat,o.repeat);tex.colorSpace=T.SRGBColorSpace;tex.userData.relayMap=true;if(o.model)tex.flipY=false}
 m.traverse(q=>{if(!q.isMesh)return
 let adjust=mat=>{let a=mat.clone();a.userData.relay=true;a.roughness=o.rough;a.metalness=o.metal;a.opacity=o.alpha;a.transparent=o.alpha<1;a.emissive?.set(o.color);a.emissiveIntensity=o.glow;if(tex){a.map=tex;a.color.set(0xffffff)}return graphics.bind(a,o,slots)}
 q.material=Array.isArray(q.material)?q.material.map(adjust):adjust(q.material)})
