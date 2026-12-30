@@ -20,6 +20,7 @@ export function editor(old,save){
  <label>LOD threshold (pixels)<input type="number" name="lodPixels" value="180" min="20" max="1200" required></label>
  <label>Paint tint<input type="color" name="tint" value="#eb6936"></label><label>Body roughness<input type="number" name="rough" min="0.06" max="1" step="0.01" value="0.22" required></label>
  <label>Clear coat<input type="number" name="coat" min="0" max="1" value="0.9" step="0.05" required></label>
+ <label>Initial road wetness %<input name="wetness" type="number" min="0" max="100" value="35" required></label>
  <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -590,5 +591,24 @@ add('wipers','Windshield wipers',`
   f.stats.wipers=sweeping?'Wipers sweeping':'Wipers parking'
  })
 },'uniform float angle18;')
+add('wet','Dynamic wet roads',`
+ if(normal.y>.8&&dist<70.){
+  float puddle=smoothstep(.12,.92,wet18+.17*sin(p.x*1.5)*cos(p.z*1.2));
+  float film=clamp(wet18*.57+puddle*.43,0.,1.);
+  vec3 r=reflect(ray,normal);
+  float highlight=pow(max(0.,dot(r,light18)),70.);
+  float fresnel=pow(1.-abs(dot(normal,ray)),3.);
+  col*=1.-film*.36;
+  col+=film*(highlight*.68+fresnel*vec3(.17,.23,.28));
+ }`,f=>{
+ let water=(f.c.wetness??35)/100
+ f.uniform('wet18',water);f.uniform('light18',new V())
+ f.action('Soak road',()=>water=1)
+ f.pre.push(dt=>{
+  water=clamp(water+dt*(f.state().weather==='Rain'?.18:-.015),0,1)
+  f.uniforms.wet18.value=water;f.uniforms.light18.value.copy(f.sun.position).normalize()
+  f.stats.wet='Road film '+Math.round(water*100)+'%'
+ })
+},'uniform float wet18;uniform vec3 light18;')
 // passes
 

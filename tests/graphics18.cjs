@@ -27,6 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['glass',async()=>{await wait(/IOR 1.52/);await act('Toggle cockpit');await wait(/Glass · exterior/)}],
  ['drops',async()=>{await act('Washer spray');await wait(/Glass drops [1-9]/)}],
  ['wipers drops glass',async()=>{await act('Washer spray');await wait(/Glass drops [1-9]/);await wait(/Wipers sweeping/);await act('Toggle wipers');await wait(/Wipers parking/)}],
+ ['wet',async()=>{await act('Soak road');await wait(/Road film (100|9\d)%/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')
