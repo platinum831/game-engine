@@ -196,4 +196,24 @@ feature('laws','Dynamic traffic laws',w=>{
   w.stats.laws=(w.red?'Red':'Green')+' · limit '+w.law+' m/s'+(w.violation?' · violation':'')
  })
 })
+feature('park','AI parking',w=>{
+ if(!w.car)return
+ const spaces=[-4,4,8].map(x=>w.point(x,-7))
+ for(const v of spaces)for(const side of [-1,1])w.place(w.box(.1,.02,5.6,0xffffff),v.clone().add(new V(1.55*side,0,0)),.02)
+ let bay,parked=false
+ w.action('Leave bay',()=>{parked=true})
+ w.ticks.push(()=>{
+  if(parked){w.stats.park='Departing';return}
+  if(!bay||w.fleet.some(s=>s!==w.car&&distance(s.mesh.position,bay)<2.6)){
+   bay=spaces.filter(v=>!w.fleet.some(s=>s!==w.car&&distance(s.mesh.position,v)<2.6)).sort((a,b)=>distance(w.car.mesh.position,a)-distance(w.car.mesh.position,b))[0]
+  }
+  if(!bay){w.stop=true;w.stats.park='Waiting for bay';return}
+  w.aim(bay,25)
+  if(w.priority!==25){w.stats.park='Parking suspended';return}
+  const gap=distance(w.car.mesh.position,bay)
+  w.limit=Math.min(w.limit,3.5)
+  if(gap<1.2)w.stop=true
+  w.stats.park='Bay '+(spaces.indexOf(bay)+1)+' · '+(gap<1.5&&w.car.speed<.35?'Parked':'Approach')+' '+gap.toFixed(1)+' m'
+ })
+})
 // tools

@@ -21,6 +21,7 @@ cases.push(async()=>{await drive('ped');await wait(/waiting · X [56]\./)})
 cases.push(async()=>{await drive('rescue');await wait(/Emergency response · 1[0-6]/);await act('Recall / dispatch');await wait(/Returning|On site/)})
 cases.push(async()=>{await drive('police');await wait(/Pursuit · gap/)})
 cases.push(async()=>{await drive('laws');await wait(/Red · limit/);await act('Switch signal');await wait(/Green · limit/)})
+cases.push(async()=>{await drive('park');await wait(/Bay 1 · Parked/);await act('Leave bay');await wait(/Departing/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
