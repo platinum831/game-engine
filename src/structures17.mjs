@@ -9,6 +9,7 @@ const fields=[
  ['soilKPa','Bearing capacity kPa',350,5,2000],['pad','Footing size m',1.1,.35,3],
  ['material','Frame material',['Steel','Reinforced concrete']],
  ['span','Bridge length m',18,10,20],
+ ['cables','Suspension cables',['Off','On']],
  // controls
 ]
 export function editor(saved,apply){
@@ -187,6 +188,27 @@ layers.unshift(w=>{
   if(depth>0&&depth<r+.25)resolve(u,new V(0,1,0).applyQuaternion(t.m.quaternion),depth,h,false,'Metal')
  }
 })
+layers.push(w=>{
+ if(!w.bridge||w.c.cables!=='On')return
+ const ropes=[]
+ for(let side=0;side<2;side++){
+  let last
+  for(const [i,row] of w.bridge.rows.entries()){
+   const p=row[side].origin
+   const n=w.node(p.x,w.y+2+4*((i-5)/5)**2,p.z,i===0||i===10)
+   if(n.fixed)w.tie(row[side+2],n,'Tower',.28)
+   else ropes.push(w.tie(row[side+2],n,'Hanger',.06))
+   if(last)ropes.push(w.tie(last,n,'Cable',.1))
+   last=n
+  }
+ }
+ for(const e of ropes){
+  e.tension=true;e.k=7e6;e.rest*=.998;e.color=0xd0dce6;e.mesh.material.color.set(e.color)
+ }
+ w.updates.push(()=>{
+  w.stats.cables='Cables '+ropes.filter(e=>!e.broken).length+' · peak tension '+(Math.max(...ropes.map(e=>e.broken?0:e.load))/1000).toFixed(1)+' kN'
+ })
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -279,6 +301,7 @@ export function simulate(c,api){
     const L=dir.length()
     if(!L||!(ia+ib))continue
     const diff=L-e.rest,alpha=1/(e.k*h*h)
+    if(e.tension&&diff<0){e.load=e.strain=0;continue}
     if(!pass){
      e.strain=diff/e.rest;e.peak=Math.max(e.peak,Math.abs(e.strain))
      for(const fn of hooks)fn(e,h)

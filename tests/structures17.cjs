@@ -20,6 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{},async()=>{await act('Undercut base');await wait(/Unsupported [1-9]\d* · roof drop [1-9]/)}],
  [{"material":"Reinforced concrete"},async()=>{await act('Spall column');await wait(/exposed rebar [1-9]/)}],
  [{"kind":"Bridge"},async()=>{await wait(/Deck load (?!0\.00)\d.*sag [1-9]/)}],
+ [{"kind":"Bridge","cables":"On"},async()=>{await wait(/Cables 38 · peak tension [1-9]/);await wait(/Deck load (?!0\.00)\d/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')

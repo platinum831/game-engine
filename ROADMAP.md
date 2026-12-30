@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **276** ・ 🟡 Partial **6** ・ 🔵 Planned **176** ・ ⚪ Later **3**
+🟢 Available **277** ・ 🟡 Partial **6** ・ 🔵 Planned **175** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -453,7 +453,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Realistic building collapse | Structural engineering & destruction | 🟢 Available |
 | Reinforced concrete and rebar | Structural engineering & destruction | 🟢 Available |
 | Dynamic bridge deformation | Structural engineering & destruction | 🟢 Available |
-| Suspension bridge cables | Structural engineering & destruction | 🔵 Planned |
+| Suspension bridge cables | Structural engineering & destruction | 🟢 Available |
 | Bridge load limits | Structural engineering & destruction | 🔵 Planned |
 | Metal structure bending | Structural engineering & destruction | 🔵 Planned |
 | Progressive structural failure | Structural engineering & destruction | 🔵 Planned |
