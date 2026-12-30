@@ -1028,7 +1028,10 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
- perf=runtime19.start(g.runtime19,{g,scene,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample})
+ perf=runtime19.start(g.runtime19,{g,scene,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
+  impulse(x,y,z){if(car){body.velocity.x+=x;body.velocity.y+=y;body.velocity.z+=z}
+   if(rig)for(const u of rig.nodes){u.v.x+=x;u.v.y+=y;u.v.z+=z}}
+ })
 }
 function begin18(){
  fx18=graphics18.play(g.graphics18,{r:renderer,scene,camera,sun,g,meshes,terrainMesh,worldGroup,player:()=>player,rig:()=>rig,

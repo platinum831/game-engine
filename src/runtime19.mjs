@@ -89,5 +89,64 @@ add('native','C++ beam solver',w=>{
  w.draw.push(()=>statsLine())
  function statsLine(){w.stats.native='C++ / Wasm · '+solved+' constraints · '+fallback+' fallback batches'}
 })
+// Partition dynamic roadside props into independent islands, each owned by a worker.
+function island(){
+ let objects=[]
+ self.onmessage=({data})=>{
+  if(data.init){objects=data.init;return}
+  const {dt,car,ground}=data
+  let hits=0,jx=0,jz=0
+  for(let k=0;k<objects.length;k++){
+   const o=objects[k]
+   for(let s=0;s<4;s++){
+    const h=dt/4
+    o.vy-=9.81*h;o.x+=o.vx*h;o.y+=o.vy*h;o.z+=o.vz*h
+    if(o.y<ground[k]+.22){o.y=ground[k]+.22;o.vy=Math.abs(o.vy)*.3;o.vx*=.96;o.vz*=.96}
+    const dx=o.x-car[0],dz=o.z-car[2],d=Math.hypot(dx,dz)
+    if(d<1.65&&Math.abs(o.y-car[1])<1.5){
+     const speed=Math.min(15,(1.65-d)*45)
+     o.vx=speed*dx/(d||1);o.vz=speed*dz/(d||1);o.vy=2
+     jx-=o.vx*.002;jz-=o.vz*.002;hits++
+    }
+    for(let j=0;j<k;j++){
+     const b=objects[j],x=o.x-b.x,y=o.y-b.y,z=o.z-b.z,l=Math.hypot(x,y,z)
+     if(l>0&&l<.44){const a=(.44-l)*.5/l;o.x+=x*a;o.y+=y*a;o.z+=z*a;b.x-=x*a;b.y-=y*a;b.z-=z*a}
+    }
+   }
+  }
+  self.postMessage({objects,hits,jx,jz})
+ }
+}
+add('workers','Multithreaded physics',w=>{
+ const url=URL.createObjectURL(new Blob(['('+island.toString()+')()'],{type:'text/javascript'}))
+ let hits=0
+ const islands=[-1,1].map(side=>{
+  const worker=new Worker(url),origin=w.player().position
+  const list=Array.from({length:24},(_,i)=>({x:origin.x+side*(.7+i%3*.52),y:origin.y+.8,z:origin.z-4-Math.floor(i/3)*2,vx:0,vy:0,vz:0}))
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(.44,.44,.44),new T.MeshStandardMaterial({color:0xe69835}),list.length)
+  mesh.visible=false;mesh.frustumCulled=false;w.scene.add(mesh)
+  const q={worker,list,busy:false,ticks:0,time:0}
+  worker.onmessage=({data})=>{
+   if(w.closed)return
+   q.list=data.objects;q.busy=false;q.ticks++;hits+=data.hits
+   w.impulse(data.jx,0,data.jz)
+   const matrix=new T.Matrix4()
+   q.list.forEach((o,i)=>mesh.setMatrixAt(i,matrix.makeTranslation(o.x,o.y,o.z)))
+   mesh.instanceMatrix.needsUpdate=true;mesh.visible=true
+  }
+  worker.postMessage({init:list})
+  w.clean.push(()=>{worker.terminate();mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()})
+  return q
+ })
+ w.clean.push(()=>URL.revokeObjectURL(url))
+ w.post.push(dt=>{
+  for(const q of islands){
+   q.time+=dt
+   if(q.busy||q.time<1/60)continue
+   q.busy=true;q.worker.postMessage({dt:Math.min(q.time,.06),car:w.player().position.toArray(),ground:q.list.map(o=>{const y=w.ground(o.x,o.z);return Number.isFinite(y)?y:0})});q.time=0
+  }
+  w.stats.workers='Worker ticks '+islands.map(q=>q.ticks).join(' / ')+' · prop hits '+hits
+ })
+})
 // modules
 
