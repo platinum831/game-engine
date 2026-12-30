@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await mode('Tube frame');await fill('bend',0);const raw=await read();await fill('bend',.28);assert.notEqual(await read(),raw)},
  async()=>{await mode('Folded sheet');await fill('fold',90);await fill('gaugeMM',3);assert.match(await read(),/panels/)},
  async()=>{await mode('Extrude');await fill('bevel',0);const flat=await read();await fill('bevel',.05);assert.notEqual(await read(),flat)},
+ async()=>{await mode('Boolean');const cut=await read();assert.match(cut,/nodes/);await el('#forge [name=operation]').selectOption('Weld');assert.notEqual(await read(),cut)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()

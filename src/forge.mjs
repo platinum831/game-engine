@@ -6,7 +6,9 @@ modes.push("Sketch")
 modes.push("Tube frame")
 modes.push("Folded sheet")
 modes.push("Extrude")
+modes.push("Boolean")
 const specs={
+ toolX:[.15,-3,3],toolRadius:[.09,.03,2],
  bevel:[.035,0,.3],
  flange:[.13,.03,1],fold:[75,0,140],gaugeMM:[2,.3,12],
  bend:[.14,0,1],
@@ -41,6 +43,7 @@ function tubes(d){
  }
  return new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(merged,3))
 }
+import {CSG} from './solid15.mjs'
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -54,6 +57,12 @@ function geometry(d){
   return mesh.setAttribute('position',new T.Float32BufferAttribute(v,3))
  }
  case 'Extrude':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:d.bevel>0,bevelSize:d.bevel,bevelThickness:d.bevel,bevelSegments:2})
+ case 'Boolean':{
+  const a=new T.Mesh(new T.BoxGeometry(d.width,d.height,d.depth))
+  const b=new T.Mesh(new T.CylinderGeometry(d.toolRadius,d.toolRadius,d.height*1.6,10))
+  b.position.x=d.toolX;b.updateMatrix()
+  return (d.operation==='Weld'?CSG.union(a,b):CSG.subtract(a,b)).geometry
+ }
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
  throw Error('Unknown part')
@@ -115,6 +124,7 @@ export function forge(plan,point,link,check,commit){
  ${Object.entries(specs).map(([k,[v,a,b]])=>'<label>'+k+'<input name="'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+v+'"></label>').join('')}
  <label>Profile X,Y<input name="outline" value="-1,-1 1,-1 1,0 0,1 -1,1"></label><small>Closed XY outline · pairs separated by spaces. Click grid to draw a new profile.</small><canvas id="sketch15" width="240" height="120"></canvas>
  <label>Rails XYZ<input name="rails" value="-.7,0,0 -.55,.9,0 .55,.9,0 .7,0,0"></label><small>Separate rails with | and points with spaces. Coordinates in metres relative to rail bounds.</small>
+ <label>Combine<select name="operation"><option>Cut</option><option>Weld</option></select></label>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
