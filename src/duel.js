@@ -983,7 +983,7 @@ envButton.onclick=()=>configure(g.environment16,(c,choice)=>{
 })
 function begin16(){
  live16=startWorld(g.environment16,{
-  wave,burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
+  camera,wave,burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
   index:(x,z)=>earth.index(x,z,scaleLand),
   tint(k,color){const c=new T.Color(color);terrainMesh.geometry.attributes.color.setXYZ(k,c.r,c.g,c.b)},
   set(k,d){if(!Number.isFinite(d)||k<0||k>=N*N)return 0
@@ -1009,6 +1009,11 @@ function begin16(){
    if(car)tune.engine=Math.max(0,tune.engine-amount)
    if(rig){rig.damage=Math.min(1,(rig.damage||0)+amount);rig.loss16=clamp((rig.loss16||0)+amount,0,1)}
   },
+  ballast(kg,dt){
+   if(car)body.velocity.y-=dt*9.81*kg/body.mass
+   if(rig)for(const node of rig.nodes)node.v.y-=dt*9.81*kg/rig.mass
+  },
+  drag(f){if(car)body.velocity.scale(Math.exp(-f),body.velocity);if(rig)for(const n of rig.nodes)n.v.multiplyScalar(Math.exp(-f))},
   push(x,y,z,dt){
    if(car){body.velocity.x+=x*dt;body.velocity.y+=y*dt;body.velocity.z+=z*dt}
    if(rig)for(const u of rig.nodes)u.v.addScaledVector(new V(x,y,z),dt)
@@ -1070,6 +1075,7 @@ sun.position.set(16*Math.cos(theta),19*Math.max(.03,Math.sin(theta)),7);sun.inte
 scene.background.set(g.sky).multiplyScalar(light*(sky==='Clear'?1:.67))
 scene.fog=new T.FogExp2(scene.background,sky==='Fog'?.069:sky==='Clear'?.006:.019)
 scene.fog.density+=live16?.haze||0
+if(live16?.submerged){scene.background.set(0x0c4155);scene.fog.color.copy(scene.background);scene.fog.density=.16}
 return hour
 }
 let iceSheet,iceCells

@@ -23,6 +23,7 @@ export function configure(old,save){
  <label>Wind m/s<input type="number" id="wind16" value="38" min="0" max="95" required></label>
  <label>Sea level m<input type="number" id="sea16" value="0.35" min="-10" max="10" step="0.05" required></label>
  <label>Swell m<input id="swell16" type="number" value="0.55" min="0" max="4" step=".05" required></label>
+ <label>Ballast kg<input type="number" id="ballast16" value="0" min="0" max="2200" required></label>
  <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
@@ -377,6 +378,20 @@ feature('ocean','Ocean waves',w=>{
    w.push(-slope*4,h*2,h*1.3,dt)
   }
   w.stats.swell='Swell '+h.toFixed(2)+' m · water '+level.toFixed(2)+' m'
+ }
+})
+feature('under','Underwater environment',w=>{
+ const bubbles=Array.from({length:16},(_,i)=>w.mesh(new T.SphereGeometry(.04+i%3*.02,6,4),0xb7f2ff,0,0,0,.55))
+ return dt=>{
+  const p=w.p,eye=w.camera.position,depth=w.wave(p.x,p.z)-p.y
+  w.submerged=w.wave(eye.x,eye.z)>eye.y
+  for(const [i,m] of bubbles.entries()){
+   m.visible=depth>0
+   if(m.visible)m.position.set(p.x+Math.cos(i*8)*.6,p.y+((w.time+i*.3)%3)*.7,p.z+Math.sin(i*3))
+  }
+  if(depth>-.8&&w.c.ballast16)w.ballast(w.c.ballast16*limit((depth+.8)*1.8),dt)
+  if(depth>0){w.drag(dt*.65);w.grip*=.75}
+  w.stats.under=depth>0?'Submerged '+depth.toFixed(2)+' m · drag active':'Above water'
  }
 })
 // layers
