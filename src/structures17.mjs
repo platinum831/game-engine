@@ -14,6 +14,7 @@ const fields=[
  ['yieldPct','Steel yield %',.45,.05,6],
  ['cascade','Failure transfer %',20,0,100],
  ['fracture','Fracture mode',['Ductile','Brittle','Fatigue']],['rupture','Failure strain %',10.5,.1,60],['toughness','Impact limit kN s',6.4,.1,100],
+ ['quake','Peak acceleration g',.65,.05,3],['frequency','Frequency Hz',2,.5,8],
  // controls
 ]
 export function editor(saved,apply){
@@ -454,6 +455,23 @@ layers.push(w=>{
    mat.opacity=heat?.19:1
   }
   w.stats.heat=heat?'Stress map · blue → red · peak utilization '+(100*max).toFixed(2)+'%':''
+ })
+})
+layers.push(w=>{
+ let since=-1
+ w.action('Earthquake',()=>since=0)
+ w.updates.push(dt=>{
+  if(since<0)return
+  since=Math.min(8,since+dt)
+  const omega=2*Math.PI*w.c.frequency
+  const a=w.c.quake*9.81*Math.sin(Math.PI*since/8)
+  const offset=a*Math.sin(omega*since)/omega**2
+  for(const n of w.nodes)if(n.fixed){
+   n.p.x=n.origin.x+offset;n.p.z=n.origin.z+.45*a*Math.sin(omega*since*.8)/omega**2
+  }
+  w.api.shake(a*Math.sin(omega*since),dt)
+  w.stats.quake=since===8?'Quake ended':'Quake · ground shift '+Math.round(Math.abs(offset)*1000)+' mm'
+  if(since===8)since=-1
  })
 })
 // stage

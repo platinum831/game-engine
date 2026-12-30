@@ -1001,6 +1001,10 @@ structureButton.onclick=()=>structureEditor(g.structure17,(c,id)=>{
 function begin17(){
  live17=simulateStructure(g.structure17,{
   group:worldGroup,height:groundSample,burst,player:()=>player.position,
+  shake(accel,dt){
+   if(car)body.velocity.x+=accel*dt
+   for(const s of fleet)for(const u of s.nodes)u.v.x+=accel*dt
+  },
   vehicles:()=>car?[{p:player.position,m:body.mass}]:fleet.map(s=>({p:s.mesh.position,m:s.mass})),
   box(m,hit){
    if(!car)return
