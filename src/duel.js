@@ -148,7 +148,15 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-bindFamily();physics();initRuntime();begin16();begin17();begin18();begin19();scriptReset();close20=dev20.start({g,scene,meshes,player,driver:()=>rig,read:()=>({objects:g.objects.length,speed:rig?.speed||Math.abs(velocity),rpm:rig?.rpm||0,damage:rig?.damage||0,score,notice,time:elapsed})});bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();begin16();begin17();begin18();begin19();scriptReset();close20=dev20.start({g,scene,meshes,player,editor:!standalone,hot(i,code){
+ const vm=code.trim()?compile((g.extension||'')+'\n'+code):null
+ g.objects[i].script=code
+ const n=scripts.findIndex(s=>s.i===i&&!s.plugin)
+ if(n>=0)scripts.splice(n,1)
+ if(vm)scripts.push({vm,i})
+ scripts.sort((a,b)=>Number(!!b.plugin)-Number(!!a.plugin)||a.i-b.i)
+ fault='';queueSave()
+},driver:()=>rig,read:()=>({objects:g.objects.length,speed:rig?.speed||Math.abs(velocity),rpm:rig?.rpm||0,damage:rig?.damage||0,score,notice,time:elapsed})});bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})

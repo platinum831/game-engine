@@ -182,6 +182,25 @@ live.push(({g,read})=>{
  const list=(g.windows20||[]).map(c=>window20(c,read,document.body))
  return ()=>list.forEach(w=>w.close())
 })
+live.push(({g,editor,hot,read})=>{
+ if(!editor)return
+ const b=document.createElement('button'),d=document.createElement('dialog')
+ b.id='reload20';b.textContent='Live Lua'
+ b.style.cssText='position:fixed;right:12px;bottom:9px;z-index:45'
+ d.style.cssText='padding:16px;background:#162837;color:white;border:1px solid #75abba'
+ d.innerHTML='<select></select><textarea style="display:block;width:50vw;height:32vh;font:15px monospace"></textarea><button id="swap20">Reload script</button><button>Close</button><output></output>'
+ const [list,src,swap,close,out]=d.children
+ g.objects.forEach((o,i)=>list.add(new Option(o.name,i)))
+ list.onchange=()=>{src.value=g.objects[list.value].script||'';out.textContent=''}
+ b.onclick=()=>{list.onchange();d.showModal()}
+ close.onclick=()=>d.close()
+ swap.onclick=()=>{
+  try{hot(+list.value,src.value);out.textContent='Reloaded at '+read().time.toFixed(2)+' s'}
+  catch(e){out.textContent=e.message}
+ }
+ document.body.append(b,d)
+ return ()=>{b.remove();d.remove()}
+})
 // tools
 export function start(api){
  const cleanup=[]

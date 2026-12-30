@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **334** ・ 🟡 Partial **6** ・ 🔵 Planned **118** ・ ⚪ Later **3**
+🟢 Available **335** ・ 🟡 Partial **6** ・ 🔵 Planned **117** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -535,7 +535,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Full engine API documentation | Professional development tools | 🟢 Available |
 | Plugin development SDK | Professional development tools | 🟢 Available |
 | Custom editor windows | Professional development tools | 🟢 Available |
-| Script hot reloading | Professional development tools | 🔵 Planned |
+| Script hot reloading | Professional development tools | 🟢 Available |
 | Visual shader graph | Professional development tools | 🔵 Planned |
 | Visual material graph | Professional development tools | 🔵 Planned |
 | Animation state machines | Professional development tools | 🔵 Planned |
