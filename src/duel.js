@@ -1486,7 +1486,7 @@ for(let [i,n] of r.nodes.entries())if(n.hub){
 let w=new T.Group();group.add(w);wheelModels[i]=w
 function cylinder(radius,len,color){let m=new T.Mesh(new T.CylinderGeometry(radius,radius,len,24),new T.MeshStandardMaterial({color}));m.rotation.z=Math.PI/2;w.add(m)}
 treadMesh(w,n);cylinder(n.r*.62,n.width+.016,'#687786');cylinder(n.r*.27,n.width+.03,'#cdd7d9')
-for(let j=0;j<6;j++){let q=j*Math.PI/3,spoke=new T.Mesh(new T.BoxGeometry(n.width+.026,n.r*.33,n.r*.115),new T.MeshStandardMaterial({color:'#202934'}));spoke.position.set(0,.441*n.r*Math.cos(q),.441*n.r*Math.sin(q));spoke.rotation.x=q;w.add(spoke)}
+for(let j=0;j<(n.spokes15||6);j++){let q=j*2*Math.PI/(n.spokes15||6),spoke=new T.Mesh(new T.BoxGeometry(n.width+.026,n.r*.33,n.r*.115),new T.MeshStandardMaterial({color:n.rim15||'#202934'}));spoke.position.set(0,.441*n.r*Math.cos(q),.441*n.r*Math.sin(q));spoke.rotation.x=q;w.add(spoke)}
 }
 const mountBlocks=[]
 for(const [i,n] of r.nodes.entries())if(n.mount){

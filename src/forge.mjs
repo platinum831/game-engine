@@ -8,7 +8,9 @@ modes.push("Folded sheet")
 modes.push("Extrude")
 modes.push("Boolean")
 modes.push("Bolt circle")
+modes.push("Wheel")
 const specs={
+ tireRadius:[.38,.18,.9],tireWidth:[.29,.1,.65],spokes:[8,3,24],rimMass:[32,5,160],
  bolts:[5,3,10],pcdMM:[114,65,500],holeMM:[16,12,30],
  toolX:[.15,-3,3],toolRadius:[.09,.03,2],
  bevel:[.035,0,.3],
@@ -193,6 +195,13 @@ export function forge(plan,point,link,check,commit){
     r.beams=r.beams.filter(e=>e.part15!==edit)
    }
    let info=''
+   if(d.mode==='Wheel'){
+    if(!Number.isInteger(d.spokes))throw Error('Use whole spokes')
+    const hubs=r.nodes.filter(n=>n.hub)
+    if(!hubs.length)throw Error('Create a hub first')
+    for(const n of hubs)Object.assign(n,{y:n.y+d.tireRadius-n.r,r:d.tireRadius,width:d.tireWidth,m:d.rimMass,spokes15:d.spokes,rim15:d.color})
+    info+=' · '+hubs.length+' wheels / '+d.spokes+' spokes'
+   }else{
    const g=geometry(d)
    if(d.mode==='Bolt circle')info+=' · '+d.bolts+' × '+d.pcdMM+' mm'
    g.center().rotateX(d.pitch*Math.PI/180).rotateY(d.yaw*Math.PI/180).rotateZ(d.roll*Math.PI/180).translate(d.x,d.y,d.z)
@@ -205,6 +214,7 @@ export function forge(plan,point,link,check,commit){
    }
    ;(r.params15??={})[partId]=d
    g.dispose()
+   }
    check(r,false)
    detailMeshes(r,group)
    const lines=new T.BufferGeometry().setFromPoints(r.beams.flatMap(e=>[r.nodes[e.a],r.nodes[e.b]]))
@@ -216,6 +226,10 @@ export function forge(plan,point,link,check,commit){
    for(const n of r.nodes.filter(n=>n.hub)){
     const wheel=new T.Mesh(new T.CylinderGeometry(n.r,n.r,n.width,24),new T.MeshStandardMaterial({color:0x374657}))
     wheel.rotation.z=Math.PI/2;wheel.position.copy(n);group.add(wheel)
+    if(n.spokes15)for(let i=0;i<n.spokes15;i++){
+     const a=2*Math.PI*i/n.spokes15,m=new T.Mesh(new T.BoxGeometry(n.width+.02,n.r*.55,.03),new T.MeshStandardMaterial({color:n.rim15}))
+     m.position.copy(n).add(new V(0,Math.cos(a),Math.sin(a)).multiplyScalar(n.r*.32));m.rotation.x=a;group.add(m)
+    }
    }
    out.textContent=r.nodes.length+' nodes · '+r.beams.length+' beams · '+r.faces.length+' panels'+info
    next=r;add.disabled=false

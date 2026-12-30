@@ -18,12 +18,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await mode('Boolean');const cut=await read();assert.match(cut,/nodes/);await el('#forge [name=operation]').selectOption('Weld');assert.notEqual(await read(),cut)},
  async()=>{await click('forgeAdd');await click('fabricate');await el('#fEdit').selectOption('1');await fill('width',1.5);assert.equal(await el('#fEdit').inputValue(),'1')},
  async()=>{await mode('Bolt circle');await fill('bolts',6);await fill('pcdMM',140);assert.match(await read(),/6 × 140/)},
+ async()=>{await mode('Wheel');await fill('spokes',10);assert.match(await read(),/4 wheels \/ 10 spokes/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()
   await click('fabricate');await test()
   if(await el('#forgeAdd').isDisabled())throw Error(await read())
-  await click('forgeAdd');assert.notEqual(await el('#counts').textContent(),before)
+  await click('forgeAdd')
+  if([9,10].includes(i)){
+   const download=p.waitForEvent('download');await click('saveRig')
+   const rig=JSON.parse(require('fs').readFileSync(await (await download).path()))
+   assert.ok(rig.nodes.filter(n=>n.hub).every(n=>i===9?n.spokes15===10:Math.abs(n.x)===1.1))
+  }else assert.notEqual(await el('#counts').textContent(),before)
   await click('applyRig');await click('play');await p.keyboard.down('w')
   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
   await p.keyboard.up('w');await click('play');assert.deepEqual(errors,[])
