@@ -1000,6 +1000,7 @@ function begin16(){
   stress(load){
    for(const a of actors)if(a.o.role==='Building'&&!a.broken)strike9(a,load*.006)
   },
+  extinguish(){if(car)tune.fire=false},
   harm(amount){
    if(car)tune.engine=Math.max(0,tune.engine-amount)
    if(rig){rig.damage=Math.min(1,(rig.damage||0)+amount);rig.loss16=clamp((rig.loss16||0)+amount,0,1)}

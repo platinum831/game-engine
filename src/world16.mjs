@@ -273,6 +273,25 @@ feature('smoke','Smoke propagation',w=>{
   w.stats.smoke='Smoke · drift '+distance.toFixed(1)+' m'
  }
 })
+feature('spray','Fire suppression',w=>{
+ let water=100,flow=false
+ w.action('Toggle hose',()=>flow=!flow)
+ let pulse=0
+ return dt=>{
+  if(flow&&water>0){
+   water=Math.max(0,water-9*dt)
+   pulse+=dt
+   const target=w.ahead(5)
+   if(pulse>.08){pulse=0;w.burst(target,'Fountain',12)}
+   for(const f of w.fires?.values()||[])if(f.fuel>0&&target.distanceTo(f.m.position)<5){
+    f.fuel-=dt*4
+    if(f.fuel<=0)f.m.visible=false
+   }
+   w.extinguish()
+  }
+  w.stats.hose='Hose '+(flow&&water>0?'on':'off')+' · '+water.toFixed(1)+' L'
+ }
+})
 // layers
 
 

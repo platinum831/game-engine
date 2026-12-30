@@ -26,6 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['wind',async()=>{await wait(/panels lost [1-5]/)}],
  ['fire',async()=>{await wait(/burning [5-9] \/ [5-9]/)}],
  ['smoke fire',async()=>{await wait(/Smoke · drift [1-9]/)}],
+ ['fire spray',async()=>{await wait(/burning [1-9]/);await act('Toggle hose');await wait(/Hose on · 9/);await wait(/burning 0/)}],
  ]
  for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('worldLab')
