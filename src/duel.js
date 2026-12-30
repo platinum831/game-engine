@@ -217,10 +217,16 @@ function follow(){
 groundHUD();crashView()
 let target=player.position.clone();target.y+=player.scale.y*.28
 let theta=yaw+((rig||car||mobile22)?heading:0)
+if(mobile22&&g.cam==='Third person'){
+ const long=mobile22.camera>15
+ theta+=long?.77:.28
+ target.y+=.55
+ if(long)target.addScaledVector(new V(Math.sin(heading),0,Math.cos(heading)),5)
+}
 raceHud();if(rig){target.y+=.22}else if(car)target.y+=.65
 let offset=new V(Math.sin(theta)*Math.cos(pitch),Math.sin(pitch),Math.cos(theta)*Math.cos(pitch))
 if(rig&&matchCam)sideCamera();else if(inspectCar){target.y-=.7;camera.position.copy(target).addScaledVector(offset,5.7);camera.lookAt(target)}else if(g.cam==='First person'){camera.position.copy(target);camera.lookAt(target.sub(offset))}
-else{camera.position.copy(target).add(g.cam==='Overhead'?new V(0,16,3):offset.multiplyScalar(mobile22?9:car?9:7));camera.lookAt(target)}
+else{camera.position.copy(target).add(g.cam==='Overhead'?new V(0,16,3):offset.multiplyScalar(mobile22?mobile22.camera:car?9:7));camera.lookAt(target)}
 $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'  ·  ':'')+(won?'Level complete!   ·   R to replay':(remaining?remaining+(remaining===1?' pickup left   ·   ':' pickups left   ·   '):'')+(mobile22?'Vehicles · R reset':rig?Math.round(rig.speed*3.6)+' km/h · WASD drive · Space brake · R reset':car?Math.round(body.velocity.length()*3.6)+' km/h  ·  WASD drive  ·  Space brake  ·  R reset':'WASD move   ·   Space jump   ·   Drag to look   ·   R reset')))
 }
 let last=performance.now(),acc=0
@@ -268,7 +274,7 @@ dev20.migrate(data)
 if(data.edits&&Object.entries(data.edits).some(([k,d])=>!Number.isInteger(+k)||+k<0||+k>=N*N||!Number.isFinite(d)||Math.abs(d)>6))throw Error('Invalid ground edits')
 if(!Array.isArray(data.objects)||!['speed','jump','gravity'].every(k=>Number.isFinite(data[k]))||!data.objects.every(o=>typeof o.name==='string'&&(o.rig||o.model||o.shape==='Truck'||Object.hasOwn(geo,o.shape))&&[o.p,o.r,o.s].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))))throw Error('Select a Relay 3D project')
 if(data.land&&(!Array.isArray(data.land)||data.land.length!==4225||!data.land.every(Number.isFinite)))throw Error('Invalid terrain')
-const loadAsset=async o=>{if(o.rig){rigCheck(o.rig);if(o.rig.binding)await loadBoundMesh(o.rig.binding.src)}if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
+const loadAsset=async o=>{vehicles22.validate(o);if(o.rig){rigCheck(o.rig);if(o.rig.binding)await loadBoundMesh(o.rig.binding.src)}if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
 const batch=data.runtime19?.assets?4:1
 for(let j=0;j<data.objects.length;j+=batch)await Promise.all(data.objects.slice(j,j+batch).map(loadAsset))
 for(let level of data.levels||[])await prepare(level)
@@ -1057,13 +1063,13 @@ garage22.id='garage22';garage22.textContent='Vehicles';townButton.after(garage22
 garage22.onclick=()=>vehicles22.choose(g.objects.find(o=>o.role==='Player'),(type,color,course)=>{
  checkpoint()
  if(course){
-  g=project();g.title=type.name+' course';g.land=Array(4225).fill(0);g.soil='Rigid';g.objects=[]
+  g=project();g.course22=true;g.title=type.name+' course';g.land=Array(4225).fill(0);g.soil='Rigid';g.objects=[]
   for(const x of [-10,10])for(let i=0;i<7;i++)g.objects.push(item('Box','Decor',x,.55,19-i*7,[.4,1.1,.4],i%2?'#f88838':'#e7f6fe','Marker'))
   type.course?.(g,item)
  }
  const index=g.objects.findIndex(o=>o.role==='Player'),old=g.objects[index]
  const obj=item('Box','Player',...(old?.p||[0,0,14]),[1,1,1],color,type.name)
- obj.vehicle22=type.id;obj.r[1]=old?.r?.[1]||0
+ obj.vehicle22=type.id;if(type.spec)obj.spec22=type.spec;obj.r[1]=old?.r?.[1]||0
  if(index>=0)g.objects[index]=obj;else g.objects.unshift(obj)
  idx=Math.max(0,index);build();world()
 })

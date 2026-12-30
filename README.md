@@ -39,6 +39,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Vehicle garage](guides/Vehicles22.md) covers vehicle types, operating controls, matching test courses and the custom vehicle SDK.
+
 [Living world](guides/Living21.md) covers traffic AI, district simulation, delivery missions and autonomous tests.
 
 [Developer tools](guides/Dev20.md) covers Lua, plugins, rendering graphs, animation, Git, project history, testing and game builds.

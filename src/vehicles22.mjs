@@ -12,15 +12,28 @@ export function choose(current,save){
  #range22{background:#74dfbf;color:#122832}
  </style><h2>Vehicle garage</h2><select id="type22"></select><label>Paint <input type="color" value="#e99932"></label>
  <p></p><small>Replace player retains your map. New course replaces the scene and supplies matching terrain and props. Save first.</small>
- <!-- fields --><div><button id="cancel22">Cancel</button><button id="swap22">Replace player</button><button id="range22">New course</button></div>`
+ <section id="sdk22" hidden><p>Version 1 · land, skid, boat or rotor. Dimensions in meters. Width is axle half-track. Rotor uses E/Q for altitude.</p><textarea spellcheck="false" style="width:100%;height:235px;font:13px/1.35 monospace"></textarea><input type="file" id="import22" accept=".json"><button id="verify22">Validate</button><button id="save22">Download type</button><output></output></section>
+<!-- fields --><div><button id="cancel22">Cancel</button><button id="swap22">Replace player</button><button id="range22">New course</button></div>`
  const sel=d.querySelector('select'),paint=d.querySelector('input')
  for(const [id,t] of types)sel.add(new Option(t.name,id))
  if(types.has(current?.vehicle22)){sel.value=current.vehicle22;paint.value=current.color}
- sel.onchange=()=>d.querySelector('p').textContent=types.get(sel.value).help||'W/S drive · A/D steer · Space brake'
+ const read=sdk(d,current)
+ sel.onchange=()=>{
+  d.querySelector('#sdk22').hidden=sel.value!=='custom'
+  d.querySelector('p').textContent=types.get(sel.value).help||'W/S drive · A/D steer · Space brake'
+ }
  sel.onchange()
  d.onclick=e=>{
   if(!['range22','swap22','cancel22'].includes(e.target.id))return
-  if(e.target.id!=='cancel22')save(types.get(sel.value),paint.value,e.target.id==='range22')
+  if(e.target.id!=='cancel22'){
+   const type={...types.get(sel.value)}
+   if(type.id==='custom'){
+    type.spec=read();if(!type.spec)return
+    type.name=type.spec.name
+    type.course=type.spec.controller==='boat'?lake:type.spec.controller==='rotor'?flightField:field
+   }
+   save(type,paint.value,e.target.id==='range22')
+  }
   d.close()
  }
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()
@@ -46,11 +59,15 @@ function cab(p,color,y=1,z=0,width=1.4){
  for(const i of [-1,1])for(const j of [-1,1])box(p,color,i*width*.49,y+.5,z+j*.63,.07,1,.08)
  box(p,color,0,y+1.05,z,width+.15,.12,1.44)
 }
-export function model(o){
- const root=new T.Group(),type=types.get(o.vehicle22)
+export function model(o,root=new T.Group()){
+ const type=types.get(o.vehicle22)
  if(!type)throw Error('Unknown vehicle type')
  const state={root,type,color:o.color,o,axles:[],speed:0,yaw:0,time:0,vz:0,updates:[],setup:[],info:'',span:1,top:11,accel:4,turn:1.2}
- type.make(state);models.set(root,state);return root
+ type.make(state);finishModel(state);models.set(root,state);return root
+}
+export function validate(o){
+ if(o.vehicle22&&!types.has(o.vehicle22))throw Error('Unknown vehicle type')
+ if(o.vehicle22==='custom')checkSpec(o.spec22)
 }
 export function release(m){
  if(models.has(m))m.traverse(n=>{n.geometry?.dispose();n.material?.dispose()})
@@ -66,8 +83,13 @@ function land(s,dt){
  s.pitch=Math.atan2(b-a,2);s.roll=Math.atan2(r-l,1.4)
 }
 export function start(api){
- const s=models.get(api.player)
+ let s=models.get(api.player)
  if(!s)return
+ if(s.started){
+  release(api.player);api.player.clear();model(s.o,api.player)
+  s=models.get(api.player)
+ }
+ s.started=true
  const hud=document.createElement('section')
  hud.id='drive22';hud.style.cssText='position:fixed;right:15px;top:85px;background:#102331f2;padding:12px 16px;border:1px solid #557182;border-radius:8px;white-space:pre-line;color:#bdeede;z-index:46;font:13px/1.6 system-ui;max-width:290px'
  document.body.append(hud)
@@ -78,10 +100,11 @@ export function start(api){
  s.sample=(x,z)=>{const v=s.at(x,z);return s.floor(v.x,v.z)}
  s.move=d=>{p.x-=Math.sin(s.yaw)*d;p.z-=Math.cos(s.yaw)*d}
  s.axis=(a,b)=>Number(!!s.k[a])-Number(!!s.k[b])
+ courseArt(s)
  for(const init of s.setup)init()
  const before=new V(),bounds=new T.Box3()
  let next=0
- return {step(dt){
+ return {camera:s.type.id==='trainroad'||s.type.id==='rail'?21:s.type.id==='heli'?13:9,step(dt){
   s.time+=dt;s.k=api.keys();before.copy(p)
   s.gas=clamp(s.axis('KeyW','KeyS')+s.axis('ArrowUp','ArrowDown')+api.pad().power,-1,1)
   s.steer=clamp(s.axis('KeyA','KeyD')+s.axis('ArrowLeft','ArrowRight')-api.pad().turn,-1,1);s.brake=s.k.Space||api.pad().brake
@@ -420,6 +443,11 @@ register('trainroad','Road train',s=>{
    draw.position.copy(v);draw.rotation.y=s.yaw
    box(draw,dark,0,.6,2.28,.27,.22,4.5)
    box(draw,i%2?white:s.color,0,1.44,2.37,1.95,1.54,3.85)
+   for(const k of [-1,1]){
+    box(draw,metal,k*.91,1.44,4.31,.08,1.54,.07)
+    box(draw,0xc63923,k*.73,.71,4.33,.3,.14,.08)
+    for(let j=0;j<9;j++)box(draw,metal,k*.99,1.44,.5+j*.46,.036,1.48,.05)
+   }
    for(const x of [-1,1])for(const z of [2.95,3.73])s.axles.push(wheel(draw,x,.49,z,.49))
    trailers.push({draw,axle:s.at(0,5.5+i*4.5)})
   }
@@ -618,4 +646,107 @@ register('amphib','Amphibious carrier',s=>{
  g.water='Lake';g.sea=0
  g.land=g.land.map((_,i)=>clamp((Math.floor(i/65)-39)*.22,-3,1))
 },help:'WASD drive · automatic water transition'})
+function finishModel(s){
+ const {root:p,type:{id},color}=s
+ if(['dozer','crawler','tractor','dump','skid','combine','trainroad','fork','amphib'].includes(id)){
+  const dims={dozer:[1.83,1.15,2.32],crawler:[1.83,1.15,2.32],tractor:[1,.8,2.54],dump:[.18,.92,2.6],skid:[1.2,.82,2.21],combine:[1.95,1.24,2.95],trainroad:[2.12,.96,2.19],fork:[1.09,.72,2.2],amphib:[2.13,1,2.41]}
+  const [back,width,roof]=dims[id]
+  for(const side of [-1,1]){
+   box(p,dark,side*width*.71,.91,back,.38,.24,.09)
+   box(p,0xd73324,side*width*.71,.93,back+.045,.28,.12,.038)
+   box(p,white,side*width*.55,roof-.17,back*.21,.26,.12,.14)
+  }
+  mesh(p,new T.CylinderGeometry(.073,.093,.16,10),0xff772b,-.39,roof,back*.24)
+  if(['dozer','crawler'].includes(id)){
+   box(p,dark,0,.87,back,1.09,.44,.06)
+   for(let j=0;j<5;j++)box(p,metal,0,.71+j*.08,back+.04,1.02,.029,.032)
+   box(p,dark,.8,1.68,-1,.13,1.5,.13)
+   for(const x of [-1.05,1.05])box(p,color,x,1.02,0,.64,.13,3.96)
+  }
+ }
+ if(id==='plane'){
+  for(const k of [-1,1]){
+   box(p,k===1?0x30c59b:0xe33b39,k*4.23,1.17,-.28,.18,.19,1.38)
+   box(p,color,k*3.75,1.25,-.28,.32,.025,1.38)
+   rod(p,metal,[k*.43,.76,-.26],[k*2.73,1.08,-.26])
+  }
+ }
+ if(id==='boat')for(const side of [-1,1]){
+  rod(p,metal,[side*.91,.78,-1.9],[side*.91,.78,-.55])
+  for(const z of [-1.85,-.65])rod(p,metal,[side*.91,.47,z],[side*.91,.78,z])
+ }
+}
+function courseArt(s){
+ const id=s.type.id,p=s.extras
+ if(!s.g.course22)return
+ if(['plane','heli','drone','kart','motorbike','trainroad','cycle','fork'].includes(id)){
+  box(p,0x374550,0,-.05,0,15,.12,62)
+  for(const k of [-1,1]){
+   box(p,white,k*7,.016,0,.14,.008,62)
+   for(let j=0;j<8;j++){
+    box(p,0xfce28b,k*7.35,.07,j*8-28,.18,.13,.35)
+    box(p,white,k*2.41,.016,j*8-28,.14,.009,3.62)
+   }
+  }
+  for(const z of [-26,24])for(let i=-3;i<=3;i++)box(p,white,i*1.57,.018,z,.78,.01,3)
+ }
+ if(id==='boat')return
+ for(const k of [-1,1])for(let i=0;i<9;i++){
+  const x=k*(18+Math.sin(i*34)*4),z=i*6.5-26,h=s.floor(x,z),height=2.2+Math.cos(i*7)*.73
+  box(p,0x74503c,x,h+.7,z,.24,1.4,.24)
+  mesh(p,new T.ConeGeometry(1.15,height,8),i%2?0x2e6953:0x285c51,x,h+height*.78,z)
+ }
+}
+const starter={version:1,name:'Mesa six',controller:'land',top:16,accel:5,turn:1.15,parts:[
+ {size:[1.9,.76,3.8],at:[0,.76,0],color:'paint'},
+ {size:[1.65,.89,1.62],at:[0,1.52,-.52],color:'#28455b'},
+ {size:[1.81,.16,1.78],at:[0,2,-.52],color:'paint'}
+],wheels:{width:1,axles:[-1.35,.18,1.38],radius:.43}}
+function checkSpec(m){
+ const vector=a=>Array.isArray(a)&&a.length===3&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=30)
+ const positive=n=>Number.isFinite(n)&&n>0&&n<=100
+ if(m?.version!==1||typeof m.name!=='string'||!m.name.trim()||m.name.length>60||!['land','skid','boat','rotor'].includes(m.controller))throw Error('Check version, name and controller')
+ if(![m.top,m.accel,m.turn].every(positive)||m.turn>5)throw Error('Invalid speed, acceleration or turn rate')
+ if(!Array.isArray(m.parts)||!m.parts.length||m.parts.length>120||!m.parts.every(b=>vector(b.at)&&vector(b.size)&&b.size.every(positive)&&(b.color==='paint'||/^#[0-9a-f]{6}$/i.test(b.color))))throw Error('Check part positions, sizes and colors')
+ const a=m.wheels
+ if(a&&(!positive(a.width)||!positive(a.radius)||!Array.isArray(a.axles)||a.axles.length>16||!a.axles.every(v=>Number.isFinite(v)&&Math.abs(v)<=30)))throw Error('Invalid axle geometry')
+ return m
+}
+function custom(s){
+ const m=checkSpec(s.o.spec22)
+ for(const part of m.parts)box(s.root,part.color==='paint'?s.color:part.color,...part.at,...part.size)
+ if(m.wheels)axles(s,m.wheels.width,m.wheels.axles,m.wheels.radius)
+ if(m.controller==='boat')s.integrate=afloat
+ if(m.controller==='rotor')rotary(s,true)
+ const motion=s.integrate||land
+ Object.assign(s,{top:m.top,accel:m.accel,turn:m.turn,skid:m.controller==='skid'})
+ s.integrate=(s,dt)=>{
+  motion(s,dt);s.speed=clamp(s.speed,-s.top,s.top)
+  s.info=m.name+' · '+m.controller+' · '+m.parts.length+' parts'
+ }
+}
+register('custom','Custom vehicle SDK',custom)
+function sdk(d,current){
+ const src=d.querySelector('textarea'),msg=d.querySelector('output')
+ src.value=JSON.stringify(current?.spec22||starter,null,2)
+ d.querySelector('#import22').onchange=async e=>{
+  try{const f=e.target.files[0];if(f.size>100000)throw Error('Limit 100 kB')
+   src.value=JSON.stringify(checkSpec(JSON.parse(await f.text())),null,2);msg.textContent='Imported'
+  }catch(e){msg.textContent=e.message}
+ }
+ function read(){
+  try{
+   const spec=checkSpec(JSON.parse(src.value))
+   msg.textContent='Valid · '+spec.name;return spec
+  }catch(e){msg.textContent=e.message}
+ }
+ d.querySelector('#verify22').onclick=read
+ d.querySelector('#save22').onclick=()=>{
+  const spec=read();if(!spec)return
+  const link=document.createElement('a')
+  link.download='vehicle.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(spec,null,2)],{type:'application/json'}))
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+ }
+ return read
+}
 // tools
