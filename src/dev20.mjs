@@ -373,6 +373,75 @@ live.push(api=>{
   }
  })
 })
+const starterBones=[
+ {name:'Base',parent:-1,offset:[0,0,0],length:.45,keys:[[0,0],[.5,40],[1,0]]},
+ {name:'Tip',parent:0,offset:[0,.45,0],length:.36,keys:[[0,15],[.5,-55],[1,15]]}
+]
+function pose20(bones,time){
+ const duration=Math.max(.01,...bones.map(b=>b.keys.at(-1)[0]))
+ const t=time%duration
+ return bones.map(b=>{
+  const i=b.keys.findIndex(k=>k[0]>t)
+  if(i<0)return b.keys.at(-1)[1]
+  if(!i)return b.keys[0][1]
+  const [x,a]=b.keys[i-1],[y,c]=b.keys[i]
+  return T.MathUtils.lerp(a,c,(t-x)/(y-x))
+ })
+}
+tool('Skeleton',({panel,q,commit,g,say})=>{
+ const bones=structuredClone(g.bones20||starterBones)
+ panel.innerHTML=`<p>Edit a linked vehicle accessory. Each key is [seconds, local degrees]. Parent -1 is the mount. Others refer to earlier bone indices.</p>
+ <canvas width="340" height="200" style="background:#10202f;position:static;width:340px;height:200px"></canvas>
+ <input type="range" min="0" max="3" step=".01" value="0" id="scrub20">
+ <select id="bone20"></select><button id="boneAdd">Add child</button><button id="boneDrop">Remove last</button>
+ <textarea style="height:140px" id="joint20"></textarea><button id="key20">Update bone</button><button id="saveBones">Save rig</button>`
+ const sel=q('#bone20'),src=q('#joint20'),scrub=q('#scrub20'),ctx=q('canvas').getContext('2d')
+ function preview(){
+  ctx.clearRect(0,0,340,200)
+  const poses=[],angles=pose20(bones,+scrub.value)
+  bones.forEach((b,i)=>{
+   const [x,y,r]=poses[b.parent]||[170,188,0],a=r+angles[i]*Math.PI/180
+   const u=x+125*(b.offset[0]*Math.cos(r)-b.offset[1]*Math.sin(r)),v=y-125*(b.offset[0]*Math.sin(r)+b.offset[1]*Math.cos(r))
+   poses.push([u,v,a]);ctx.strokeStyle=i===sel.selectedIndex?'#ffbe43':'#63d5b1';ctx.lineWidth=6
+   ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u-125*b.length*Math.sin(a),v-125*b.length*Math.cos(a));ctx.stroke()
+  })
+ }
+ scrub.oninput=preview
+ sel.onchange=()=>{src.value=JSON.stringify(bones[sel.selectedIndex]);preview()}
+ function refresh(i){
+  sel.replaceChildren(...bones.map((b,j)=>new Option(j+' '+b.name,j)))
+  sel.selectedIndex=i;sel.onchange()
+ }
+ refresh(0)
+ q('#boneAdd').onclick=()=>{const p=sel.selectedIndex;bones.push({name:'Joint '+bones.length,parent:p,offset:[0,bones[p].length,0],length:.2,keys:[[0,0]]});refresh(bones.length-1)}
+ q('#boneDrop').onclick=()=>{if(bones.length>1)bones.pop();refresh(0)}
+ function update(){
+  try{
+   const i=sel.selectedIndex,b=JSON.parse(src.value)
+   if(!Number.isInteger(b.parent)||b.parent< -1||b.parent>=i||!Number.isFinite(b.length)||b.length<=0||b.offset.length!==3||!b.offset.every(Number.isFinite)||!b.keys.length||!b.keys.every(([t,a],j)=>Number.isFinite(t)&&Number.isFinite(a)&&t>=0&&(!j||t>b.keys[j-1][0])))throw Error('Invalid bone or keys')
+   bones[i]=b;refresh(i);return true
+  }catch(e){say(e.message)}
+ }
+ q('#key20').onclick=update
+ q('#saveBones').onclick=()=>{if(update()){commit(()=>g.bones20=structuredClone(bones));say('Saved '+bones.length+' bones')}}
+})
+live.push(api=>{
+ const bones=api.g.bones20
+ if(!bones)return
+ return mount(api,(root,add)=>{
+  const joints=[]
+  for(const b of bones){
+   const j=new T.Bone();j.name=b.name;j.position.fromArray(b.offset)
+   if(b.parent===-1)j.position.y+=1.2
+   ;(joints[b.parent]||root).add(j);joints.push(j)
+   add(j,.06,b.length,.06,0x70c8f2).position.y=b.length/2
+  }
+  return r=>{
+   pose20(bones,r.time).forEach((a,i)=>joints[i].rotation.z=a*Math.PI/180)
+   document.body.dataset.bones20=joints.length+' '+joints[0].rotation.z
+  }
+ })
+})
 // tools
 export function start(api){
  const cleanup=[]
