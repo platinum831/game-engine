@@ -99,6 +99,36 @@ feature('balance','Conserve excavated soil',w=>{
  w.stock=()=>stock
  return ()=>{w.stats.balance='Cut '+cut.toFixed(3)+' m³ · placed '+fill.toFixed(3)+' · held '+stock.toFixed(3)+' · error '+Math.abs(cut-fill-stock).toFixed(6)}
 })
+function drift(w,snow){
+ const piles=[],step=w.cell
+ let moved=0,clock=0
+ for(let j=-16;j<=16;j++)for(let i=-24;i<=24;i++){
+  const x=w.x+i*step,z=w.z-6+j*step,k=w.index(x,z)
+  if(k<0)continue
+  const depth=snow?Math.max(0,1-Math.abs(Math.abs(i)*step-2.5))*1.1:Math.max(0,Math.cos(j*step*.95+i*.24))*.6
+  if(depth)piles.push({k,h:w.set(k,depth)})
+ }
+ w.upload()
+ return dt=>{
+  clock+=dt
+  if(clock<.18)return
+  clock=0
+  const sign=w.wind.x<0?-1:1
+  for(const q of piles){
+   if(q.h<=0||q.k%257===(sign<0?0:256))continue
+   const target=q.k+sign,amount=Math.min(q.h,(snow?.006:.015)*(1+Math.abs(w.wind.x)/15))
+   const delta=-w.set(q.k,-amount),added=w.set(target,delta)
+   if(added<delta)w.set(q.k,delta-added)
+   q.h-=added;moved+=added*step*step
+   if(snow)w.tint(target,0xeaf6ff)
+   w.tint(q.k,snow?0xf5fbff:0xe3bc6e)
+   if(q.h<.002){q.k=target;q.h=added}
+  }
+  w.upload()
+  w.stats[snow?'snow':'sand']=(snow?'Snow drift ':'Sand drift ')+moved.toFixed(3)+' m³'
+ }
+}
+feature('dunes','Windblown dunes',w=>drift(w,false))
 // layers
 
 

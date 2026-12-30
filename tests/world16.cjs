@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['mesh',async()=>{await p.keyboard.down('j');await wait(/Mesh moved (?!0\.000)\d/);await p.keyboard.up('j')}],
  ['cave',async()=>{await wait(/Rock sections 30/);await act('Cut rock');await wait(/Rock sections 29/);await p.keyboard.down('w');await wait(/underground/)}],
  ['balance mesh',async()=>{await p.keyboard.down('j');await wait(/Cut (?!0\.000)\d.*placed (?!0\.000)\d.*error 0\.000000/);await p.keyboard.up('j')}],
+ ['dunes',async()=>{await wait(/Sand drift (?!0\.000)\d/)}],
  ]
  for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('worldLab')

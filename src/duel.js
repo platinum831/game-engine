@@ -979,6 +979,7 @@ function begin16(){
  live16=startWorld(g.environment16,{
   group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
   index:(x,z)=>earth.index(x,z,scaleLand),
+  tint(k,color){const c=new T.Color(color);terrainMesh.geometry.attributes.color.setXYZ(k,c.r,c.g,c.b)},
   set(k,d){if(!Number.isFinite(d)||k<0||k>=N*N)return 0
    const old=diffs[k]||0,next=clamp(old+d,-6,6)
    diffs[k]=next;writeVertex(k,next);changed=true;peak=Math.max(peak,Math.abs(next));return next-old
