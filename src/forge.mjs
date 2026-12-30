@@ -253,6 +253,7 @@ export function forge(plan,point,link,check,commit){
 <label>Offset Y<input type="range" id="fTop" min="-100" max="100" value="0"></label>
  <label>Explode<input type="range" id="fExplode" value="0" min="0" max="100"></label>
  <label>Stock<select name="stock"><option>Steel</option><option>Aluminium</option><option>Titanium</option></select></label>
+ <h4>Project parts</h4><input id="partTitle" placeholder="Part name"><select id="parts"></select><p><button id="storePart">Save part</button> <button id="fetchPart">Load</button> <button id="dropPart">Delete</button></p><small>Fit and apply the rig to save the collection.</small>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -290,7 +291,20 @@ export function forge(plan,point,link,check,commit){
   camera.position.set(...({Side:[7,0,0],Top:[0,7,.0001],Front:[0,0,-7],Orbit:[4,3,5]}[axis])).add(orbit.target)
   orbit.update();render()
  }
- let next,tri
+ let next,tri,recipe
+ const library=structuredClone(plan.library15||[]),list=$('#parts')
+ function refresh(){
+  list.replaceChildren(...library.map(([title],i)=>new Option(title,i)))
+  $('#fetchPart').disabled=$('#dropPart').disabled=!library.length
+ }
+ refresh()
+ $('#storePart').onclick=()=>{
+  if(add.disabled)return
+  const title=$('#partTitle').value.trim()||recipe.mode+' '+(library.length+1)
+  library.push([title,structuredClone(recipe)]);refresh();list.selectedIndex=library.length-1;preview()
+ }
+ $('#fetchPart').onclick=()=>load(library[list.selectedIndex][1])
+ $('#dropPart').onclick=()=>{library.splice(list.selectedIndex,1);refresh();preview()}
  function preview(){
   add.disabled=true;next=null;clear(group)
   try{
@@ -350,6 +364,7 @@ export function forge(plan,point,link,check,commit){
    }
    check(r,false)
    fitCheck(r,d);info+=' · fit check passed'
+   recipe=d;r.library15=library
    next=structuredClone(r)
    const gap=+$('#fExplode').value/100
    if(gap){
