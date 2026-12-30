@@ -3528,4 +3528,5 @@ const playTools=gameplay({
  },
 
 })
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
+let loading20
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()

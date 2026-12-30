@@ -769,6 +769,55 @@ live.push(api=>{
  }
  return ()=>{release();active=null;box.remove()}
 })
+function card(host,c){
+ host.style.background=c.bg;host.style.color=c.fg
+ host.style.textAlign=c.align
+ host.replaceChildren()
+ if(c.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(c.logo)){
+  const img=document.createElement('img');img.src=c.logo;img.style.maxWidth='50%';img.style.maxHeight='25vh';host.append(img)
+ }
+ for(const [tag,text] of [['h1',c.title],['p',c.tip]]){
+  const el=document.createElement(tag);el.textContent=text;el.style.color='inherit';host.append(el)
+ }
+ const button=document.createElement('button')
+ button.textContent='Loading…';button.disabled=true;button.style.background=c.fg;button.style.color=c.bg
+ host.append(button)
+ return button
+}
+export function loading(g){
+ if(!g.loading20)return
+ const layer=document.createElement('section')
+ layer.id='loading20';layer.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;justify-content:center;padding:10vw;align-items:stretch'
+ document.body.append(layer)
+ const b=card(layer,g.loading20)
+ return ()=>new Promise(resolve=>{
+  b.disabled=false;b.textContent=g.loading20.label||'Drive'
+  b.onclick=()=>{layer.remove();resolve()}
+ })
+}
+tool('Loading screen',({panel,g,q,commit,say})=>{
+ const c={bg:'#102735',fg:'#91f0cd',align:'center',title:g.title,tip:'WASD to drive · R to reset',label:'Drive',...g.loading20}
+ panel.innerHTML='<div id="preview20" style="padding:16px"></div>'
+ const preview=()=>card(q('#preview20'),c)
+ for(const k of ['title','tip','label','bg','fg','align']){
+  const label=document.createElement('label'),input=document.createElement(k==='align'?'select':'input')
+  if(k==='align')for(const a of ['left','center','right'])input.add(new Option(a,a))
+  else input.type=['bg','fg'].includes(k)?'color':'text'
+  input.value=c[k];input.id='load20'+k;input.oninput=()=>{c[k]=input.value;preview()}
+  label.append(k+' ',input);panel.append(label)
+ }
+ const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/webp'
+ file.onchange=()=>{
+  const f=file.files[0]
+  if(!f||f.size>2000000)return say('Choose a PNG, JPEG or WebP under 2 MB')
+  const reader=new FileReader();reader.onload=()=>{c.logo=reader.result;preview()};reader.readAsDataURL(f)
+ }
+ panel.append(file)
+ for(const [name,fn] of [['Remove logo',()=>{delete c.logo;preview()}],['Save screen',()=>{commit(()=>g.loading20={...c});say('Screen saved')}],['Disable',()=>{commit(()=>delete g.loading20);say('Disabled')}]]){
+  const b=document.createElement('button');b.textContent=name;b.onclick=fn;panel.append(b)
+ }
+ preview()
+})
 // tools
 export function start(api){
  const cleanup=[]

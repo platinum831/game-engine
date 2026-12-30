@@ -39,6 +39,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Developer tools](guides/Dev20.md) covers Lua, plugins, rendering graphs, animation, Git, project history, testing and game builds.
+
 [Simulation runtime and performance](guides/Runtime-Performance.md) covers vehicle physics, streaming, profiling, replay checks and benchmarks.
 
 [Driving graphics and capture](guides/Driving-Graphics.md) covers lighting, reflections, resolution, vehicle finishes, cockpit weather, cameras and video.
