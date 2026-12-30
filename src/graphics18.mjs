@@ -18,6 +18,7 @@ export function editor(old,save){
  <article>${tools.map(t=>'<label><input type="checkbox" name="'+t.key+'">'+t.title+'</label>').join('')}
  <label>Target FPS<input type="number" name="fps" min="20" max="144" value="60" required></label>
  <label>LOD threshold (pixels)<input type="number" name="lodPixels" value="180" min="20" max="1200" required></label>
+ <label>Paint tint<input type="color" name="tint" value="#eb6936"></label><label>Body roughness<input type="number" name="rough" min="0.06" max="1" step="0.01" value="0.22" required></label>
  <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -430,6 +431,40 @@ add('terrain','Tessellated terrain','',f=>{
   f.stats.terrain='Terrain · '+g.index.count/3+' near triangles'
  })
  f.clean.push(()=>{m.removeFromParent();m.material.dispose();g.dispose()})
+})
+function finish(f){
+ const painted=[]
+ for(const [i,root] of f.meshes.entries()){
+  if(!f.g.objects[i]?.rig&&f.g.objects[i]?.shape!=='Truck')continue
+  const panels=root.userData.panels?.map(p=>p.m)||[]
+  root.traverse(m=>{
+   const old=m.material
+   if(!m.isMesh||!old?.isMeshStandardMaterial)return
+   const rig=!!m.geometry.attributes.wearMask
+   if(!rig&&(!panels.includes(m)||/Cab|glass|window|lamp|Tire|Bumper|Frame|Engine|Grille/i.test(m.name)))return
+   const mat=new T.MeshPhysicalMaterial()
+   T.MeshStandardMaterial.prototype.copy.call(mat,old)
+   mat.defines={STANDARD:'',PHYSICAL:''}
+   mat.metalness=.54;mat.roughness=f.c.rough??.22
+   mat.sheen=.24;mat.sheenColor.set(f.c.tint||'#eb6936')
+   if(!rig)mat.color.copy(mat.sheenColor)
+   mat.onBeforeCompile=shader=>{
+    old.onBeforeCompile(shader,f.r)
+    if(rig){
+     shader.uniforms.tint18={value:mat.sheenColor}
+     shader.fragmentShader='uniform vec3 tint18;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(diffuseColor.r>diffuseColor.b*1.25) diffuseColor.rgb=tint18;')
+    }
+    // finish shader
+   }
+   mat.customProgramCacheKey=()=>'relay18-'+rig+'-'+!!f.c.flake
+   m.material=mat;painted.push(mat)
+   f.clean.push(()=>{m.material=old;mat.dispose()})
+  })
+ }
+ return painted
+}
+add('paint','Automotive paint','',f=>{
+ f.paint=finish(f);f.stats.paint='Physical paint · '+f.paint.length+' panels'
 })
 // passes
 

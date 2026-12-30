@@ -22,6 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['lod',async()=>{await wait(/LOD · [1-9].* · [1-9]\d* triangles saved/)},async()=>{await p.getByText('+ Sphere',{exact:true}).click()}],
  ['pom',async()=>{await wait(/Parallax occlusion/)}],
  ['terrain',async()=>{await wait(/18432 near triangles/)},async()=>{await click('terrain');await click('terrain')}],
+ ['paint',async()=>{await wait(/Physical paint · [1-9]/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')
