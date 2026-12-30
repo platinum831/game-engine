@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **366** ・ 🟡 Partial **6** ・ 🔵 Planned **86** ・ ⚪ Later **3**
+🟢 Available **367** ・ 🟡 Partial **6** ・ 🔵 Planned **85** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -575,7 +575,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Dynamic supply and demand | Advanced AI & living worlds | 🟢 Available |
 | AI-generated driving routes | Advanced AI & living worlds | 🟢 Available |
 | Accident response systems | Advanced AI & living worlds | 🟢 Available |
-| AI damage awareness | Advanced AI & living worlds | 🔵 Planned |
+| AI damage awareness | Advanced AI & living worlds | 🟢 Available |
 | Autonomous vehicle testing | Advanced AI & living worlds | 🔵 Planned |
 | AI difficulty customization | Advanced AI & living worlds | 🔵 Planned |
 | Scenario generation | Advanced AI & living worlds | 🔵 Planned |

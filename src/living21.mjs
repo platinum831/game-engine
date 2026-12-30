@@ -440,4 +440,22 @@ feature('accidents','Accident response',w=>{
   w.stats.response='Incident · '+stage
  })
 })
+feature('aware','Damage awareness',w=>{
+ w.ticks.push(()=>{
+  const s=w.car
+  if(!s)return
+  const broken=s.beams.filter(b=>b.broken).length
+  const damaged=s.shaftBroken||s.hydrolocked||s.damage>.2||broken>5
+  const caution=s.damage>.04||broken>0||s.impact>3
+  const other=w.driver()
+  let mode='Healthy'
+  if(damaged){w.stop=true;mode='Disabled'}
+  else if(caution){w.limit=Math.min(w.limit,2);mode='Limp'}
+  else if(other&&(other.damage>.04||other.impact>4||other.beams.some(b=>b.broken))){
+   mode='Avoid wreck';w.limit=Math.min(w.limit,3)
+   if(distance(w.p,s.mesh.position)<7)w.stop=true
+  }
+  w.stats.aware='Condition '+mode+' · fractures '+broken
+ })
+})
 // tools
