@@ -51,6 +51,7 @@ float rand18(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 bool inside(vec2 p){return min(p.x,p.y)>0.&&max(p.x,p.y)<1.;}
 `
 export function play(c,api){
+ if(c?.wipers)c={...c,drops:true}
  const active=tools.filter(t=>c?.[t.key])
  if(!active.length)return
  const {r,camera}=api,targets=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false}))
@@ -562,5 +563,32 @@ const rainShader=`
   col=mix(col,texture2D(colorTex,uv+n*.032).rgb+max(n.y,0.)*.65,min(1.,h*2.));
  }`
 add('drops','Rain droplets',rainShader,rain,'uniform sampler2D rain18;')
+add('wipers','Windshield wipers',`
+ if(cabin18){
+  for(int i=0;i<2;i++){
+   vec2 rel=(uv-vec2(.16+.47*float(i),.025))*vec2(2.,1.);
+   vec2 dir=vec2(cos(angle18),sin(angle18));
+   float t=clamp(dot(dir,rel),0.,.81);
+   float d=length(rel-dir*t);
+   col=mix(col,vec3(.012),1.-smoothstep(.006,.014,d));
+  }
+ }`,f=>{
+ rain(f)
+ let sweeping=true,phase=0
+ f.uniform('angle18',.09)
+ f.action('Toggle wipers',()=>sweeping=!sweeping)
+ f.pre.unshift(dt=>{
+  const old=f.uniforms.angle18.value
+  if(sweeping||phase>0)phase+=dt*4.1
+  if(phase>2*Math.PI)phase=sweeping?phase-2*Math.PI:0
+  const angle=.09+.95*(1-Math.cos(phase))
+  f.uniforms.angle18.value=angle
+  f.swept=d=>[.16,.63].some(x=>{
+   const a=(d.x/256-x)*2,b=d.y/128-.025,t=Math.atan2(b,a)
+   return old!==angle&&Math.hypot(a,b)<.82&&t>=Math.min(old,angle)-.02&&t<=Math.max(old,angle)+.02
+  })
+  f.stats.wipers=sweeping?'Wipers sweeping':'Wipers parking'
+ })
+},'uniform float angle18;')
 // passes
 
