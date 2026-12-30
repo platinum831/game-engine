@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **321** ・ 🟡 Partial **6** ・ 🔵 Planned **131** ・ ⚪ Later **3**
+🟢 Available **322** ・ 🟡 Partial **6** ・ 🔵 Planned **130** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -514,7 +514,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Disk-based world streaming | Performance & engine architecture | 🟢 Available |
 | Floating-origin large worlds | Performance & engine architecture | 🟢 Available |
 | Occlusion culling | Performance & engine architecture | 🟢 Available |
-| GPU instancing | Performance & engine architecture | 🔵 Planned |
+| GPU instancing | Performance & engine architecture | 🟢 Available |
 | Texture streaming | Performance & engine architecture | 🔵 Planned |
 | Automatic mesh batching | Performance & engine architecture | 🔵 Planned |
 | Memory profiler | Performance & engine architecture | 🔵 Planned |

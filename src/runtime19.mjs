@@ -361,5 +361,36 @@ add('occlude','Occlusion culling',w=>{
  })
  w.after.push(()=>{for(const m of hidden)m.visible=true;hidden.length=0})
 })
+function groupStatic(w,mode){
+ const groups=new Map()
+ for(const q of scenery(w)){
+  const {m,o}=q
+  if(!m.visible||m.userData.group19||o.tex||m.material.map||m.children.length||!m.geometry.index)continue
+  const key=[mode==='instances'?m.geometry.uuid:'batch',o.color,o.rough,o.metal,o.glow,o.alpha,m.castShadow,m.receiveShadow].join(':')
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(q)
+ }
+ return [...groups.values()].filter(g=>g.length>1)
+}
+add('instances','GPU instancing',w=>{
+ const groups=groupStatic(w,'instances')
+ let count=0
+ for(const list of groups){
+  const {geometry,material}=list[0].m
+  const batch=new T.InstancedMesh(geometry,material,list.length)
+  batch.castShadow=list[0].m.castShadow;batch.receiveShadow=list[0].m.receiveShadow;batch.frustumCulled=false
+  w.scene.add(batch)
+  for(const {m} of list)m.userData.group19=true
+  count+=list.length
+  w.draw.push(()=>{
+   let n=0
+   for(const {m} of list)if(m.visible){m.updateWorldMatrix(true,false);batch.setMatrixAt(n++,m.matrixWorld);m.visible=false}
+   batch.count=n;batch.instanceMatrix.needsUpdate=true
+  })
+  w.after.unshift(()=>{for(const {m} of list)m.visible=true})
+  w.clean.push(()=>{for(const {m} of list)delete m.userData.group19;batch.removeFromParent();batch.dispose()})
+ }
+ w.stats.instances='Instanced '+count+' objects in '+groups.length+' draws'
+})
 // modules
 
