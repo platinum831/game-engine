@@ -5,7 +5,9 @@ const modes=['Solid']
 modes.push("Sketch")
 modes.push("Tube frame")
 modes.push("Folded sheet")
+modes.push("Extrude")
 const specs={
+ bevel:[.035,0,.3],
  flange:[.13,.03,1],fold:[75,0,140],gaugeMM:[2,.3,12],
  bend:[.14,0,1],
  radius:[.045,.025,.2],
@@ -51,6 +53,7 @@ function geometry(d){
   mesh.userData.sheetMass=(2*w+2*d.flange)*d.depth*t*7850
   return mesh.setAttribute('position',new T.Float32BufferAttribute(v,3))
  }
+ case 'Extrude':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:d.bevel>0,bevelSize:d.bevel,bevelThickness:d.bevel,bevelSegments:2})
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
  throw Error('Unknown part')
