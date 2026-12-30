@@ -80,4 +80,20 @@ feature('tree','AI behavior trees',w=>{
  w.action('Stop traffic',()=>w.halt=!w.halt)
  w.ticks.push(()=>w.stop=!!w.halt)
 })
+function solids(w){
+ return w.g.objects.filter(o=>o.role==='Solid'&&!o.rig).map(o=>new T.Box3().setFromCenterAndSize(new V(...o.p),new V(...o.s)))
+}
+feature('sense','AI perception',w=>{
+ const obstacles=solids(w),ray=new T.Ray(),hit=new V()
+ w.ticks.push(()=>{
+  const s=w.car;if(!s)return
+  const a=s.mesh.position,d=w.p.clone().sub(a),range=d.length()
+  ray.set(a,d.normalize())
+  const sight=range<26&&d.dot(s.forward)>.35&&!obstacles.some(b=>ray.intersectBox(b,hit)&&hit.distanceTo(a)<range)
+  const heard=range<14&&(w.driver()?.rpm>500||w.keys().Space)
+  if(sight||heard)w.lastSeen={at:w.time,pos:w.p.clone()}
+  if(sight&&range<5&&Math.abs(d.dot(s.side))*range<2)w.stop=true
+  w.stats.sense='Sensor '+(sight?'visual':heard?'engine':w.lastSeen&&w.time-w.lastSeen.at<3?'memory':'clear')+' · '+range.toFixed(1)+' m'
+ })
+})
 // tools
