@@ -438,4 +438,40 @@ register('trainroad','Road train',s=>{
   s.info='3 trailers · peak bend '+Math.round(peak*57.3)+'°'
  })
 },{help:'WASD drive · Space brake · overhead camera recommended'})
+register('rail','Railway locomotive',s=>{
+ const p=s.root,radius=13
+ box(p,s.color,0,1.18,0,2.35,1.6,4.8);cab(p,dark,1.86,-1.44,2.16)
+ axles(s,.78,[-1.57,1.57],.41)
+ let origin,angle,travel=0,red=true,lamp
+ const cars=[]
+ function point(a,r=radius){return new V(radius-r*Math.cos(a),0,-r*Math.sin(a)).applyAxisAngle(new V(0,1,0),angle).add(origin)}
+ function place(m,a){m.position.copy(point(a));m.position.y=s.floor(m.position.x,m.position.z)+.13;m.rotation.y=angle-a}
+ s.setup.push(()=>{
+  origin=s.p.clone();angle=s.yaw
+  for(let i=0;i<104;i++){
+   const a=i*Math.PI/52,tie=group(s.extras);place(tie,a)
+   box(tie,0x604738,0,-.08,0,2.37,.09,.2)
+   for(const x of [-.78,.78])box(tie,metal,x,0,0,.1,.1,.88)
+  }
+  const sign=group(s.extras);place(sign,1);box(sign,dark,-2,1.3,0,.15,2.6,.15)
+  lamp=box(sign,0xeb2f21,-2,2.5,0,.5,.58,.31)
+  for(let i=1;i<=2;i++){
+   const car=group(s.extras);cars.push(car)
+   box(car,i===1?glass:0xb2492a,0,1.25,0,2.2,1.68,4.68)
+   for(const x of [-.78,.78])for(const z of [-1.46,1.46])s.axles.push(wheel(car,x,.41,z,.41))
+  }
+ })
+ edge(s,'KeyF',()=>red=!red)
+ s.integrate=(s,dt)=>{
+  const left=(10-travel%(2*Math.PI*radius)+2*Math.PI*radius)%(2*Math.PI*radius)
+  s.speed=clamp(s.speed+dt*(s.gas*2-s.speed*.04),-6,17)
+  if(s.brake)s.speed*=Math.exp(-dt*3)
+  if(red&&s.speed>0)s.speed=Math.min(s.speed,Math.sqrt(5*left),left/dt)
+  travel+=dt*s.speed;const a=travel/radius
+  place(p,a);s.yaw=angle-a
+  cars.forEach((m,i)=>place(m,a-(i+1)*5.12/radius))
+  lamp.material.color.setHex(red?0xf04123:0x21f284)
+  s.info=(red?'Red':'Green')+' · rail '+travel.toFixed(1)+' m · 2 wagons'
+ }
+},{help:'W/S traction · Space brake · F switch signal'})
 // tools
