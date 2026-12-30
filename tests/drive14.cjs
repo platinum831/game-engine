@@ -53,7 +53,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{for(const mode of ['EV','Hybrid'])await drive({mode},async()=>{await observe(/motor 250 Nm · 19\./);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary').textContent))},mode==='Hybrid')},
  async()=>{await drive({mode:'EV'},async()=>{await p.waitForFunction(()=>parseInt(document.querySelector('#drive14 summary').textContent.split(' · ').at(-1))>=10);await p.keyboard.up('w');await p.keyboard.down('Space');await observe(/recovered (?!0\.000)\d+\.\d+ Wh/);await p.keyboard.up('Space')})},
  async()=>{await drive({odometer:5000,interval:500,since:500,filter:40},async()=>{await observe(/SERVICE DUE/);await p.keyboard.up('w');await p.keyboard.down('Space');await p.waitForFunction(()=>/[ ·]0 km\/h/.test(document.querySelector('#drive14 summary').textContent));await p.getByText('Service vehicle',{exact:true}).click();await observe(/Fuel rail 3.00 bar[\s\S]*service in 500.0 km/);await p.keyboard.up('Space')})},
- // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}
  }finally{await browser.close()}

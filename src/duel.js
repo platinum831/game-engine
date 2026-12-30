@@ -1591,7 +1591,7 @@ if(r.auto&&elapsed>s.shift&&s.gas>=0){
 let old=s.gear
 if(s.rpm>Math.min((r.redline??6900)*.9,r.redline===6900||!r.redline?5600:r.redline*.85))s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<Math.min(2400,(r.redline??6900)*.42))s.gear=Math.max(0,s.gear-1)
 if(old!==s.gear)s.shift=elapsed+.25}
-let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final*drive14.reduction(s.machine)
+let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final*drive14.reduction(s.mechanics14)
 const open=s.hydrolocked||s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
 const idle=r.idle??900,redline=r.redline??6900
 const free=idle+Math.abs(s.gas)*(redline-idle-100)
@@ -1606,7 +1606,7 @@ s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
 s.inputRPM=rpm*ratio
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
-torque=equipment.takeOff(s,torque+drive14.motor(s.machine,s.gas))
+torque=equipment.takeOff(s,torque+drive14.motor(s.mechanics14,s.gas))
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum
@@ -1707,7 +1707,7 @@ let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=!!u.drive14&&u.act
 u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
-if(powered&&s.braking&&s.machine?.regen)u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-s.machine.regen*h/I)
+if(powered&&s.braking&&s.mechanics14?.regen)u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-s.mechanics14.regen*h/I)
 let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
 u.omega+=(powered?s.perWheel*u.drive14:0)*tc*h/I
 if(s.obj.ramp)brake=clamp(((s.testTime||0)-.25)/s.obj.ramp,0,1)*n.brake
