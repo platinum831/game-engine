@@ -70,4 +70,24 @@ feature('mesh','Deformable terrain',w=>{
   w.stats.mesh='Mesh moved '+total.toFixed(3)+' m³ · J / K'
  }
 })
+feature('cave','Tunnels and caves',w=>{
+ const base=w.height(w.x,w.z)
+ if(!Number.isFinite(base))return
+ const blocks=[]
+ for(let j=0;j<10;j++){
+  const z=w.z-1-j*2,span=j>=3&&j<=6?5:3
+  for(const [x,y,width,height] of [[0,5,2*span,2],[-(span+8)/2,3,8-span,6],[(span+8)/2,3,8-span,6]]){
+   const size=[width,height,2],m=w.mesh(new T.BoxGeometry(...size),0x645f57,w.x+x,base+y,z)
+   blocks.push({m,remove:w.solid(m,size)})
+  }
+ }
+ w.action('Cut rock',()=>{
+  const q=w.ahead(4)
+  let best=blocks.map(b=>[b,new T.Box3().setFromObject(b.m).distanceToPoint(q)]).sort((a,b)=>a[1]-b[1])[0]
+  if(best&&best[1]<4){const b=best[0];b.remove();b.m.visible=false;blocks.splice(blocks.indexOf(b),1)}
+ })
+ return ()=>{w.stats.cave='Rock sections '+blocks.length+' · '+(w.p.z<w.z&&w.p.z>w.z-20&&Math.abs(w.p.x-w.x)<5&&w.p.y<base+4?'underground':'portal')}
+})
+// layers
+
 

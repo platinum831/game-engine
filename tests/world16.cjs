@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const act=title=>el('#world16').getByText(title,{exact:true}).click()
  const cases=[
  ['mesh',async()=>{await p.keyboard.down('j');await wait(/Mesh moved (?!0\.000)\d/);await p.keyboard.up('j')}],
+ ['cave',async()=>{await wait(/Rock sections 30/);await act('Cut rock');await wait(/Rock sections 29/);await p.keyboard.down('w');await wait(/underground/)}],
  ]
  for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('worldLab')

@@ -982,6 +982,16 @@ function begin16(){
    diffs[k]=next;writeVertex(k,next);changed=true;peak=Math.max(peak,Math.abs(next));return next-old
   },upload,sculpt:stamp,
   ahead(d){const a=heading+yaw;return new V(player.position.x-d*Math.sin(a),player.position.y,player.position.z-d*Math.cos(a))},
+  solid(m,size){
+   const box=new B().setFromObject(m)
+   if(car){
+    const rb=new C.Body({mass:0,position:new C.Vec3(...m.position.toArray()),shape:new C.Box(new C.Vec3(...size.map(a=>a/2)))})
+    sim.addBody(rb);return ()=>sim.removeBody(rb)
+   }
+   const hit={box}
+   for(const s of fleet)(s.rock16??=[]).push(hit)
+   return ()=>{for(const s of fleet)s.rock16=s.rock16?.filter(v=>v!==hit)}
+  },
   push(x,y,z,dt){
    if(car){body.velocity.x+=x*dt;body.velocity.y+=y*dt;body.velocity.z+=z*dt}
    if(rig)for(const u of rig.nodes)u.v.addScaledVector(new V(x,y,z),dt)
@@ -1704,6 +1714,11 @@ if(p.y-r<surfaceY){
 if(!n.hub){let left=groundSample(p.x-.08,p.z),right=groundSample(p.x+.08,p.z),front=groundSample(p.x,p.z-.08),back=groundSample(p.x,p.z+.08)
 norm.set(Number.isFinite(left-right)?left-right:0,.16,Number.isFinite(front-back)?front-back:0).normalize()}
 contact(u,norm,(surfaceY+r-p.y)*norm.y,h,true)}
+if(u.own.rock16)for(const {box} of u.own.rock16){
+ if(p.x<box.min.x-r||p.x>box.max.x+r||p.z<box.min.z-r||p.z>box.max.z+r||p.y<box.min.y-r||p.y>box.max.y+r)continue
+ const n=new V().subVectors(p,box.clampPoint(p,new V())),d=n.length()
+ if(d>0&&d<r)contact(u,n.divideScalar(d),r-d,h,false,'Rock')
+}
 for(let a of u.own.colliders){
 if(actors[a.i]?.dormant||actors[a.i]?.broken)continue
 let b=a.box
