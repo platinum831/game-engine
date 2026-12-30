@@ -370,4 +370,25 @@ feature('day','NPC daily schedules',w=>{
   w.stats.schedule='Hour '+Math.floor(w.hour)+' · '+['home','work','market'][shift]+' · '+(moving?'walking':'resting')
  })
 })
+feature('market','Supply and demand',w=>{
+ const depot=w.point(0,0),market=w.point(0,-14)
+ for(const [v,color] of [[depot,0x438fe0],[market,0x55c478]])w.place(w.box(3,.03,3,color),v,.035)
+ let goods=6,stock=4,cargo=0,cash=50,clock=0
+ const price=()=>Math.ceil(120/(stock+2))
+ w.action('Load at blue ($5)',()=>{
+  if(distance(w.p,depot)<3&&cash>=5&&goods>0&&!cargo){cash-=5;goods--;cargo=1}
+ })
+ w.action('Sell at green',()=>{
+  if(distance(w.p,market)<3&&cargo){cash+=price();cargo=0;stock++}
+ })
+ w.ticks.push(dt=>{
+  clock+=dt
+  if(clock>=3){
+   clock-=3
+   goods=Math.min(10,goods+1)
+   stock=Math.max(0,stock-((w.hour??12)<18?2:1))
+  }
+  w.stats.market='Depot '+goods+' · market '+stock+' · bid $'+price()+'\nCargo '+cargo+' · wallet $'+cash+' · sale '+distance(w.p,market).toFixed(1)+' m'
+ })
+})
 // tools
