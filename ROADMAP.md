@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **302** ・ 🟡 Partial **6** ・ 🔵 Planned **150** ・ ⚪ Later **3**
+🟢 Available **303** ・ 🟡 Partial **6** ・ 🔵 Planned **149** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -487,7 +487,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Tessellated terrain | Advanced graphics | 🟢 Available |
 | Advanced automotive paint | Advanced graphics | 🟢 Available |
 | Metallic flakes and clear coats | Advanced graphics | 🟢 Available |
-| Realistic windshield refraction | Advanced graphics | 🔵 Planned |
+| Realistic windshield refraction | Advanced graphics | 🟢 Available |
 | Rain droplets on glass | Advanced graphics | 🔵 Planned |
 | Functional windshield wipers | Advanced graphics | 🔵 Planned |
 | Dynamic wet roads | Advanced graphics | 🔵 Planned |

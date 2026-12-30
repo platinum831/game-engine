@@ -480,5 +480,44 @@ add('flake','Metallic flakes and clear coat','',f=>{
  for(const mat of f.paint){mat.clearcoat=f.c.coat??.9;mat.clearcoatRoughness=.085;mat.needsUpdate=true}
  f.stats.flake='Clear coat '+Math.round((f.c.coat??.9)*100)+'% · flakes on '+f.paint.length
 })
+function cabin(f){
+ if(f.cabin)return
+ const u={view:true,car:null}
+ f.cabin=u
+ f.uniform('cabin18',true)
+ f.action('Toggle cockpit',()=>u.view=!u.view)
+ f.pre.push(()=>{
+  const m=f.player(),camera=f.camera
+  const active=u.view&&!f.directing
+  f.uniforms.cabin18.value=active
+  if(!active)return
+  const q=f.rig()?.rotation||m.quaternion
+  camera.position.set(-.32,.69,-.25).applyQuaternion(q).add(m.position)
+  camera.quaternion.copy(q);camera.rotateX(-.07)
+  camera.updateMatrixWorld()
+  u.car=m;u.visible=m.visible;m.visible=false
+ })
+ f.post.push(()=>{if(u.car){u.car.visible=u.visible;u.car=null}})
+}
+add('glass','Windshield refraction',`
+ if(cabin18){
+  vec2 q=uv*2.-1.;
+  vec3 incident=normalize(vec3(q*vec2(.85,.48),-1.));
+  vec3 n=normalize(vec3(q.x*.17,.32+q.y*.09,1.));
+  vec3 path=refract(incident,n,1./1.52);
+  vec2 offset=.009*(path.xy/abs(path.z)-incident.xy);
+  float fresnel=.04+.96*pow(1.-max(0.,dot(n,-incident)),5.);
+  col=mix(texture2D(colorTex,clamp(uv+offset,0.,1.)).rgb*vec3(.93,.985,.97),vec3(.54,.69,.81),fresnel);
+  float frameEdge=max(abs(q.x)*(1.+.055*q.y),abs(q.y)*.98);
+  col=mix(col,vec3(.026,.037,.05),smoothstep(.93,.96,frameEdge));
+ }`,f=>{
+ cabin(f)
+ for(const root of f.meshes)for(const {m} of root.userData.panels||[])if(m.name==='Cab'){
+  const old=m.material
+  const glass=new T.MeshPhysicalMaterial({ior:1.52,transmission:.76,thickness:.008,color:0xa3c2cb,roughness:.09})
+  m.material=glass;f.clean.push(()=>{m.material=old;glass.dispose()})
+ }
+ f.pre.push(()=>f.stats.glass=f.uniforms.cabin18.value?'Glass · IOR 1.52':'Glass · exterior')
+},'uniform bool cabin18;')
 // passes
 
