@@ -290,6 +290,22 @@ layers.push(w=>{
  })
  w.updates.push(()=>{const e=w.selected();if(e)w.stats.tool='Target #'+e.id+' · '+(e.broken?e.reason:'Connected')})
 })
+layers.push(w=>{
+ let heating,clock=0
+ w.action('Toggle torch',()=>{heating=heating?null:w.selected()})
+ w.updates.push(dt=>{
+  clock+=dt
+  for(const e of w.edges)if(e.temperature>20&&e!==heating)e.temperature=Math.max(20,e.temperature-dt*110)
+  if(heating){
+   const e=heating
+   e.temperature=(e.temperature||20)+dt*1750
+   if(clock>.08){w.api.burst(e.mesh.position,'Fire',3);clock=0}
+   if(e.temperature>=1450||e.broken){w.sever(e,'Torch cut');heating=null}
+  }
+  const e=w.selected()
+  w.stats.torch='Torch '+(heating?'on':'off')+' · '+Math.round(e?.temperature||20)+' °C'
+ })
+})
 // stage
 export function simulate(c,api){
  if(!c)return
