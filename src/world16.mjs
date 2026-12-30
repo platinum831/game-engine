@@ -18,6 +18,7 @@ export function configure(old,save){
  <section>${tools.map(t=>'<label><input type="checkbox" id="env_'+t.key+'">'+t.title+'</label>').join('')}</section>
  <p>World origin in metres · X across, Z along the track</p>
  <section><label>X<input id="originX" type="number" value="0" min="-240" max="240"></label><label>Z<input id="originZ" type="number" value="0" min="-240" max="240"></label>
+ <label>Air °C<input type="number" id="air16" value="-8" min="-50" max="55" required></label>
  <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
@@ -40,7 +41,7 @@ export function startWorld(c,api){
  hud.innerHTML='<summary style="cursor:pointer">WORLD · LIVE</summary><div style="white-space:pre-line"></div>'
  document.body.append(hud)
  const ticks=[],stats={},root=api.group
- const w={...api,c,x:c.originX||0,z:c.originZ||0,time:0,temp:15,grip:1,soft:1,wind:new V(),stats,
+ const w={...api,c,x:c.originX||0,z:c.originZ||0,time:0,temp:c.air16??-8,grip:1,soft:1,wind:new V(),stats,
   close(){hud.remove()},
   action(title,fn){
    const b=document.createElement('button');b.textContent=title;b.onclick=()=>{fn();b.blur()};hud.append(b)
@@ -137,6 +138,15 @@ feature('snow','Snowbanks',w=>{
    w.grip*=.57
    if(w.keys.KeyW||w.keys.KeyS)w.sculpt(w.p.x,w.p.z,.85,-.13*dt,true)
   }
+ }
+})
+feature('frost','Frozen ground',w=>{
+ let ice=w.temp<0?1:0
+ return dt=>{
+  ice=limit(ice-dt*w.temp*.012)
+  w.soft*=1-.98*ice;w.grip*=1-.64*ice
+  w.frozen=ice
+  w.stats.ice='Frozen '+Math.round(100*ice)+'% · grip '+w.grip.toFixed(2)
  }
 })
 // layers

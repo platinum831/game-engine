@@ -297,6 +297,7 @@ if(soil==='Sand')paint.set('#d6b678')
 paint.lerp(d<-.11?deep:clay,Math.min(.96,Math.abs(d)*13))
 if(soil!==g.soil)paint.set(({Mud:'#523323',Sand:'#c89951',Loam:'#67442a','Packed dirt':'#9a7948',Rigid:'#666877'})[soil]||'#986847')
 if(g.paintTiles?.[k]!=null)paint.lerp(new T.Color(g.paintTiles[k]),Math.max(0,1-Math.abs(d)*8))
+if(live16?.frozen)paint.lerp(new T.Color(0xbddaea),live16.frozen*.6)
 if(snowCover[k])paint.lerp(new T.Color(0xeff8ff),Math.min(1,snowCover[k]*45))
 a.color.setXYZ(k,paint.r,paint.g,paint.b)
 if(collider)collider.setHeightValueAtIndex(k%N,N-1-Math.floor(k/N),h)
@@ -340,6 +341,7 @@ function groundInfo(x,z){
 function canDig(){return !!g.land&&g.soil!=='Rigid'}
 function stamp(x,z,r,amount,rut=false){
 if(!canDig()||![x,z,r,amount].every(Number.isFinite)||!amount)return
+if(!rut&&amount<0)amount*=live16?.soft??1
 r=T.MathUtils.clamp(r,.25,6)
 let removed=0
 let cx=x*scaleLand+128,cz=z*scaleLand+128,rr=Math.max(1.08,r*scaleLand)
@@ -362,7 +364,7 @@ if(removed>0)earth.pile(cx,cz,rr,live16?.stock?live16.stock()*scaleLand**2:remov
 })
 if(changed)upload()
 }
-function softness(){return {'Packed dirt':.32,Loam:1,Mud:1.85,Sand:1.35}[g.soil]||0}
+function softness(){return (live16?.soft??1)*({'Packed dirt':.32,Loam:1,Mud:1.85,Sand:1.35}[g.soil]||0)}
 function compactAt(x,z,load,h){
  if(!canDig())return
  if(groundInfo(x,z).material==='Rigid')return
