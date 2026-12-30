@@ -28,6 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{},async()=>{await act('Toggle torch');await wait(/Torch on/);await wait(/Torch cut/)}],
  [{},async()=>{await act('Breaker');await act('Weld');await wait(/Welded #\d+/);await wait(/Target #\d+ · Connected/)}],
  [{"fracture":"Brittle","rupture":6,"toughness":1},async()=>{await wait(/Brittle · fracture 3\.30% · 1000/);await wait(/Impact contacts [1-9]/)}],
+ [{"floors":2},async()=>{await wait(/Collision triangles 16/);await el('#member17').selectOption('52');await act('Breaker');await wait(/Collision triangles 14/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')

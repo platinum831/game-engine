@@ -62,6 +62,7 @@ layers.push(w=>{
   m.frustumCulled=false
   walls.push({m,ribs,points:[a,b,c,a,c,d]})
  }
+ w.walls=walls
  w.render.push(()=>{
   let force=0,live=0
   for(const {m,ribs,points} of walls){
@@ -334,6 +335,53 @@ layers.push(w=>{
  })
  w.updates.push(()=>{const e=w.selected();if(e)w.stats.fracture=w.c.fracture+' · fracture '+(e.limit*100).toFixed(2)+'% · '+Math.round(e.capacity)+' N s'})
 })
+layers.push(w=>{
+ if(!w.walls)return
+ const skins=[]
+ for(const wall of w.walls){
+  const {points,ribs}=wall
+  for(let i=0;i<6;i+=3){
+   const tri=new T.Triangle(points[i].p,points[i+1].p,points[i+2].p)
+   skins.push({wall,tri,box:new T.Box3()})
+  }
+  wall.proxy=new T.Object3D()
+ }
+ w.render.push(()=>{
+  let count=0
+  for(const s of skins)if(s.wall.m.visible){
+   s.box.setFromPoints([s.tri.a,s.tri.b,s.tri.c]).expandByScalar(.065);count++
+  }
+  for(const wall of w.walls){
+   if(!wall.m.visible){wall.rb?.remove();wall.rb=null;continue}
+   const m=wall.proxy,[a,b,c,,,d]=wall.points.map(n=>n.p)
+   const ex=b.clone().sub(a).normalize(),ez=ex.clone().cross(d.clone().sub(a)).normalize(),ey=ez.clone().cross(ex)
+   m.position.copy(a).add(b).add(c).add(d).multiplyScalar(.25)
+   m.scale.set(a.distanceTo(b),a.distanceTo(d),.12)
+   m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(ex,ey,ez))
+   wall.rb??=w.api.box(m,(v,mass,direction)=>{
+    if(v>2)wall.ribs[0].b.v.addScaledVector(direction,Math.min(v,12))
+    if(v*mass>wall.ribs[0].capacity)w.sever(wall.ribs[0],'Panel impact')
+   })
+   wall.rb?.sync()
+  }
+  w.stats.skin='Collision triangles '+count+' · mesh hits '+(w.skinHits||0)
+ })
+ const near=new V()
+ w.skinContact=(u,r,h,resolve)=>{
+  for(const {tri,box,wall} of skins){
+   if(!wall.m.visible||box.distanceToPoint(u.p)>r)continue
+   tri.closestPointToPoint(u.p,near)
+   const normal=u.p.clone().sub(near),d=normal.length()
+   if(!d||d>=r+.06)continue
+   w.skinHits=(w.skinHits||0)+1
+   normal.divideScalar(d)
+   const speed=Math.max(0,-normal.dot(u.v))
+   const n=wall.ribs[0].b
+   n.v.addScaledVector(normal,-speed*u.n.m/n.m)
+   resolve(u,normal,r+.06-d,h,false,'Concrete')
+  }
+ }
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -464,6 +512,7 @@ export function simulate(c,api){
    }
   },
   contact(u,r,h,resolve){
+   w.skinContact?.(u,r,h,resolve)
    w.deckContact?.(u,r,h,resolve)
    for(const e of edges){
     if(e.broken)continue

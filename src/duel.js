@@ -1014,6 +1014,10 @@ function begin17(){
    })
    return {remove:()=>sim.removeBody(rb),sync(){
     rb.position.copy(m.position);rb.quaternion.copy(m.quaternion)
+    if(Math.abs(shape.halfExtents.y*2-m.scale.y)>.002||Math.abs(shape.halfExtents.x*2-m.scale.x)>.002){
+     shape.halfExtents.set(m.scale.x*.5,m.scale.y*.5,m.scale.z*.5)
+     shape.updateConvexPolyhedronRepresentation();shape.updateBoundingSphereRadius();rb.updateBoundingRadius()
+    }
     rb.aabbNeedsUpdate=true
    }}
   }
