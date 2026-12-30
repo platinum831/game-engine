@@ -12,6 +12,7 @@ modes.push("Wheel")
 modes.push("Suspension")
 modes.push("Mesh")
 const specs={
+ hourlyUSD:[65,0,500],scrapPct:[12,0,100],
  loadKN:[1,.01,500],wallMM:[2,.5,10],
  track:[2,1,4],wheelbase:[2.72,1,6],rideOffset:[0,-.2,.2],bump:[.16,.03,.4],droop:[.12,.03,.4],gain:[4,-30,30],springRate:[48000,5000,180000],
  tireRadius:[.38,.18,.9],tireWidth:[.29,.1,.65],spokes:[8,3,24],rimMass:[32,5,160],
@@ -138,7 +139,16 @@ function estimate(r,id,d){
   weakest=Math.min(weakest,capacity)
   e.k*=Math.min(1.5,modulus/200);e.area=area;e.gradeMPa=yieldMPa
  }
- return '\nWeakest member estimate · '+(weakest/1000).toFixed(2)+' kN · axial safety factor '+(weakest/1000/d.loadKN).toFixed(2)
+ const part=r.nodes.filter(n=>n.part15===id)
+ let surface=0
+ for(const f of r.faces.filter(f=>f.part15===id))surface+=new T.Triangle(...[f.a,f.b,f.c].map(k=>new V().copy(r.nodes[k]))).getArea()
+ const tube=d.mode==='Tube frame'
+ const volume=tube?surface*d.wallMM/1000:surface?surface*d.gaugeMM/1000:Math.PI*(d.width**2-d.bolts*(d.holeMM/1000)**2)*d.depth/4
+ const mass=volume*density
+ const material=mass*unit*(1+d.scrapPct/100)
+ const labor=(.1+total/120+beams.length/600+(d.mode==='Bolt circle'?d.bolts*.025:0))*d.hourlyUSD
+ for(const n of part)n.m=Math.max(.5,mass/part.length)
+ return '\n'+mass.toFixed(2)+' kg stock · material $'+material.toFixed(2)+' · fabrication $'+labor.toFixed(2)+' · total $'+(material+labor).toFixed(2)+'\nWeakest member estimate · '+(weakest/1000).toFixed(2)+' kN · axial safety factor '+(weakest/1000/d.loadKN).toFixed(2)
 }
 function geometry(d){
  switch(d.mode){

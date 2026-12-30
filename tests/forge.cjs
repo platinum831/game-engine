@@ -26,6 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await el('#fExplode').fill('65');assert.match(await read(),/exploded preview/)},
  async()=>{await fill('x',5);assert.match(await read(),/Incompatible/);await fill('x',0);assert.match(await read(),/fit check passed/)},
  async()=>{const before=await read();await fill('loadKN',25);assert.match(await read(),/axial safety factor/);assert.notEqual(await read(),before)},
+ async()=>{const before=await read();await fill('hourlyUSD',100);assert.match(await read(),/material \$.*fabrication \$.*total \$/);assert.notEqual(await read(),before)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()
