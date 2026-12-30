@@ -18,6 +18,7 @@ const fields=[
  ['charge','12 V battery Ah',45,0,60],
  ['alternator','Alternator','Online',['Online','Failed']],
  ...['pump','ecu','starter'].map(k=>['wire'+k,'Battery → '+k,'Connected',['Connected','Open']]),
+ ['fusepump','Pump fuse A',10,0,50],['fuseecu','ECU fuse A',5,0,50],['fusestarter','Starter fuse A',200,0,300],
  // fields
 ]
 function settings(o){
@@ -58,7 +59,14 @@ function show(m,lines){
   hud=document.createElement('details');hud.id='drive14'
   hud.style.cssText='position:fixed;bottom:96px;right:14px;z-index:1001;max-height:54vh;overflow:auto;max-width:360px;background:#101e2bf5;color:#b6f3dc;padding:10px;border-radius:8px;font:12px/1.5 monospace;pointer-events:auto'
   hud.innerHTML='<summary style="cursor:pointer">Mechanics</summary><pre style="white-space:pre-wrap"></pre>'
-  // controls
+   const action=(name,fn)=>{
+   const button=document.createElement('button')
+   button.textContent=name;button.type='button'
+   button.onclick=()=>{if(current)fn(current);button.blur()}
+   hud.append(button);return button
+  }
+  action('Replace fuses',m=>m.fuses={pump:10,ecu:5,starter:200})
+ // controls
   document.body.append(hud)
  }
  if(current===m&&performance.now()<(m.nextDraw||0))return
@@ -81,6 +89,7 @@ export function machine(state,o){
  m.filter=c.filter/100
  m.ah=c.charge;m.alternatorFault=c.alternator==='Failed';m.running=m.ah>1.5
  m.wires=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['wire'+k]==='Connected']))
+ m.fuses=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['fuse'+k]]))
  // init
  return m
 }
@@ -122,6 +131,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Fuel rail '+m.pressure.toFixed(2)+' bar')
   lines.push('Battery '+m.ah.toFixed(4)+' Ah · '+m.volts.toFixed(1)+' V · '+(m.volts===14?'charging':'discharging'))
   lines.push('Open circuits · '+(Object.keys(m.wires).filter(k=>!m.wires[k]).join(', ')||'none'))
+  lines.push('Fuses · '+Object.entries(m.fuses).map(([k,a])=>k+' '+(a?a+' A':'BLOWN')).join(' / '))
  // readout
   show(m,lines)
  }

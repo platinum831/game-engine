@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **220** ・ 🟡 Partial **16** ・ 🔵 Planned **222** ・ ⚪ Later **3**
+🟢 Available **221** ・ 🟡 Partial **15** ・ 🔵 Planned **222** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -373,7 +373,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Functional fuel delivery systems | Advanced mechanical systems | 🟢 Available |
 | Battery and alternator simulation | Advanced mechanical systems | 🟢 Available |
 | Electrical wiring editor | Advanced mechanical systems | 🟢 Available |
-| Functional fuse boxes | Advanced mechanical systems | 🟡 Partial |
+| Functional fuse boxes | Advanced mechanical systems | 🟢 Available |
 | Starter motor simulation | Advanced mechanical systems | 🟡 Partial |
 | ECU programming and tuning | Advanced mechanical systems | 🟡 Partial |
 | Automatic transmission internals | Advanced mechanical systems | 🟡 Partial |

@@ -43,6 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await drive({filter:50},()=>observe(/Combustion 50.0%[\s\S]*Fuel rail 1.50 bar/))},
  async()=>{await drive({alternator:'Failed'},()=>observe(/Battery 44\.\d+ Ah · 12.6 V · discharging/));await drive({},()=>observe(/14.0 V · charging/))},
  async()=>{await drive({wirepump:'Open'},()=>observe(/Combustion 0.0%[\s\S]*Fuel rail 0.00 bar[\s\S]*Open circuits · pump/))},
+ async()=>{await drive({fusepump:4},async()=>{await observe(/pump BLOWN/);await p.getByText('Replace fuses',{exact:true}).click();await observe(/pump 10 A/)})},
  // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}
