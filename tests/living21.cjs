@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const cases=[]
 cases.push(async()=>{await drive('tree');await wait(/travel [1-9]/);await act('Stop traffic');await wait(/Hold/)})
 cases.push(async()=>{await drive('sense');await wait(/Sensor visual|Sensor engine/)})
+cases.push(async()=>{await drive('ped');await wait(/waiting · X [56]\./)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

@@ -96,4 +96,35 @@ feature('sense','AI perception',w=>{
   w.stats.sense='Sensor '+(sight?'visual':heard?'engine':w.lastSeen&&w.time-w.lastSeen.at<3?'memory':'clear')+' · '+range.toFixed(1)+' m'
  })
 })
+function walker(w,color){
+ const group=new T.Group();w.root.add(group)
+ w.box(.43,.65,.26,color,group).position.y=1
+ w.box(.32,.32,.32,0xcb9472,group).position.y=1.51
+ const limbs=[]
+ for(const side of [-1,1])for(const arm of [false,true]){
+  const joint=new T.Group();group.add(joint);joint.position.set(side*(arm?.29:.11),arm?1.28:.7,0)
+  w.box(.14,.65,.16,arm?color:0x293752,joint).position.y=-.325
+  limbs.push([joint,arm?-side:side])
+ }
+ return (v,heading,moving)=>{
+  w.place(group,v);group.rotation.y=heading
+  for(const [joint,k] of limbs)joint.rotation.x=moving?k*.57*Math.sin(w.time*9):0
+ }
+}
+function near(w,v,r){return w.fleet.some(s=>distance(s.mesh.position,v)<r)}
+feature('ped','Pedestrian crossings',w=>{
+ const people=[-1,1].map(side=>({side,x:side*8,draw:walker(w,side<0?0xe49537:0x327cb0)}))
+ for(let i=-8;i<=8;i++)w.place(w.box(.5,.025,2,0xf0edda),w.point(i,-10),.015)
+ w.ticks.push(dt=>{
+  let waiting=0
+  for(const a of people){
+   const v=w.point(a.x,-10+a.side*.4),blocked=near(w,v,3)
+   if(blocked)waiting++;else a.x-=dt*a.side*1.7
+   if(a.x*a.side< -8)a.side*=-1
+   if(w.car&&distance(w.car.mesh.position,v)<5)w.stop=true
+   a.draw(v,-a.side*Math.PI/2,!blocked)
+  }
+  w.stats.ped='Crosswalk '+waiting+' waiting · X '+people[1].x.toFixed(1)
+ })
+})
 // tools
