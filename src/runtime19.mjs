@@ -482,5 +482,68 @@ add('timing','Physics bottleneck analyzer',w=>{
   totals={};ticks=0
  })
 })
+function save19(name,value){
+ const a=document.createElement('a')
+ a.download=name+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+add('dumps','Crash dump analyzer',w=>{
+ const history=[]
+ let frozen
+ function analyze(d){
+  if(d?.format!=='Relay dump 1'||!Array.isArray(d.frames)||!d.frames.length||d.frames.length>120)throw Error()
+  let max=0,bad=0,broken=0
+  for(const frame of d.frames){
+   if(!Number.isInteger(frame.tick)||!Array.isArray(frame.fleet))throw Error()
+   for(const car of frame.fleet){
+    if(![car.speed,car.bad,car.broken].every(Number.isFinite))throw Error()
+    max=Math.max(max,car.speed);bad=Math.max(bad,car.bad);broken=Math.max(broken,car.broken)
+   }
+  }
+  return d.frames.length+' samples · peak node '+max.toFixed(1)+' m/s · '+bad+' invalid nodes · '+broken+' broken beams · '+String(d.reason).slice(0,240)
+ }
+ function snapshot(reason){
+  return {format:'Relay dump 1',reason,scene:w.g.title,settings:w.c,frames:history.slice()}
+ }
+ function freeze(reason){
+  if(frozen||!history.length)return
+  frozen=snapshot(reason);w.stats.dumps=analyze(frozen)
+  w.hud.querySelector('div').textContent=w.stats.dumps
+ }
+ const error=e=>freeze(e.error?.stack||e.message||String(e.reason))
+ for(const k of ['error','unhandledrejection']){
+  window.addEventListener(k,error)
+  w.clean.push(()=>window.removeEventListener(k,error))
+ }
+ w.post.push(()=>{
+  if(frozen)return
+  const fleet=w.fleet.map(s=>{
+   let speed=0,bad=0
+   for(const n of s.nodes){
+    const v=n.v.length()
+    if(Number.isFinite(v+n.p.lengthSq()))speed=Math.max(speed,v)
+    else bad++
+   }
+   return {position:s.mesh.position.toArray(),bad,speed,broken:s.beams.filter(b=>b.broken).length}
+  })
+  history.push({tick:w.steps,fleet});if(history.length>120)history.shift()
+  if(fleet.some(s=>s.bad))freeze('Non-finite state at tick '+w.steps)
+ })
+ w.action('Save dump',()=>{
+  if(!history.length)return
+  const dump=frozen||snapshot('Manual capture')
+  w.stats.dumps=analyze(dump);save19('Relay-dump',dump)
+ })
+ const input=document.createElement('input')
+ input.type='file';input.accept='.json';input.hidden=true;w.hud.append(input)
+ input.onchange=async()=>{
+  try{
+   const f=input.files[0];if(f.size>8e6)throw Error()
+   w.stats.dumps='Imported '+analyze(JSON.parse(await f.text()))
+  }catch{w.stats.dumps='Invalid dump or over 8 MB'}
+  input.value=''
+ }
+ w.action('Analyze dump',()=>input.click())
+})
 // modules
 
