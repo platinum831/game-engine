@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **266** ・ 🟡 Partial **6** ・ 🔵 Planned **186** ・ ⚪ Later **3**
+🟢 Available **267** ・ 🟡 Partial **6** ・ 🔵 Planned **185** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -435,7 +435,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Water pressure simulation | Advanced world simulation | 🟢 Available |
 | Destructible dams | Advanced world simulation | 🟢 Available |
 | Dynamic river formation | Advanced world simulation | 🟢 Available |
-| Ocean waves | Advanced world simulation | 🔵 Planned |
+| Ocean waves | Advanced world simulation | 🟢 Available |
 | Underwater environments | Advanced world simulation | 🔵 Planned |
 | Floating debris | Advanced world simulation | 🔵 Planned |
 | Contaminated ground from spilled fluids | Advanced world simulation | 🔵 Planned |

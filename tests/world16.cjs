@@ -30,6 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['pressure',async()=>{await wait(/Hydrostatic [1-9]/)}],
  ['dam',async()=>{await wait(/Holding/);await act('Breach dam');await wait(/Breached · head [01]\./)}],
  ['river',async()=>{await wait(/Channel [2-9]\.\d m · sediment (?!0\.00)/)}],
+ ['ocean',async()=>{await wait(/Swell -0\.[1-9]/);await wait(/Swell 0\.[1-9]/)}],
  ]
  for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('worldLab')

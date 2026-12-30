@@ -22,6 +22,7 @@ export function configure(old,save){
  <label>Seconds / season<input type="number" id="period16" value="60" min="2" max="3600" required></label>
  <label>Wind m/s<input type="number" id="wind16" value="38" min="0" max="95" required></label>
  <label>Sea level m<input type="number" id="sea16" value="0.35" min="-10" max="10" step="0.05" required></label>
+ <label>Swell m<input id="swell16" type="number" value="0.55" min="0" max="4" step=".05" required></label>
  <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
@@ -364,6 +365,18 @@ feature('river','River formation',w=>{
   }
   w.upload()
   w.stats.river='Channel '+(route.length*.5).toFixed(1)+' m · sediment '+sediment.toFixed(2)+' m³'
+ }
+})
+feature('ocean','Ocean waves',w=>{
+ const amplitude=w.c.swell16??.55
+ w.swell=(x,z)=>amplitude*(.65*Math.sin(.35*x+.29*z-2.11*w.time)+.35*Math.sin(.18*x-.72*z-2.7*w.time))
+ return dt=>{
+  const p=w.p,level=w.wave(p.x,p.z),h=w.swell(p.x,p.z)
+  if(level>p.y-.85){
+   const slope=w.swell(p.x+.5,p.z)-w.swell(p.x-.5,p.z)
+   w.push(-slope*4,h*2,h*1.3,dt)
+  }
+  w.stats.swell='Swell '+h.toFixed(2)+' m · water '+level.toFixed(2)+' m'
  }
 })
 // layers
