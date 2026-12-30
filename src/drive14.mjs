@@ -27,6 +27,7 @@ const fields=[
  ['portalType','Axle ends','Direct',['Direct','Portal']],
  ['mode','Propulsion','Combustion',['Combustion','Hybrid','EV']],['packEnergy','Traction pack kWh',20,0,40],
  ['recovery','Regeneration %',80,0,100],
+ ['odometer','Starting odometer km',0,0,10000000],['interval','Service interval km',10000,1,1000000],['since','Since last service km',0,0,1000000],
  // fields
 ]
 function settings(o){
@@ -76,11 +77,14 @@ function show(m,lines){
   action('Replace fuses',m=>m.fuses={pump:10,ecu:5,starter:200})
   action('Start engine',m=>{m.start=true;m.crankLeft=2})
   action('Stop engine',m=>{m.running=false;m.start=false;m.crankLeft=0;m.crank=0})
-  action('Cycle range',m=>{if(m.speed<5)m.range=({Stock:'2H','2H':'4H','4H':'4L','4L':'Stock'})[m.range]})
+  action('Cycle range',m=>{if(m.speed<5){m.range=({Stock:'2H','2H':'4H','4H':'4L','4L':'Stock'})[m.range];m.note=''}else m.note='Slow below 5 km/h to shift range'})
+  action('Service vehicle',m=>{
+   if(m.speed>2){m.note='Stop before servicing';return}
+   m.service();m.c.oil=100;m.timingLife=1;m.snapped=false;m.note='Serviced · oil, timing drive, filter and coolant'
+  })
  // controls
   document.body.append(hud)
  }
- if(current===m&&performance.now()<(m.nextDraw||0))return
  current=m;m.nextDraw=performance.now()+95
  hud.firstChild.textContent='Mechanics · '+Math.round(m.rpm)+' rpm · '+Math.round(m.speed)+' km/h'
  hud.querySelector('pre').textContent=lines.join('\n')
@@ -109,6 +113,7 @@ export function machine(state,o){
  m.portal=c.portalType==='Portal'
  m.mode=c.mode;m.kwh=c.packEnergy
  m.recovery=c.recovery/100
+ m.km=c.odometer;m.interval=c.interval;m.next=m.km+c.interval-c.since
  // init
  return m
 }
@@ -149,8 +154,9 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.selectedGear=o.rig?state.gear:Math.max(0,state.gear-1)
  m.selectedRatio=state.ratios[m.selectedGear]||1
  m.inputRPM=state.inputRPM
- if(m.mode==='EV'){m.running=false;heat=20;oil=1}
+ if(m.mode==='EV'){m.running=false;heat=20;oil=1;m.start=false}
  m.driven=!state.shaftBroken&&state.shaft!==0&&(state.hubs?state.hubs.some(u=>u.active&&u.drive14&&u.load>0):state.grounded)
+ if(m.due)m.filter=Math.max(0,m.filter-dt*m.speed/3600/c.interval*.2)
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -169,11 +175,11 @@ export function engine(state,o,dt,gas,speed,brake,active){
  if(m.mode==='EV')factor=0
  // output
  m.factor=factor
- if(active){
+ if(active&&(m!==current||performance.now()>=(m.nextDraw||0))){
   const lines=['Combustion '+(factor*100).toFixed(1)+'%','Cylinder · stroke · travel']
   for(const [i,x] of m.cylinders.entries())lines.push((i+1)+' '+(x.powerStroke?'power':'return')+' '+Math.round(100*x.travel)+'%')
    lines.push('Rods intact '+m.cylinders.filter(x=>x.rod>0).length+'/'+c.cylinders+' · oil '+Math.round(oil*100)+'%')
-  lines.push('Piston 1 '+Math.floor(m.cylinders[0].piston*100)+'% · '+heat.toFixed(1)+' °C')
+  lines.push('Piston 1 '+Math.floor(m.cylinders[0].piston*100)+'% · '+m.temperature.toFixed(1)+' °C')
   if(m.blown)lines.push('Head gasket blown · cylinders 1–2 leaking')
   lines.push(c.timing+(m.snapped?' snapped · no valve timing':' synchronized'))
   lines.push('Compression bar · '+m.cylinders.map(x=>x.bar.toFixed(1)).join(' / '))
@@ -191,6 +197,8 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Hub ×'+m.hub.toFixed(1)+' · lift '+(m.portal?100:0)+' mm')
   lines.push(m.mode+' · motor '+Math.round(m.motor)+' Nm · '+m.kwh.toFixed(4)+' kWh')
   lines.push('Regen '+m.regen.toFixed(0)+' Nm · recovered '+(m.recovered||0).toFixed(3)+' Wh')
+  lines.push('Distance '+m.km.toFixed(2)+' km · '+(m.due?'SERVICE DUE':'service in '+(m.next-m.km).toFixed(1)+' km'))
+  if(m.note)lines.push(m.note)
  // readout
   show(m,lines)
  }

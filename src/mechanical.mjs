@@ -5,7 +5,7 @@ export class Machine {
  step(dt,{rpm=1000,gas=.5,heat=90,oil=1,impact=0,brake=0,speed=0}={}){
  if(!(dt>0&&dt<=1)) throw RangeError('Step must be in (0,1]')
  const wear=(v,rate)=>Math.max(0,v-dt*Math.max(0,rate))
- this.angle=((this.angle||0)+rpm*6*dt)%720
+ this.angle=((this.angle||0)+(this.running===false?(this.start?220:0):rpm)*6*dt)%720
  const ambientHeat=heat
  heat+=12*(6-(this.coolant??6))
  let output=0
@@ -13,7 +13,7 @@ export class Machine {
  const phase=(this.angle+720*i/this.cylinders.length)%720
  c.travel=(1-Math.cos(phase*Math.PI/180))/2
  c.powerStroke=phase<180
- if(this.mode!=='EV'){
+ if(this.mode!=='EV'&&this.running!==false){
  c.rod=wear(c.rod,(rpm/8000-1+(.5-Math.min(.5,oil)))*2*(1+i*.02))
  c.piston=wear(c.piston,(heat-125)*gas/100)
  if(heat>145)this.blown=true
@@ -91,7 +91,7 @@ export class Machine {
  this.due=this.km>=(this.next??10000)
  }
  service(){
- this.next=(this.km||0)+10000
+ this.next=(this.km||0)+(this.interval??10000)
  this.due=false
  this.filter=1
  this.coolant=6
