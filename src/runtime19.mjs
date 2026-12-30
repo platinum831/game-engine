@@ -17,6 +17,7 @@ export function editor(old,save){
  </style><h2>Simulation runtime</h2><p>Apply to keep your scene or start a new vehicle test range. The range replaces the scene. Undo restores it. Enable features here and press Play.</p>
  <article>${features.map(t=>'<label><input type="checkbox" name="'+t.id+'">'+t.title+'</label>').join('')}
  <label>Physics Hz<select name="hz"><option>120</option><option>60</option><option>240</option></select></label><label>Render cap<select name="cap"><option>60</option><option>30</option><option>90</option><option>144</option></select></label>
+ <label>Rebase grid m<input type="number" name="gridSize" min="8" max="4096" value="16" required></label>
  <!-- fields --></article><footer><button id="cancel19">Cancel</button><button id="clear19">Clear options</button><button id="range19">New test range</button><button id="apply19">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -315,6 +316,24 @@ add('disk','Disk world streaming',w=>{
  w.action('Reload sectors',w.reload)
  w.draw.push(()=>w.stats.disk='Sector reads '+loaded+' · writes '+saved)
  w.clean.push(()=>db?.close())
+})
+add('origin','Floating render origin',w=>{
+ // Preserve double precision simulation coordinates and subtract the same origin from all render transforms.
+ const shift=new V(),old=new V(),eye=new V(),sunTarget=new V()
+ w.rebase=()=>{
+  const p=w.player().position,size=w.c.gridSize||16
+  shift.set(Math.round(p.x/size)*size,0,Math.round(p.z/size)*size)
+  old.copy(w.scene.position);eye.copy(w.camera.position)
+  w.scene.position.sub(shift);w.camera.position.sub(shift)
+  if(!w.sun.target.parent){sunTarget.copy(w.sun.target.position);w.sun.target.position.sub(shift);w.sun.target.updateMatrixWorld()}
+  w.camera.updateMatrixWorld();w.scene.updateMatrixWorld(true)
+  w.stats.origin='Origin '+shift.x+' / '+shift.z+' m · local Z '+(p.z-shift.z).toFixed(2)
+ }
+ w.restore=()=>{
+  w.scene.position.copy(old);w.camera.position.copy(eye)
+  if(!w.sun.target.parent){w.sun.target.position.copy(sunTarget);w.sun.target.updateMatrixWorld()}
+  w.scene.updateMatrixWorld(true);w.camera.updateMatrixWorld()
+ }
 })
 // modules
 

@@ -1044,7 +1044,7 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
- perf=runtime19.start(g.runtime19,{g,scene,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
+ perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
   reload(){for(const {m,rb} of tiles.values()){if(rb)sim.removeBody(rb);release(m)}tiles.clear();lastTile='';stream()},
   impulse(x,y,z){if(car){body.velocity.x+=x;body.velocity.y+=y;body.velocity.z+=z}
    if(rig)for(const u of rig.nodes){u.v.x+=x;u.v.y+=y;u.v.z+=z}}
@@ -3343,7 +3343,8 @@ function renderViews(){
  renderer.info.autoReset=false
  renderer.info.reset()
  fx18?.before(frame18)
- stage7.render(renderer,scene,camera,sun,g,fx18)
+ perf?.rebase?.()
+ try{stage7.render(renderer,scene,camera,sun,g,fx18)}finally{perf?.restore?.()}
  fx18?.after()
  const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*.31)
  if(running&&(rig||car)&&g.mirror==='On')stage7.mirror(renderer,scene,player,rig,w,h)
