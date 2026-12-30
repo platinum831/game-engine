@@ -36,6 +36,7 @@ export function editor(old,save){
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()
 }
 const common=`
+uniform bool cabin18;
 varying vec2 uv18;
 uniform sampler2D colorTex,depthTex,history;
 uniform mat4 vp,invVP,previous;
@@ -518,6 +519,48 @@ add('glass','Windshield refraction',`
   m.material=glass;f.clean.push(()=>{m.material=old;glass.dispose()})
  }
  f.pre.push(()=>f.stats.glass=f.uniforms.cabin18.value?'Glass · IOR 1.52':'Glass · exterior')
-},'uniform bool cabin18;')
+})
+function rain(f){
+ if(f.rain)return
+ cabin(f)
+ const data=new Uint8Array(256*128)
+ const tex=new T.DataTexture(data,256,128,T.RedFormat)
+ tex.magFilter=tex.minFilter=T.LinearFilter
+ f.uniform('rain18',tex)
+ let wash=0
+ f.action('Washer spray',()=>wash=2)
+ const drops=[]
+ function spawn(n){
+  while(n-->0&&drops.length<280)drops.push({x:Math.random()*256,y:Math.random()*128,r:Math.random()*1.5+.55})
+ }
+ f.rain=drops
+ f.pre.push(dt=>{
+  const s=f.state()
+  if(s.weather==='Rain'||wash>0)spawn(Math.ceil(dt*95))
+  wash-=dt
+  data.fill(0)
+  for(let i=drops.length-1;i>=0;i--){
+   const d=drops[i]
+   d.y+=dt*(Math.abs(s.speed)*.4-2.5)*d.r*d.r;d.x+=dt*(d.x-128)*.022
+   if(d.y<0||d.y>128||d.x<0||d.x>256||f.swept?.(d)){drops.splice(i,1);continue}
+   for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){
+    const x=Math.floor(d.x)+k,y=Math.floor(d.y)+j
+    if(x<0||y<0||x>=256||y>=128)continue
+    const h=1-((x-d.x)**2+(y-d.y)**2)/(d.r*d.r)
+    if(h>0)data[x+y*256]=Math.round(255*Math.sqrt(h))
+   }
+  }
+  tex.needsUpdate=true
+  f.stats.drops='Glass drops '+drops.length
+ })
+ f.clean.push(()=>tex.dispose())
+}
+const rainShader=`
+ if(cabin18){
+  float h=texture2D(rain18,uv).r;
+  vec2 n=vec2(texture2D(rain18,uv+vec2(.004,0.)).r-h,texture2D(rain18,uv+vec2(0.,.008)).r-h);
+  col=mix(col,texture2D(colorTex,uv+n*.032).rgb+max(n.y,0.)*.65,min(1.,h*2.));
+ }`
+add('drops','Rain droplets',rainShader,rain,'uniform sampler2D rain18;')
 // passes
 
