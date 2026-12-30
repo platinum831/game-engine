@@ -233,5 +233,40 @@ add('dynamic','Dynamic resolution','',f=>{
  })
  f.clean.push(()=>f.r.setPixelRatio(start))
 })
+// Ballistic motion and recycling are evaluated per vertex on the GPU.
+function plume(f,count,smoke=false){
+ const geometry=new T.BufferGeometry(),seeds=new Float32Array(count*3)
+ for(let i=0;i<seeds.length;i++)seeds[i]=((i*16807+23)%65521)/65521
+ geometry.setAttribute('position',new T.BufferAttribute(seeds,3))
+ const uniforms={clock:{value:0},origin:{value:new V()},side:{value:new V()},motion:{value:new V()},strength:{value:0}}
+ const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
+ vertexShader:`uniform float clock,strength;uniform vec3 origin,side,motion;varying float fade;
+ void main(){
+  float t=fract(clock*${smoke?'.54':'1.15'}+position.x);
+  vec3 v=motion+vec3((position.y-.5)*2.,.3+position.z*1.7,(position.x-.5)*2.);
+  vec3 p=origin+side*sign(position.y-.5)+v*t;
+  p.y+=${smoke?'t*t*.65':'-1.25*t*t'};
+  vec4 eye=modelViewMatrix*vec4(p,1.);
+  gl_Position=projectionMatrix*eye;
+  gl_PointSize=clamp((${smoke?'24.+t*245.':'6.+position.z*24.'})/max(1.,-eye.z),1.,90.);
+  fade=strength*(1.-t);
+ }`,fragmentShader:`varying float fade;void main(){
+  float a=1.-smoothstep(.05,.5,length(gl_PointCoord-.5));
+  gl_FragColor=vec4(${smoke?'.67,.71,.73':'.74,.54,.32'},a*fade*${smoke?'.095':'.52'});
+ }`})
+ const points=new T.Points(geometry,mat);points.frustumCulled=false;f.scene.add(points)
+ f.clean.push(()=>{points.removeFromParent();mat.dispose();geometry.dispose()})
+ f.pre.push(()=>{
+  const player=f.player(),q=f.rig()?.rotation||player.quaternion,s=f.state()
+  uniforms.clock.value=f.time
+  uniforms.origin.value.set(0,-.58,1.35).applyQuaternion(q).add(player.position)
+  uniforms.side.value.set(.9,0,0).applyQuaternion(q)
+  uniforms.motion.value.set(0,0,clamp(Math.abs(s.speed)*.55,1,12)).applyQuaternion(q)
+  uniforms.strength.value=smoke?f.smoke||0:clamp(Math.abs(s.speed)*.38,0,1)
+  points.visible=uniforms.strength.value>.005
+  if(!smoke)f.stats.gpu='GPU dust · '+(points.visible?count:0)+' particles'
+ })
+}
+add('gpu','GPU particles','',f=>plume(f,2048))
 // passes
 

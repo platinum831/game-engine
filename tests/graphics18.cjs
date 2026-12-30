@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['rays',async()=>{await wait(/WebGL rays · [1-9]/)}],
  ['taa',async()=>{await wait(/TAA · sample [2-8]/)}],
  ['dynamic',async()=>{await wait(/Render scale [5-9]\d%/)}],
+ ['gpu',async()=>{await wait(/2048 particles/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')
