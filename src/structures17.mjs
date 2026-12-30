@@ -13,6 +13,7 @@ const fields=[
  ['rating','Load limit (t)',8,.1,100],
  ['yieldPct','Steel yield %',.45,.05,6],
  ['cascade','Failure transfer %',20,0,100],
+ ['fracture','Fracture mode',['Ductile','Brittle','Fatigue']],['rupture','Failure strain %',10.5,.1,60],['toughness','Impact limit kN s',6.4,.1,100],
  // controls
 ]
 export function editor(saved,apply){
@@ -226,7 +227,7 @@ layers.push(w=>{
  })
 })
 layers.push(w=>{
- if(w.c.material!=='Steel')return
+ if(w.c.material!=='Steel'||w.c.fracture==='Brittle')return
  const yielded=new Set()
  w.hooks.push((e,h)=>{
   if(e.tension||Math.abs(e.strain)<w.c.yieldPct/100||Math.abs(e.strain)>e.limit)return
@@ -321,6 +322,18 @@ layers.push(w=>{
   w.rejoin(e,.8);w.stats.weld='Welded #'+e.id+' · 80% strength';w.api.burst(e.mesh.position,'Fire',5)
  })
 })
+layers.push(w=>{
+ for(const e of w.edges){
+  e.limit=w.c.rupture/100
+  e.capacity=1000*w.c.toughness
+  if(w.c.fracture==='Brittle')e.limit*=.55
+ }
+ if(w.c.fracture==='Fatigue')w.hooks.push((e,h)=>{
+  e.cycles=(e.cycles||0)+h*Math.pow(Math.abs(e.strain)/e.limit,2)*3
+  if(e.cycles>=1)w.sever(e,'Fatigue')
+ })
+ w.updates.push(()=>{const e=w.selected();if(e)w.stats.fracture=w.c.fracture+' · fracture '+(e.limit*100).toFixed(2)+'% · '+Math.round(e.capacity)+' N s'})
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -384,7 +397,7 @@ export function simulate(c,api){
   const impulse=velocity*mass
   for(const n of [e.a,e.b])if(!n.fixed)n.v.addScaledVector(where,Math.min(14,impulse/(n.m*2)))
   e.impact=(e.impact||0)+impulse
-  if(e.impact>6400)sever(e,'Impact')
+  if(e.impact>(e.capacity??6400))sever(e,'Impact')
  }
  function draw(){
   for(const e of edges){
