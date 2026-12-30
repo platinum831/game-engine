@@ -681,6 +681,47 @@ export function migrate(scene){
 tool('Migration',({panel,g})=>{
  panel.textContent='Current project schema '+(g.relaySchema??'unversioned')+' · Relay upgrades legacy transforms, scene defaults and Lua fields when opening projects. Save a new copy to persist the upgrade. The original file stays unchanged.'
 })
+export function buildProfile(g){
+ const profile=g.profiles20?.find(p=>p.name===g.active20)
+ if(!profile)return g
+ const data=structuredClone(g)
+ for(const scene of [data,...(data.levels||[])]){
+  scene.detailPreset=profile.quality;scene.cam=profile.camera
+  if(profile.release){
+   delete scene.windows20
+   for(const k of ['bench','regression','repeatRun','memory','timing','dumps'])if(scene.runtime19)scene.runtime19[k]=false
+  }
+  delete scene.profiles20;delete scene.project20
+ }
+ return data
+}
+tool('Build profiles',({g,panel,q,commit,say})=>{
+ panel.innerHTML=`<p>Active profile applies on game export. Project settings stay unchanged.</p>
+ <select id="profiles20"></select><label>Name<input id="profileName" value="Release"></label>
+ <label>Quality<select id="quality20"><option>Economy</option><option>Balanced</option><option>High</option><option>Adaptive</option></select></label>
+ <label>Camera<select id="camera20"><option>Third person</option><option>First person</option><option>Overhead</option></select></label>
+ <label><input checked type="checkbox" id="release20">Exclude dashboards and profiling tests</label>
+ <button id="use20">Save and activate</button><button id="disable20">Use project settings</button>`
+ const sel=q('#profiles20')
+ function refresh(){
+  sel.replaceChildren(new Option('New profile',''))
+  for(const p of g.profiles20||[])sel.add(new Option(p.name,p.name))
+  sel.value=g.active20||'';sel.onchange()
+ }
+ sel.onchange=()=>{
+  const p=g.profiles20?.find(p=>p.name===sel.value)
+  q('#profileName').value=p?.name||'Release';q('#quality20').value=p?.quality||'Economy';q('#camera20').value=p?.camera||'Third person';q('#release20').checked=p?.release??true
+ }
+ refresh()
+ q('#disable20').onclick=()=>{commit(()=>delete g.active20);refresh();say('Project settings')}
+ q('#use20').onclick=()=>{
+  const name=q('#profileName').value.trim()
+  if(!name)return say('Name required')
+  const p={name,quality:q('#quality20').value,camera:q('#camera20').value,release:q('#release20').checked}
+  commit(()=>{g.profiles20=[...(g.profiles20||[]).filter(a=>a.name!==name),p];g.active20=name})
+  refresh();say('Active '+name)
+ }
+})
 // tools
 export function start(api){
  const cleanup=[]
