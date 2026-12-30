@@ -349,6 +349,30 @@ live.push(api=>{
   }
  })
 })
+configTool('IK','ik20',{upper:.62,lower:.54,x:.77,y:.44,travel:.2,flip:false},
+ s=>[s.upper,s.lower,s.x,s.y,s.travel].every(Number.isFinite)&&s.upper>0&&s.lower>0,
+ 'Two-link roof boom in meters. X and Y set the target relative to its base. Speed shifts the target vertically by up to travel. Flip reverses elbow bend.')
+live.push(api=>{
+ const c=api.g.ik20
+ if(!c)return
+ return mount(api,(root,add)=>{
+  const base=new T.Bone(),elbow=new T.Bone()
+  root.add(base);base.position.y=1.05;base.add(elbow);elbow.position.x=c.upper
+  add(base,c.upper,.08,.1,0xe67132).position.x=c.upper/2
+  add(elbow,c.lower,.06,.08,0xfcb936).position.x=c.lower/2
+  const end=add(elbow,.09,.09,.09,0xffffff);end.position.x=c.lower
+  const target=add(root,.05,.05,.05,0x1ed388)
+  return r=>{
+   const a=c.upper,b=c.lower,x=c.x,y=c.y+Math.min(1,r.speed/15)*c.travel
+   const beta=(c.flip?-1:1)*Math.acos(T.MathUtils.clamp((x*x+y*y-a*a-b*b)/(2*a*b),-1,1))
+   base.rotation.z=Math.atan2(y,x)-Math.atan2(b*Math.sin(beta),a+b*Math.cos(beta))
+   elbow.rotation.z=beta
+   target.position.set(x,1.05+y,0)
+   const error=end.getWorldPosition(new T.Vector3()).distanceTo(target.getWorldPosition(new T.Vector3()))
+   document.body.dataset.ik20=error.toFixed(5)
+  }
+ })
+})
 // tools
 export function start(api){
  const cleanup=[]

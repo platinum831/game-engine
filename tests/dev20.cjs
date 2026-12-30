@@ -22,6 +22,7 @@ cases.push(async()=>{await el('#source20').fill('message="before"');await click(
 cases.push(async()=>{await tab('Shader graph');await click('addNode');await click('compile20');await status('Applied 3');await drive();await p.waitForFunction(()=>document.body.dataset.shader20==='compiled')})
 cases.push(async()=>{await tab('Material graph');await el('#ends20 select').first().selectOption('0');await click('compile20');await drive();await p.waitForFunction(()=>parseFloat(document.body.dataset.material20)>0)})
 cases.push(async()=>{await tab('State machine');await click('applyConfig');await status('Saved');await drive();await p.waitForFunction(()=>/^Raised 0\.[1-9]/.test(document.body.dataset.wing20))})
+cases.push(async()=>{await tab('IK');await click('applyConfig');await drive();await p.waitForFunction(()=>document.body.dataset.ik20==='0.00000')})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
