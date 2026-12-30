@@ -10,6 +10,7 @@ const fields=[
  ['gasket','Head gasket','Intact',['Intact','Blown']],
  ['timing','Cam drive','Belt',['Belt','Chain']],
  ['timingLife','Timing drive health %',100,0,100],
+ ['rings','Ring seal %',100,0,100],
  // fields
 ]
 function settings(o){
@@ -67,6 +68,7 @@ export function machine(state,o){
  m.block=c.temperature
  m.blown=c.gasket==='Blown'
  m.chain=c.timing==='Chain';m.timingLife=c.timingLife/100
+ for(const cyl of m.cylinders)cyl.rings=c.rings/100
  // init
  return m
 }
@@ -92,6 +94,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Piston 1 '+Math.floor(m.cylinders[0].piston*100)+'% · '+heat.toFixed(1)+' °C')
   if(m.blown)lines.push('Head gasket blown · cylinders 1–2 leaking')
   lines.push(c.timing+(m.snapped?' snapped · no valve timing':' synchronized'))
+  lines.push('Compression bar · '+m.cylinders.map(x=>x.bar.toFixed(1)).join(' / '))
  // readout
   show(m,lines)
  }
