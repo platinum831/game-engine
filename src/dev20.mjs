@@ -518,6 +518,25 @@ live.push(api=>{
   }
  })
 })
+tool('Git',({g,panel,q,say,restore,d})=>{
+ panel.innerHTML=`<p>Export a Git commit for project.json on a new relay branch. Optional parent preserves other files from that commit. Import in your repository with Git Bash, then inspect and merge when ready.</p>
+ <label>Message<input id="msg20" value="Save driving scene"></label>
+ <label>Parent (optional full SHA)<input id="parent20"></label>
+ <button id="git20">Export Git commit</button><pre></pre>
+ <p>Load project.json from a Git working tree or a saved git show revision.</p><input type="file" id="checkout20" accept=".json">`
+ q('#git20').onclick=()=>{
+  const parent=q('#parent20').value.trim(),message=q('#msg20').value.trim()||'Relay snapshot'
+  if(parent&&!/^[a-f\d]{40}$/i.test(parent))return say('Enter a full commit SHA')
+  const branch='relay/'+crypto.randomUUID()
+  const data=s=>'data '+new TextEncoder().encode(s).length+'\n'+s+'\n'
+  const stream='commit refs/heads/'+branch+'\ncommitter Relay Editor <editor@relay.invalid> '+Math.floor(Date.now()/1000)+' +0000\n'+data(message)+(parent?'from '+parent+'\n':'')+'M 100644 inline project.json\n'+data(JSON.stringify(g,null,2)+'\n')+'\ndone\n'
+  save('relay.fi',stream)
+  q('pre').textContent='git fast-import < relay.fi\ngit show --stat '+branch+'\ngit show '+branch+':project.json > revision.json'
+ }
+ q('#checkout20').onchange=async e=>{
+  try{await restore(JSON.parse(await e.target.files[0].text()));d.close()}catch(err){say(err.message)}
+ }
+})
 // tools
 export function start(api){
  const cleanup=[]
