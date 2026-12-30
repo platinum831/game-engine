@@ -261,4 +261,33 @@ register('tractor','Tractor and plow',s=>{
   s.info=(attached?'Hitched':'Detached')+' · tilled '+work.toFixed(2)+' m³ est.'
  })
 },{course:field,help:'WASD drive · F hitch/release · Q/E plow height'})
+function rod(parent,color,a,b,r=.047){
+ const from=new V(...a),to=new V(...b),mid=from.clone().lerp(to,.5)
+ const m=mesh(parent,new T.CylinderGeometry(r,r,from.distanceTo(to),10),color,...mid.toArray())
+ m.quaternion.setFromUnitVectors(new V(0,1,0),to.sub(from).normalize());return m
+}
+function twoWheels(s,bike=false){
+ const p=s.root,r=.35,front=group(p,0,r,-.85)
+ s.span=.38;s.radius=r;s.axles.push(wheel(front,0,0,0,r,bike?.07:.19),wheel(p,0,r,.85,r,bike?.07:.22))
+ rod(p,s.color,[0,.35,.85],[0,.97,.3]);rod(p,s.color,[0,.97,.3],[0,.4,0]);rod(p,s.color,[0,.4,0],[0,.35,.85])
+ rod(p,s.color,[0,.4,0],[0,1,-.57]);rod(p,s.color,[0,.97,.3],[0,1,-.57])
+ rod(front,metal,[0,0,0],[0,.85,.34]);box(front,dark,0,.85,.34,.75,.065,.06)
+ box(p,dark,0,1,.3,.31,.11,.45)
+ if(!bike){box(p,metal,0,.6,0,.41,.43,.6);box(p,s.color,0,.91,-.26,.48,.32,.62);box(front,white,0,.6,0,.34,.21,.14)}
+ const rider=group(p,0,1.05,.25)
+ box(rider,glass,0,.29,-.12,.4,.57,.27).rotation.x=-.34
+ mesh(rider,new T.SphereGeometry(.18,14,10),white,0,.71,-.27)
+ for(const i of [-1,1])rod(rider,dark,[i*.19,.48,-.16],[i*.29,.16,-.75],.065)
+ let lean=0
+ s.top=bike?12:37;s.accel=bike?3:9
+ s.integrate=(s,dt)=>{
+  s.turn=Math.min(1.5,Math.max(.65,8/Math.max(1,s.speed)))
+  land(s,dt)
+  const target=clamp(Math.atan(s.speed*s.turn*s.steer/9.81),-.84,.84)
+  lean=T.MathUtils.damp(lean,target,6,dt);s.roll+=lean
+  front.rotation.y=s.steer*.42/(1+Math.abs(s.speed)*.25)
+  s.info='Lean '+Math.round(lean*180/Math.PI)+'°'
+ }
+}
+register('motorbike','Motorcycle',s=>twoWheels(s))
 // tools
