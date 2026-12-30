@@ -450,5 +450,23 @@ add('batch','Automatic mesh batching',w=>{
  }
  w.stats.batch='Batched '+count+' meshes · '+calls+' draws'
 })
+add('memory','Memory profiler',w=>{
+ let peak=0
+ const mb=b=>(b/1048576).toFixed(2)+' MiB'
+ w.action('Reset peak',()=>peak=0)
+ w.draw.push(()=>{
+  if(w.frames%15!==1)return
+  const buffers=new Set(),maps=new Set()
+  w.scene.traverse(m=>{
+   if(!m.geometry)return
+   for(const a of [m.geometry.index,m.instanceMatrix,...Object.values(m.geometry.attributes)])if(a?.array)buffers.add(a.array.buffer)
+   for(const mat of [].concat(m.material||[]))for(const value of Object.values(mat))if(value?.isTexture)maps.add(value)
+  })
+  const bytes=[...buffers].reduce((n,b)=>n+b.byteLength,0)
+  peak=Math.max(bytes,peak)
+  const info=w.renderer.info.memory
+  w.stats.memory='Mesh buffers '+mb(bytes)+' · peak '+mb(peak)+'\nGPU resources '+info.geometries+' geometries · '+info.textures+' textures · '+maps.size+' bound maps'+(performance.memory?'\nJS heap '+mb(performance.memory.usedJSHeapSize):'')
+ })
+})
 // modules
 
