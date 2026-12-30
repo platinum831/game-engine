@@ -350,4 +350,40 @@ register('kart','Go-kart',s=>{
   s.info='Ackermann '+s.axles.slice(0,2).map(m=>Math.round(m.rotation.y*57.3)).join(' / ')+'°'
  }
 })
+register('fork','Forklift',s=>{
+ const p=s.root
+ s.top=4;s.turn=.94
+ box(p,s.color,0,.63,0,1.5,.73,2.15);cab(p,dark,1,.16,1.2)
+ axles(s,.68,[-.76,.78],.3)
+ const lift=group(p,0,.08,-1.23)
+ for(const k of [-1,1]){
+  box(p,metal,.55*k,1.56,-1.15,.13,3.12,.15)
+  box(lift,dark,.38*k,0,-.66,.13,.09,1.33)
+ }
+ box(lift,metal,0,.18,0,1.35,.45,.09)
+ let load,carried=false,armed=true
+ s.setup.push(()=>{
+  load=group(s.extras);load.position.copy(s.at(0,-4))
+  box(load,0xad7135,0,.18,0,1.38,.14,1.25)
+  for(const i of [-1,0,1])box(load,0xa6723d,.61*i,.07,0,.11,.14,1.25)
+  box(load,0xd4a46b,0,.66,0,1.18,.86,1)
+  for(const i of [-1,1])box(load,dark,i*.4,.66,0,.045,.89,1.03)
+ })
+ edge(s,'KeyF',()=>{
+  if(carried&&lift.position.y<.27){
+   s.extras.attach(load);load.position.y=s.floor(load.position.x,load.position.z)
+   carried=false;armed=false
+  }
+ })
+ s.updates.push(dt=>{
+  const gap=load.getWorldPosition(new V()).distanceTo(s.at(0,-1.93))
+  if(!carried&&gap>.9)armed=true
+  if(!carried&&armed&&gap<.41&&lift.position.y<.18){
+   lift.add(load);load.position.set(0,-.04,-.7);load.rotation.set(0,0,0);carried=true
+  }
+  lift.position.y=clamp(lift.position.y+dt*s.axis('KeyE','KeyQ'),.08,2.65)
+  s.top=carried?3-lift.position.y*.62:4
+  s.info=(carried?'Pallet loaded':'Pallet free')+' · forks '+lift.position.y.toFixed(2)+' m'
+ })
+},{help:'Drive into pallet · Q/E forks · F release when low'})
 // tools
