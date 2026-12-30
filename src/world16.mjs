@@ -394,6 +394,32 @@ feature('under','Underwater environment',w=>{
   w.stats.under=depth>0?'Submerged '+depth.toFixed(2)+' m · drag active':'Above water'
  }
 })
+feature('debris','Floating debris',w=>{
+ const raft=[]
+ for(let i=0;i<12;i++){
+  const x=w.x+(i%4-1.5)*2,z=w.z+3-Math.floor(i/4)*4
+  const y=w.wave(x,z)
+  if(Number.isFinite(y))raft.push({m:w.mesh(new T.BoxGeometry(1.3,.25,.37),0x885839,x,y,z),v:new V(.35,0,.65)})
+ }
+ let hits=0
+ return dt=>{
+  for(const b of raft){
+   const p=b.m.position,level=w.wave(p.x,p.z)
+   if(!Number.isFinite(level))continue
+   b.v.y+=((level-p.y)*12-b.v.y*4)*dt
+   b.v.x+=(w.wind.x*.045+.28-b.v.x)*dt
+   b.v.z+=(.55-b.v.z)*dt
+   p.addScaledVector(b.v,dt)
+   p.y=Math.max(p.y,w.height(p.x,p.z)+.14)
+   b.m.rotation.z=Math.atan(w.wave(p.x+.5,p.z)-level)
+   const diff=p.clone().sub(w.p)
+   if(diff.length()<1.6){
+    diff.normalize();b.v.addScaledVector(diff,3);w.push(-diff.x,-diff.y,-diff.z,.14);hits++
+   }
+  }
+  w.stats.raft='Floating '+raft.length+' · drift '+((raft[0]?.m.position.z??w.z+3)-w.z-3).toFixed(2)+' m · contacts '+hits
+ }
+})
 // layers
 
 
