@@ -21,6 +21,7 @@ cases.push(async()=>{await drive('skid');await wait(/Bucket (?!0\.00)/);await do
 cases.push(async()=>{await drive('combine');await wait(/Harvest [1-9]\d+ /)})
 cases.push(async()=>{await drive('tractor');await wait(/tilled (?!0\.00)/);await down('f');await wait(/Detached/)})
 cases.push(async()=>{await drive('motorbike');await down('a');await wait(/Lean [1-9]\d°/)})
+cases.push(async()=>{await drive('cycle');await wait(/cadence [1-9]/);await up('w');await wait(/cadence 0 rpm/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

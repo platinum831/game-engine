@@ -290,4 +290,19 @@ function twoWheels(s,bike=false){
  }
 }
 register('motorbike','Motorcycle',s=>twoWheels(s))
+register('cycle','Bicycle',s=>{
+ twoWheels(s,true)
+ const crank=group(s.root,0,.4,0)
+ for(const i of [-1,1]){
+  box(crank,metal,0,i*.1,0,.045,.22,.05);box(crank,dark,.15*i,i*.2,0,.3,.05,.13)
+ }
+ const motion=s.integrate
+ s.integrate=(s,dt)=>{
+  const cadence=Math.abs(s.speed)*9.55/.95
+  s.accel=3.4*clamp(1-cadence/150,.12,1)
+  motion(s,dt)
+  if(s.gas)crank.rotation.x-=dt*s.speed/.95
+  s.info+=' · cadence '+(s.gas?Math.round(cadence):0)+' rpm'
+ }
+})
 // tools
