@@ -391,4 +391,26 @@ feature('market','Supply and demand',w=>{
   w.stats.market='Depot '+goods+' · market '+stock+' · bid $'+price()+'\nCargo '+cargo+' · wallet $'+cash+' · sale '+distance(w.p,market).toFixed(1)+' m'
  })
 })
+function random21(seed){
+ let n=seed|0
+ return ()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/4294967296
+}
+feature('routes','Generated driving routes',w=>{
+ let count=0,points=[],markers=[],index=0
+ function reroute(){
+  for(const m of markers){m.removeFromParent();m.geometry.dispose();m.material.dispose()}
+  const rand=random21((w.c.seed||17)+count++),start=w.p.clone()
+  const candidates=Array.from({length:6},()=>route(w,start,w.point(Math.round(rand()*8-4)*2,-12-2*Math.floor(rand()*8)),true))
+  points=candidates.sort((a,b)=>b.length-a.length)[0].filter((v,i)=>i>0&&i%2===0)
+  markers=points.map(v=>w.place(w.box(.48,.15,.48,0x2cdaed),v,.12));index=0
+ }
+ reroute();w.action('New route',reroute)
+ w.ticks.push(()=>{
+  const v=points[index]
+  if(!v){w.stats.routes=points.length?'Route finished':'No accessible destination';return}
+  const gap=distance(w.p,v)
+  if(gap<2.8)markers[index++].visible=false
+  w.stats.routes='Route '+count+' · gates '+index+'/'+points.length+' · '+gap.toFixed(1)+' m'
+ })
+})
 // tools
