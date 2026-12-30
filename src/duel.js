@@ -770,6 +770,11 @@ return vm
 }
 function scriptReset(){
 scripts=[];notice=fault='';score=0
+for(const plugin of g.plugins20||[]){
+ if(!plugin.enabled)continue
+ const i=g.objects.findIndex(o=>o.role===plugin.role)
+ if(i>=0)try{scripts.push({vm:compile(plugin.tick),i,plugin:true})}catch(err){fault=err.message}
+}
 g.objects.forEach((o,i)=>{if(o.script?.trim())try{scripts.push({vm:compile((g.extension||"")+"\n"+o.script),i})}catch(err){fault=o.name+' · '+err.message}})
 }
 function execute(dt,b){

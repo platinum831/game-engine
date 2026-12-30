@@ -60,7 +60,7 @@ tool('Code',({panel,q,g,say,selected,compile,commit})=>{
  }
 })
 live.push(({g,read})=>{
- if(!g.objects.some(o=>o.script))return
+ if(!g.objects.some(o=>o.script)&&!g.plugins20?.length)return
  const out=document.createElement('output');out.id='lua20';out.style.cssText='position:fixed;bottom:12px;left:30%;z-index:30;color:white;background:#102937;padding:6px';document.body.append(out)
  const timer=setInterval(()=>out.textContent=read().notice,100)
  return ()=>{clearInterval(timer);out.remove()}
@@ -114,6 +114,34 @@ tool('API',({panel,q,show})=>{
  input.oninput=()=>q('pre').textContent=(reference+'\n'+example).split('\n').filter(s=>s.toLowerCase().includes(input.value.toLowerCase())).join('\n')
  input.oninput()
  q('#example20').onclick=()=>{show(0);q('#source20').value=example;q('#source20').oninput()}
+})
+const samplePlugin={sdk:1,name:'Drive assistant',role:'Player',tick:'if rpm > 0 then message = "Drive assist "..gear end'}
+tool('Plugin SDK',({g,panel,q,commit,compile,say})=>{
+ panel.innerHTML=`<p>SDK v1 · Each enabled plugin runs its own Lua tick before object scripts on the first matching role. Use the API tab for inputs, outputs and limits. Install by unique name to add or replace. Only install trusted plugins.</p>
+ <input id="plugFile" type="file" accept=".json"><select id="plugins20"></select><button id="toggle20">Enable / disable</button><button id="remove20">Remove</button>
+ <textarea id="manifest20"></textarea><button id="install20">Install</button><button id="sdk20">Download plugin</button>`
+ const list=q('#plugins20'),src=q('#manifest20')
+ function refresh(name){
+  list.replaceChildren(new Option('Starter plugin',''))
+  for(const p of g.plugins20||[])list.add(new Option((p.enabled?'On · ':'Off · ')+p.name,p.name))
+  list.value=name||'';list.onchange()
+ }
+ const current=()=>g.plugins20?.find(p=>p.name===list.value)
+ list.onchange=()=>src.value=JSON.stringify(current()||samplePlugin,null,2)
+ refresh()
+ q('#plugFile').onchange=async e=>src.value=await e.target.files[0].text()
+ q('#toggle20').onclick=()=>{const p=current();if(p){commit(()=>p.enabled=!p.enabled);refresh(p.name)}}
+ q('#remove20').onclick=()=>{if(current()){commit(()=>g.plugins20=g.plugins20.filter(p=>p!==current()));refresh()}}
+ q('#install20').onclick=q('#sdk20').onclick=e=>{
+  try{
+   const p=JSON.parse(src.value)
+   if(p.sdk!==1||typeof p.name!=='string'||!p.name.trim()||!g.objects.some(o=>o.role===p.role)||typeof p.tick!=='string')throw Error('Check SDK, name, role and tick')
+   compile(p.tick)
+   if(e.currentTarget.id==='sdk20')return save('plugin.json',src.value)
+   commit(()=>g.plugins20=[...(g.plugins20||[]).filter(x=>x.name!==p.name),{...p,enabled:true}])
+   refresh(p.name);say('Installed '+p.name)
+  }catch(err){say(err.message)}
+ }
 })
 // tools
 export function start(api){
