@@ -89,6 +89,25 @@ function fitMesh(d){
  const size=g.boundingBox.getSize(new V())
  return g.scale(d.width/(size.x||1),d.height/(size.y||1),d.depth/(size.z||1))
 }
+import {ConvexHull} from './hull15.mjs'
+export function collisionFaces(r){
+ const faces=r.faces.slice()
+ for(const [id,d] of Object.entries(r.params15||{})){
+  if(d.collision!=='Convex')continue
+  const pts=[]
+  r.nodes.forEach((n,i)=>{if(n.part15===+id)pts.push(Object.assign(new V().copy(n),{index:i}))})
+  if(pts.length<4)continue
+  const a=pts[0],b=pts[1],c=pts.find(p=>new T.Triangle(a,b,p).getArea()>1e-6)
+  if(!c||!pts.some(p=>Math.abs(new T.Plane().setFromCoplanarPoints(a,b,c).distanceToPoint(p))>.0001))continue
+  const hull=new ConvexHull().setFromPoints(pts)
+  for(let j=faces.length-1;j>=0;j--)if(faces[j].part15===+id)faces.splice(j,1)
+  for(const f of hull.faces){
+   const e=f.edge
+   faces.push({a:e.head().point.index,b:e.next.head().point.index,c:e.prev.head().point.index,part15:+id})
+  }
+ }
+ return faces
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -183,6 +202,7 @@ export function forge(plan,point,link,check,commit){
  <label>Combine<select name="operation"><option>Cut</option><option>Weld</option></select></label>
  <label>Edit<select id="fEdit"><option value="0">New part</option></select></label>
  <label>Triangle mesh<input id="fObj" type="file" accept=".obj"></label><small>Load an OBJ, then choose Mesh. Dimensions set fit size.</small>
+ <label>Collision<select name="collision"><option>Panels</option><option>Convex</option></select></label>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -254,6 +274,11 @@ export function forge(plan,point,link,check,commit){
    g.dispose()
    }
    check(r,false)
+   if(d.collision==='Convex'){
+    const hull=collisionFaces(r).filter(f=>f.part15===r.nodes.at(-1)?.part15)
+    info+=' · '+hull.length+' collision triangles'
+    group.add(new T.Mesh(new T.BufferGeometry().setFromPoints(hull.flatMap(f=>[r.nodes[f.a],r.nodes[f.b],r.nodes[f.c]])),new T.MeshBasicMaterial({color:0xffc04e,wireframe:true,depthTest:false})))
+   }
    detailMeshes(r,group)
    const lines=new T.BufferGeometry().setFromPoints(r.beams.flatMap(e=>[r.nodes[e.a],r.nodes[e.b]]))
    group.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0x7d9aaf,transparent:true,opacity:.52})))

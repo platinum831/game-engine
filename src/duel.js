@@ -2368,7 +2368,7 @@ function showMass(){
 click('scaleRig',()=>{showMass();$('weigh').showModal()})
 click('tareRig',()=>{referenceMass=workshop.massOf(plan.nodes);showMass()})
 $('unitMass').onchange=showMass
-import {forge,detailMeshes} from './forge.mjs'
+import {forge,detailMeshes,collisionFaces} from './forge.mjs'
 const fab=document.createElement('button');fab.id='fabricate';fab.textContent='Fabricate'
 $('applyRig').before(fab)
 fab.onclick=()=>forge(plan,point,link,rigCheck,draft=>{saveLab();plan=draft;resetLab()})
@@ -2726,7 +2726,7 @@ s.speed=speed;s.touches=0;s.fold=0;s.area=new B();s.selfPairs=[];s.skin=[];s.fre
 let z=s.hubs.map(q=>q.n.z)
 s.base=Math.max(.8,Math.max(...z)-Math.min(...z))
 let adj=new Set(s.beams.map(q=>edgeId(q.e.a,q.e.b)))
-for(let f of s.def.faces){
+for(let f of collisionFaces(s.def)){
 let a=s.nodes[f.a],b=s.nodes[f.b],c=s.nodes[f.c]
 s.skin.push({a,b,c,triangle:new T.Triangle(a.p,b.p,c.p),bounds:new B(),ends:[edgeId(f.a,f.b),edgeId(f.a,f.c),edgeId(f.b,f.c)],omit:new Set()})}
 for(let u of s.nodes){

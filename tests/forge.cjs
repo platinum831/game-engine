@@ -21,6 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await mode('Wheel');await fill('spokes',10);assert.match(await read(),/4 wheels \/ 10 spokes/)},
  async()=>{await mode('Suspension');await fill('track',2.2);await fill('wheelbase',2.9);assert.match(await read(),/2 independent axles/)},
  async()=>{await mode('Mesh');await el('#fObj').setInputFiles({name:'plate.obj',mimeType:'text/plain',buffer:Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')});await p.waitForFunction(()=>!document.querySelector('#forgeAdd').disabled);assert.match(await read(),/35 nodes/)},
+ async()=>{await el('#forge [name=collision]').selectOption('Convex');assert.match(await read(),/12 collision triangles/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()
