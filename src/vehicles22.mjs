@@ -599,4 +599,23 @@ register('drone','Quadcopter',s=>{
   s.info+=' · lateral '+s.side.toFixed(1)
  })
 },{course:flightField,help:pilot})
+register('amphib','Amphibious carrier',s=>{
+ box(s.root,s.color,0,.75,0,2.26,.96,4.23)
+ cab(s.root,glass,1.19,-.38,1.8)
+ axles(s,1.15,[-1.46,0,1.46],.48)
+ const prop=propeller(s.root,0,.44,2.34,.83,false)
+ let wet=false
+ s.integrate=(s,dt)=>{
+  const depth=s.water()-s.floor(s.p.x,s.p.z)
+  if(depth>(wet?.31:.52)&&['Lake','River'].includes(s.g.water)){
+   wet=true;afloat(s,dt);prop.rotation.z+=s.speed*dt*3
+   s.info='Marine · '+s.info
+  }else{
+   wet=false;s.vz=0;land(s,dt);s.info='Land · six-wheel drive'
+  }
+ }
+},{course(g){
+ g.water='Lake';g.sea=0
+ g.land=g.land.map((_,i)=>clamp((Math.floor(i/65)-39)*.22,-3,1))
+},help:'WASD drive · automatic water transition'})
 // tools
