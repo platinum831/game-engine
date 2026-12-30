@@ -249,12 +249,24 @@ function navigate(w,points,key,priority){
  w.ticks.push(()=>{
   if(!points.length){w.stats[key]=key+' unreachable';if(w.priority<priority)w.stop=true;return}
   const a=w.car.mesh.position
-  while(i<points.length&&distance(points[i],a)<2.4)markers[i++].visible=false
-  w.aim(points[Math.min(points.length-1,i+1)],priority)
+  while(i<points.length&&(distance(points[i],a)<2.6||points[i+1]&&distance(points[i+1],a)<distance(points[i],a)))markers[i++].visible=false
+  w.aim(points[Math.min(points.length-1,i)],priority)
+  if(w.priority===priority)w.limit=Math.min(w.limit,4.5)
   w.stats[key]=key+' waypoint '+i+'/'+points.length
  })
 }
 feature('path','Vehicle path planning',w=>{
  if(w.car)navigate(w,route(w,w.car.mesh.position,w.point(4,-17)),'Road',10)
+})
+feature('trail','Off-road navigation',w=>{
+ if(!w.car)return
+ const path=route(w,w.car.mesh.position,w.point(-8,-22),true)
+ navigate(w,path,'Trail',12)
+ w.ticks.push(()=>{
+  const s=w.car,a=s.mesh.position,b=a.clone().addScaledVector(s.forward,2)
+  const grade=Math.abs(w.ground(a.x,a.z)-w.ground(b.x,b.z))/2
+  if(w.priority===12)w.limit=Math.min(w.limit,6/(1+grade*4))
+  w.stats.grade='Route peak '+Math.max(0,...path.map(v=>v.y)).toFixed(2)+' m · grade '+(grade*100).toFixed(1)+'%'
+ })
 })
 // tools
