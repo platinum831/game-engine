@@ -29,6 +29,7 @@ cases.push(async()=>{await drive('dump');await down('a');await down('e');await w
 cases.push(async()=>{await drive('trainroad');await down('d');await wait(/3 trailers · peak bend [1-9]/)})
 cases.push(async()=>{await drive('rail');await wait(/Red · rail 10\.0/);await down('f');await wait(/Green · rail 1[1-9]/)})
 cases.push(async()=>{await drive('boat');await wait(/Afloat · depth 3\.0/);await down('a');await p.waitForFunction(()=>+document.querySelector('#drive22').dataset.heading>.18)})
+cases.push(async()=>{await drive('plane');await down('e');await wait(/Flight · AGL [1-9]/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

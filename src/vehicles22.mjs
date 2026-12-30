@@ -504,4 +504,44 @@ register('boat','Motorboat',s=>{
  const engine=box(p,dark,0,.22,2.38,.58,1.24,.62)
  s.integrate=afloat;s.updates.push(()=>engine.rotation.y=-s.steer*.52)
 },{course:lake,help:'W/S propeller · A/D rudder · Space slow'})
+function propeller(parent,x,y,z,size,flat=true){
+ const m=group(parent,x,y,z)
+ box(m,dark,0,0,0,size,.055,.108)
+ box(m,metal,0,0,0,flat?.108:.055,flat?.055:size,flat?size:.108)
+ return m
+}
+function flightField(g){g.extent='Endless';g.hills=0}
+function altitude(s,dt,acceleration){
+ s.vz+=acceleration*dt
+ const floor=s.floor(s.p.x,s.p.z)
+ s.p.y+=s.vz*dt
+ if(s.p.y<=floor){
+  if(s.vz< -5){s.speed*=.34;s.hard=true}
+  s.p.y=floor;s.vz=0
+ }
+ return s.p.y-floor
+}
+register('plane','Light aircraft',s=>{
+ const p=s.root
+ box(p,s.color,0,1.02,0,.96,.94,5.4)
+ box(p,white,0,1.16,-.28,8.6,.16,1.37)
+ box(p,glass,0,1.61,-.56,.83,.56,1.47)
+ box(p,white,0,1.19,2.42,3.12,.14,.82)
+ box(p,s.color,0,1.73,2.43,.14,1.24,.84)
+ axles(s,.86,[-.78],.28);s.axles.push(wheel(p,0,.27,1.96,.27))
+ const prop=propeller(p,0,1.1,-2.85,2,false)
+ s.integrate=(s,dt)=>{
+  const ground=s.p.y<=s.floor(s.p.x,s.p.z)+.01
+  const elevator=s.axis('KeyE','KeyQ')
+  s.pitch=T.MathUtils.damp(s.pitch,elevator*.28,3,dt)
+  s.roll=T.MathUtils.damp(s.roll,s.steer*.72,3,dt)
+  const lift=s.speed**2*(.027+.12*s.pitch)*Math.cos(s.roll)
+  s.speed=clamp(s.speed+dt*(s.gas*8-.006*s.speed**2-9.81*Math.sin(s.pitch)-(ground&&s.brake?15:0)),0,42)
+  s.yaw+=dt*(ground?s.steer*Math.min(.55,s.speed*.15):9.81*Math.tan(s.roll)/Math.max(s.speed,4))
+  s.move(s.speed*dt)
+  const h=altitude(s,dt,clamp(lift,0,21)-9.81-s.vz*1.3)
+  prop.rotation.z+=dt*(5+2*s.speed)
+  s.info=(ground?'Runway':s.speed<11?'Stall':'Flight')+' · AGL '+h.toFixed(1)+' m'+(s.hard?' · hard landing':'')
+ }
+},{course:flightField,help:'W/S thrust · E/Q pitch · A/D bank · Space brake'})
 // tools
