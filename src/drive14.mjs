@@ -11,6 +11,8 @@ const fields=[
  ['timing','Cam drive','Belt',['Belt','Chain']],
  ['timingLife','Timing drive health %',100,0,100],
  ['rings','Ring seal %',100,0,100],
+ ['radiator','Radiator puncture %',0,0,100],
+ ['litres','Coolant L',6,0,6],
  // fields
 ]
 function settings(o){
@@ -69,8 +71,15 @@ export function machine(state,o){
  m.blown=c.gasket==='Blown'
  m.chain=c.timing==='Chain';m.timingLife=c.timingLife/100
  for(const cyl of m.cylinders)cyl.rings=c.rings/100
+ m.radiator=c.radiator/100;m.coolant=c.litres
  // init
  return m
+}
+export function collision(state,o,z,speed){
+ if(speed<=6||o.failures==='Disabled')return
+ const m=machine(state,o),severity=Math.min(1,(speed-6)/16)
+ if(z<-.35)m.radiator=Math.max(m.radiator,severity)
+ // tank hit
 }
 export function engine(state,o,dt,gas,speed,brake,active){
  const m=machine(state,o),c=m.c
@@ -95,6 +104,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   if(m.blown)lines.push('Head gasket blown · cylinders 1–2 leaking')
   lines.push(c.timing+(m.snapped?' snapped · no valve timing':' synchronized'))
   lines.push('Compression bar · '+m.cylinders.map(x=>x.bar.toFixed(1)).join(' / '))
+  lines.push('Coolant '+m.coolant.toFixed(2)+' L · '+m.temperature.toFixed(1)+' °C'+(m.radiator?' · radiator leak':''))
  // readout
   show(m,lines)
  }

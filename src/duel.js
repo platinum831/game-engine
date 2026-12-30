@@ -1362,6 +1362,7 @@ let t=tune
 if(driver.failures==='Disabled')return
 for(let {point:p,speed:v} of hits){
 let i=(p.x>0?2:0)+(p.z>0?1:0)
+drive14.collision(t,driver,p.z,v)
 if(v>8)t.flat[i]=true
 if(v>15*driver.mounts&&driver.split==='Enabled')wheelLoss(i)
 if(v>19*driver.mounts&&driver.split==='Enabled'&&t.axles[i%2]){
@@ -1621,6 +1622,7 @@ const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=n
 function contact(u,normal,depth,h,ground,material){
 let r=u.own,d=r.def,n=u.n,normalSpeed=u.v.dot(normal)-(ground?u.postSpeed||0:0),closing=-normalSpeed
 if(!ground&&closing>3&&firstTouch<0&&autoFreeze){firstTouch=elapsed;freezeAt=elapsed+.28}
+if(!ground&&!n.hub)drive14.collision(r,r.obj,n.z,closing)
 if(!n.hub||closing>5)sound7.impact(r,material||(ground?(g.soil?'Dirt':'Concrete'):'Metal'),closing)
 if(g.finish==='On')stage7.mark(u,closing,u.v.length())
 if(closing>3&&u.active)r.impact=Math.max(r.impact,closing)
