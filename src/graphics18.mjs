@@ -146,5 +146,51 @@ add('ssr','Screen-space reflections',`
    }
   }
  }`)
+// Trace secondary shadow and reflected rays against bounded scene proxies in the fragment processor.
+add('rays','GPU ray tracing',`
+ if(dist<100.){
+  vec3 rd=reflect(ray,normal),o=p+.045*normal;
+  float nearest=85.;vec3 bounce=vec3(0.);bool shade=false;
+  for(int i=0;i<24;i++){
+   if(i>=boxes18)break;
+   vec3 lo=min18[i],hi=max18[i];
+   if(all(greaterThan(o,lo-.05))&&all(lessThan(o,hi+.05)))continue;
+   float t=box18(o,rd,lo,hi);
+   if(t>0.&&t<nearest){nearest=t;bounce=tint18[i];}
+   if(dot(normal,sun18)>0.&&box18(o,sun18,lo,hi)>0.)shade=true;
+  }
+  if(shade)col*=.72;
+  if(nearest<85.)col=mix(col,bounce,.23/(1.+nearest*.13));
+ }`,f=>{
+ const lo=[],hi=[],colors=[]
+ for(let i=0;i<24;i++){lo.push(new V());hi.push(new V());colors.push(new T.Color())}
+ f.uniform('min18',lo);f.uniform('max18',hi);f.uniform('tint18',colors)
+ f.uniform('boxes18',0);f.uniform('sun18',new V())
+ const gl=f.r.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+ const name=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):''
+ const mode=/swiftshader|llvmpipe|software/i.test(name)?'Software WebGL':'WebGL'
+ f.pre.push(()=>{
+  let count=0
+  for(const m of [f.player(),...f.meshes]){
+   if(count===24)break
+   if(!m?.visible||count&&m===f.player())continue
+   const box=new T.Box3().setFromObject(m)
+   if(box.isEmpty()||box.distanceToPoint(f.camera.position)>85)continue
+   lo[count].copy(box.min);hi[count].copy(box.max)
+   colors[count].set(m.material?.color||f.g.objects[f.meshes.indexOf(m)]?.color||0x988f88)
+   count++
+  }
+  f.uniforms.boxes18.value=count;f.uniforms.sun18.value.copy(f.sun.position).normalize()
+  f.stats.rays=mode+' rays · '+count+' bounds'
+ })
+},`
+uniform vec3 min18[24],max18[24],tint18[24],sun18;
+uniform int boxes18;
+float box18(vec3 o,vec3 d,vec3 lo,vec3 hi){
+ vec3 a=(lo-o)/(d+vec3(.000001)),b=(hi-o)/(d+vec3(.000001));
+ vec3 t=min(a,b),s=max(a,b);
+ float entry=max(t.x,max(t.y,t.z)),exitT=min(s.x,min(s.y,s.z));
+ return entry<exitT&&entry>.001?entry:-1.;
+}`)
 // passes
 
