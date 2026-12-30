@@ -985,6 +985,7 @@ function begin16(){
  live16=startWorld(g.environment16,{
   camera,wave,burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
   index:(x,z)=>earth.index(x,z,scaleLand),
+  recolor(){if(g.land){for(let k=0;k<surface.length;k++)writeVertex(k,diffs[k]||0);upload()}},
   tint(k,color){const c=new T.Color(color);terrainMesh.geometry.attributes.color.setXYZ(k,c.r,c.g,c.b)},
   set(k,d){if(!Number.isFinite(d)||k<0||k>=N*N)return 0
    const old=diffs[k]||0,next=clamp(old+d,-6,6)
@@ -992,7 +993,7 @@ function begin16(){
   },upload,sculpt:stamp,
   ahead(d){const a=heading+yaw;return new V(player.position.x-d*Math.sin(a),player.position.y,player.position.z-d*Math.cos(a))},
   solid(m,size){
-   const box=new B().setFromObject(m)
+   const box=new B().setFromCenterAndSize(m.position,new V(...size))
    if(car){
     const rb=new C.Body({mass:0,position:new C.Vec3(...m.position.toArray()),shape:new C.Box(new C.Vec3(...size.map(a=>a/2)))})
     sim.addBody(rb);return ()=>sim.removeBody(rb)
@@ -1001,10 +1002,10 @@ function begin16(){
    for(const s of fleet)(s.rock16??=[]).push(hit)
    return ()=>{for(const s of fleet)s.rock16=s.rock16?.filter(v=>v!==hit)}
   },
+  extinguish(){if(car)tune.fire=false},
   stress(load){
    for(const a of actors)if(a.o.role==='Building'&&!a.broken)strike9(a,load*.006)
   },
-  extinguish(){if(car)tune.fire=false},
   harm(amount){
    if(car)tune.engine=Math.max(0,tune.engine-amount)
    if(rig){rig.damage=Math.min(1,(rig.damage||0)+amount);rig.loss16=clamp((rig.loss16||0)+amount,0,1)}
@@ -1014,6 +1015,7 @@ function begin16(){
    if(rig)for(const node of rig.nodes)node.v.y-=dt*9.81*kg/rig.mass
   },
   drag(f){if(car)body.velocity.scale(Math.exp(-f),body.velocity);if(rig)for(const n of rig.nodes)n.v.multiplyScalar(Math.exp(-f))},
+  leak(){const m=(rig||tune)?.mechanics14;return (m?.dent>.4?.32:0)+(m?.radiator?.14:0)},
   push(x,y,z,dt){
    if(car){body.velocity.x+=x*dt;body.velocity.y+=y*dt;body.velocity.z+=z*dt}
    if(rig)for(const u of rig.nodes)u.v.addScaledVector(new V(x,y,z),dt)

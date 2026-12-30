@@ -14,9 +14,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  }
  const act=title=>el('#world16').getByText(title,{exact:true}).click()
  const cases=[
- ['mesh',async()=>{await p.keyboard.down('j');await wait(/Mesh moved (?!0\.000)\d/);await p.keyboard.up('j')}],
+ ['mesh',async()=>{await p.keyboard.down('j');await wait(/Mesh moved (?!0\.000)\d/);await p.keyboard.up('j');await act('Add rock');await wait(/Rock layer .*1\.125 m³/);await act('Carve');await wait(/Rock layer .*0\.000 m³/)}],
  ['cave',async()=>{await wait(/Rock sections 30/);await act('Cut rock');await wait(/Rock sections 29/);await p.keyboard.down('w');await wait(/underground/)}],
- ['balance mesh',async()=>{await p.keyboard.down('j');await wait(/Cut (?!0\.000)\d.*placed (?!0\.000)\d.*error 0\.000000/);await p.keyboard.up('j')}],
+ ['balance mesh',async()=>{await p.keyboard.down('j');await wait(/Cut (?!0\.000)\d.*placed (?!0\.000)\d.*error 0\.000000/);await p.keyboard.up('j');await act('Add rock');await wait(/Rock layer .*1\.125 m³/);await act('Carve');await wait(/Rock layer .*0\.000 m³/)}],
  ['dunes',async()=>{await wait(/Sand drift (?!0\.000)\d/)}],
  ['snow',async()=>{await wait(/Snow drift (?!0\.000)\d/)}],
  ['frost',async()=>{await wait(/Frozen 100% · grip 0\.36/)}],
@@ -33,6 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['ocean',async()=>{await wait(/Swell -0\.[1-9]/);await wait(/Swell 0\.[1-9]/)}],
  ['under',async()=>{await wait(/Submerged .*drag active/)},async()=>{await el('#sea16').fill('1.35');await el('#ballast16').fill('950')}],
  ['debris',async()=>{await wait(/Floating 12 · drift 0\.[1-9]/)}],
+ ['spill',async()=>{await act('Spill 2 L');await wait(/Spilled 2\.00 L · traction 0\.32/)}],
  ]
  for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('worldLab')
@@ -45,6 +46,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.keyboard.up('w');await click('play')
   assert.equal(await el('#world16').count(),0);assert.deepEqual(errors,[])
   console.log('World',i+1,keys,'passed')
+ }
+ if(!process.argv[2]||process.argv[2]==='combined'){
+  await click('fresh');await click('worldLab')
+  for(const key of ['mesh','balance','thermal','seasons','wind','fire','smoke','spray','spill'])await el('#env_'+key).check()
+  await click('rig16')
+  const [dl]=await Promise.all([p.waitForEvent('download'),click('save')])
+  const data=JSON.parse(require('fs').readFileSync(await dl.path(),'utf8'))
+  assert.ok(data.environment16.env_seasons&&data.environment16.env_fire)
+  data.title='World layers round trip'
+  await click('fresh')
+  await el('#file').setInputFiles({name:'world.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+  await p.waitForFunction(()=>document.querySelector('#name').value==='World layers round trip')
+  await click('play');await wait(/Spring/);await wait(/Wildfire/)
+  await act('Toggle hose');await wait(/Hose on/)
+  await act('Spill 2 L');await wait(/Spilled 2/)
+  await p.keyboard.down('j');await wait(/Cut (?!0\.000)\d/);await p.keyboard.up('j')
+  await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent),null,{timeout:15000})
+  await p.keyboard.up('w');await click('play');assert.deepEqual(errors,[])
+  console.log('World layers saved, reopened and driven together')
  }
  }finally{await browser.close()}
 })()

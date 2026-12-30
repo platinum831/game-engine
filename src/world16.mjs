@@ -23,8 +23,7 @@ export function configure(old,save){
  <label>Wind m/s<input type="number" id="wind16" value="38" min="0" max="95" required></label>
  <label>Sea level m<input type="number" id="sea16" value="0.35" min="-10" max="10" step="0.05" required></label>
  <label>Swell m<input id="swell16" type="number" value="0.55" min="0" max="4" step=".05" required></label>
- <label>Ballast kg<input type="number" id="ballast16" value="0" min="0" max="2200" required></label>
- <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
+ <label>Ballast kg<input type="number" id="ballast16" value="0" min="0" max="2200" required></label><!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
  for(const e of inputs)if(old?.[e.id]!=null){if(e.type==='checkbox')e.checked=old[e.id];else e.value=old[e.id]}
@@ -32,6 +31,9 @@ export function configure(old,save){
   if(e.target.tagName!=='BUTTON')return
   if(e.target.id!=='cancel16'){
    if(inputs.some(i=>!i.reportValidity()))return
+   if(['range16','rig16'].includes(e.target.id)&&inputs.some(i=>['originX','originZ'].includes(i.id)&&Math.abs(+i.value)>26)){
+    alert('Use an origin between -26 and 26 metres for a new 64 m range.');return
+   }
    save(Object.fromEntries(inputs.map(i=>[i.id,i.type==='checkbox'?i.checked:+i.value])),e.target.id)
   }
   box.close()
@@ -57,7 +59,8 @@ export function startWorld(c,api){
    m.position.set(x,y,z);root.add(m);return m
   },
   tick(dt,p,keys){
-   w.time+=dt;w.p=p;w.keys=keys;w.grip=1;w.soft=1;w.wind.set(0,0,0)
+   w.time+=dt;w.p=p;w.keys=keys;w.grip=1;w.soft=1
+   if(!c.env_storm&&!c.env_wind)w.wind.set(0,0,0)
    for(const fn of ticks)fn(dt)
    if(w.time<w.wetUntil)w.grip*=.62
    if(!w.next||w.time>=w.next){
@@ -67,7 +70,50 @@ export function startWorld(c,api){
  for(const t of tools)if(c['env_'+t.key]){const fn=t.start(w);if(fn)ticks.push(fn)}
  return w
 }
+// Half-metre solid cells allow separate floors, overhangs and voids above the terrain grid.
+function volumeBrush(w){
+ const cells=new Map(),size=.5
+ const surface=w.mesh(new T.BufferGeometry(),0x996a48,0,0,0)
+ const dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
+ const id=(i,j,k)=>i+','+j+','+k
+ let level=1
+ function redraw(){
+  const vertices=[]
+  for(const {i,j,k} of cells.values())for(const [x,y,z] of dirs){
+   if(cells.has(id(i+x,j+y,k+z)))continue
+   const normal=new V(x,y,z),u=new V(y,z,x),v=new V().crossVectors(normal,u)
+   const center=new V(i,j+.5,k).addScaledVector(normal,.5)
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
+    const p=center.clone().addScaledVector(u,a*.5).addScaledVector(v,b*.5)
+    vertices.push(p.x*size,p.y*size,p.z*size)
+   }
+  }
+  surface.geometry.dispose()
+  surface.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  surface.geometry.computeVertexNormals()
+ }
+ function brush(fill){
+  const q=w.ahead(3.5),base=w.height(q.x,q.z)
+  if(!Number.isFinite(base))return
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   const i=Math.round(q.x/size)+a,j=Math.round(base/size)+level,k=Math.round(q.z/size)+b
+   const key=id(i,j,k),part=cells.get(key)
+   if(fill&&!part&&cells.size<720){
+    const center=new V(i,j+.5,k).multiplyScalar(size)
+    const release=w.solid({position:center},[size,size,size])
+    cells.set(key,{i,j,k,release})
+   }else if(!fill&&part){part.release();cells.delete(key)}
+  }
+  redraw()
+ }
+ w.action('Layer −',()=>level=Math.max(-10,level-1))
+ w.action('Layer +',()=>level=Math.min(18,level+1))
+ w.action('Add rock',()=>brush(true))
+ w.action('Carve',()=>brush(false))
+ return ()=>{w.stats.solid='Rock layer '+(level*.5).toFixed(1)+' m · '+(cells.size*.125).toFixed(3)+' m³'}
+}
 feature('mesh','Deformable terrain',w=>{
+ const report=volumeBrush(w)
  let total=0
  w.deformed=(k,delta)=>{total+=Math.abs(delta)*w.cell**2}
  return dt=>{
@@ -75,6 +121,7 @@ feature('mesh','Deformable terrain',w=>{
    const q=w.ahead(3)
    w.sculpt(q.x,q.z,1.3,(w.keys.KeyJ?-1:1)*dt*1.7)
   }
+  report()
   w.stats.mesh='Mesh moved '+total.toFixed(3)+' m³ · J / K'
  }
 })
@@ -98,7 +145,12 @@ feature('cave','Tunnels and caves',w=>{
 })
 feature('balance','Conserve excavated soil',w=>{
  let cut=0,fill=0,stock=0
- w.volume=(k,h)=>h*w.cell**2*(k%257===0||k%257===256?.5:1)*(k<257||k>=65792?.5:1)
+ w.volume=(k,h)=>{
+  const x=k%257,z=Math.floor(k/257),edgeX=x===0||x===256,edgeZ=z===0||z===256
+  // Exact integral of each vertex basis function for the two-triangle grid.
+  const weight=edgeX&&edgeZ?(x===z?1/3:1/6):edgeX||edgeZ?.5:1
+  return h*w.cell**2*weight
+ }
  w.reserve=(k,h)=>{
   if(h<0){const v=w.volume(k,-h);cut+=v;stock+=v;return h}
   const amount=Math.min(stock,w.volume(k,h));fill+=amount;stock-=amount
@@ -122,8 +174,11 @@ function drift(w,snow){
   if(clock<.18)return
   clock=0
   const sign=w.wind.x<0?-1:1
+  const melt=snow&&w.temp>0?Math.min(.02,w.temp*.0004):0
   for(const q of piles){
    if(q.h<=0||q.k%257===(sign<0?0:256))continue
+   if(melt)q.h+=w.set(q.k,-Math.min(q.h,melt))
+   if(q.h<=0)continue
    const target=q.k+sign,amount=Math.min(q.h,(snow?.006:.015)*(1+Math.abs(w.wind.x)/15))
    const delta=-w.set(q.k,-amount),added=w.set(target,delta)
    if(added<delta)w.set(q.k,delta-added)
@@ -152,7 +207,9 @@ feature('frost','Frozen ground',w=>{
  return dt=>{
   ice=limit(ice-dt*w.temp*.012)
   w.soft*=1-.98*ice;w.grip*=1-.64*ice
-  w.frozen=ice
+  if(Math.abs((w.frozen??-1)-ice)>.1){
+   w.frozen=ice;w.recolor()
+  }
   w.stats.ice='Frozen '+Math.round(100*ice)+'% · grip '+w.grip.toFixed(2)
  }
 })
@@ -411,13 +468,42 @@ feature('debris','Floating debris',w=>{
    b.v.z+=(.55-b.v.z)*dt
    p.addScaledVector(b.v,dt)
    p.y=Math.max(p.y,w.height(p.x,p.z)+.14)
-   b.m.rotation.z=Math.atan(w.wave(p.x+.5,p.z)-level)
+   const sample=w.wave(p.x+.5,p.z)
+   b.m.rotation.z=Number.isFinite(sample)?Math.atan(sample-level):0
    const diff=p.clone().sub(w.p)
    if(diff.length()<1.6){
     diff.normalize();b.v.addScaledVector(diff,3);w.push(-diff.x,-diff.y,-diff.z,.14);hits++
    }
   }
   w.stats.raft='Floating '+raft.length+' · drift '+((raft[0]?.m.position.z??w.z+3)-w.z-3).toFixed(2)+' m · contacts '+hits
+ }
+})
+feature('spill','Fluid contamination',w=>{
+ const patches=[]
+ let timer=0,total=0
+ function spill(v){
+  const {x,z}=w.p,y=w.height(x,z)
+  if(!Number.isFinite(y))return
+  let b=patches.find(q=>q.m.position.distanceTo(new V(x,y,z))<.65)
+  if(!b){
+   if(patches.length>=120)return
+   const m=w.mesh(new T.CircleGeometry(1,16).rotateX(-Math.PI/2),0x3a263d,x,y+.032,z,.82)
+   b={m,v:0};patches.push(b)
+  }
+  b.v+=v;total+=v
+ }
+ w.action('Spill 2 L',()=>spill(2))
+ return dt=>{
+  timer+=dt
+  if(timer>.3){const v=w.leak()*timer;if(v)spill(v);timer=0}
+  let oil=0
+  for(const b of patches){
+   const p=b.m.position,r=Math.min(3,Math.sqrt(b.v)*1.35)
+   b.m.scale.setScalar(r);b.v*=Math.exp(-dt*(w.sky==='Rain'?.045:.005))
+   if(Math.hypot(w.p.x-p.x,w.p.z-p.z)<r)oil=Math.max(oil,limit(b.v))
+  }
+  w.grip*=1-.68*oil
+  w.stats.oil='Spilled '+total.toFixed(2)+' L · traction '+w.grip.toFixed(2)
  }
 })
 // layers
