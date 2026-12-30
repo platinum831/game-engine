@@ -474,4 +474,34 @@ register('rail','Railway locomotive',s=>{
   s.info=(red?'Red':'Green')+' · rail '+travel.toFixed(1)+' m · 2 wagons'
  }
 },{help:'W/S traction · Space brake · F switch signal'})
+function lake(g){g.water='Lake';g.sea=0;g.land.fill(-3)}
+function afloat(s,dt){
+ const y=s.water(),depth=y-s.floor(s.p.x,s.p.z)
+ if(s.g.water!=='Lake'&&s.g.water!=='River'||depth<.25){
+  s.speed*=Math.exp(-dt*5);s.p.y=s.floor(s.p.x,s.p.z);s.info='Beached';return
+ }
+ const throttle=s.gas*4.2,drag=.14*s.speed+.021*s.speed*Math.abs(s.speed)
+ s.speed+=dt*(throttle-drag)
+ if(s.brake)s.speed*=Math.exp(-dt*1.4)
+ const yawRate=s.steer*clamp(.19*s.speed,-.7,.7)
+ s.yaw+=yawRate*dt;s.move(s.speed*dt)
+ const swell=.09*Math.sin(2*s.time+s.p.z*.55)
+ s.vz+=dt*((y+swell-s.p.y)*24-s.vz*6)
+ s.p.y=Math.max(s.floor(s.p.x,s.p.z),s.p.y+s.vz*dt)
+ s.roll=T.MathUtils.damp(s.roll,-yawRate*.29+.03*Math.sin(s.time*3),3,dt)
+ s.pitch=.06*Math.sin(s.time*2)+.012*throttle
+ s.info='Afloat · depth '+depth.toFixed(1)+' m · heave '+s.p.y.toFixed(2)
+}
+register('boat','Motorboat',s=>{
+ const p=s.root
+ box(p,s.color,0,.13,.2,2,.73,3.8)
+ for(const side of [-1,1]){
+  box(p,white,side*.95,.45,.2,.12,.28,3.9)
+  box(p,s.color,side*.5,.13,-2.12,.93,.71,1.25).rotation.y=side*.49
+ }
+ box(p,glass,0,.82,-.7,1.84,.68,.13).rotation.x=-.3
+ box(p,white,0,.75,.58,1.63,.45,.6)
+ const engine=box(p,dark,0,.22,2.38,.58,1.24,.62)
+ s.integrate=afloat;s.updates.push(()=>engine.rotation.y=-s.steer*.52)
+},{course:lake,help:'W/S propeller · A/D rudder · Space slow'})
 // tools
