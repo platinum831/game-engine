@@ -1032,6 +1032,10 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
   g.objects=[make(0,12,'Player'),make(6,0,'Decor')]
   for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Solid',side*4,.5,13-i*3,[.5,1,2.7],'#547887','Barrier'))
   g.objects.push(item('Box','Solid',0,3,-21,[17,6,1],'#597580','End wall'),item('Box','Decor',0,1,-25,[1,1,1],'#ffaa27','Behind wall'))
+  if(c.bench||c.regression){
+   if(c.course==='Pileup')for(let z of [4,-2,-8])g.objects.push(make(0,z,'Decor'))
+   if(c.course==='Slalom')for(let j=0;j<4;j++)g.objects.push(item('Box','Solid',j%2?1.8:-1.8,.7,7-6*j,[1,1.4,1],'#ff7448','Gate'))
+  }
   if(c.assets||c.textures){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=256
    const ctx=canvas.getContext('2d');ctx.fillStyle='#1d4559';ctx.fillRect(0,0,256,256);ctx.fillStyle='#ffc654'
@@ -1046,6 +1050,7 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
 })
 function begin19(){
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
+  reset,controls:()=>keys,
   reload(){for(const {m,rb} of tiles.values()){if(rb)sim.removeBody(rb);release(m)}tiles.clear();lastTile='';stream()},
   impulse(x,y,z){if(car){body.velocity.x+=x;body.velocity.y+=y;body.velocity.z+=z}
    if(rig)for(const u of rig.nodes){u.v.x+=x;u.v.y+=y;u.v.z+=z}}

@@ -32,6 +32,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['memory',async()=>{await wait(/GPU resources [1-9]/);await act('Reset peak');await wait(/Mesh buffers (?!0\.00)\d/)}],
  ['timing',async()=>{await wait(/Costliest [A-Za-z]+ · ms\/tick/);assert.match(await el('#live19 div').textContent(),/Contacts .*|Integrate /)}],
  ['dumps',async()=>{const file=p.waitForEvent('download');await act('Save dump');await el('#live19 input').setInputFiles(await (await file).path());await wait(/Imported [1-9].*Manual capture/)}],
+ ['bench',async()=>{await wait(/Pileup complete · 5 vehicles · [1-9]/);const file=p.waitForEvent('download');await act('Save results');assert.ok(JSON.parse(require('fs').readFileSync(await (await file).path())).ms>0)},async()=>{await el('[name=course]').selectOption('Pileup')}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')

@@ -19,6 +19,7 @@ export function editor(old,save){
  <article>${features.map(t=>'<label><input type="checkbox" name="'+t.id+'">'+t.title+'</label>').join('')}
  <label>Physics Hz<select name="hz"><option>120</option><option>60</option><option>240</option></select></label><label>Render cap<select name="cap"><option>60</option><option>30</option><option>90</option><option>144</option></select></label>
  <label>Rebase grid m<input type="number" name="gridSize" min="8" max="4096" value="16" required></label>
+ <label>Benchmark<select name="course"><option>Sprint</option><option>Slalom</option><option>Pileup</option></select></label>
  <!-- fields --></article><footer><button id="cancel19">Cancel</button><button id="clear19">Clear options</button><button id="range19">New test range</button><button id="apply19">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -544,6 +545,43 @@ add('dumps','Crash dump analyzer',w=>{
   input.value=''
  }
  w.action('Analyze dump',()=>input.click())
+})
+function autopilot(w,limit){
+ if(w.auto)return
+ w.auto=true
+ const release=()=>{for(const k of ['KeyW','KeyA','KeyD','KeyS'])w.controls()[k]=false}
+ w.pre.push(()=>{
+  if(w.steps>limit)return
+  const k=w.controls(),turn=w.c.course==='Slalom'?Math.sin(w.time*6):0
+  k.KeyW=true;k.KeyS=false;k.KeyA=turn<-.75;k.KeyD=turn>.75
+ })
+ w.post.push(()=>{if(w.steps===limit)release()})
+ w.clean.push(release)
+}
+add('bench','Automated benchmark scenes',w=>{
+ const limit=Math.round(3/(w.dt||1/120)),samples=[]
+ let last,start,tickTime=0,begin,first
+ autopilot(w,limit)
+ w.pre.push(()=>begin=performance.now())
+ w.post.push(()=>{
+  if(w.steps<=limit&&w.steps>limit/6)tickTime+=performance.now()-begin
+ })
+ w.draw.push(()=>{
+  if(w.result)return
+  const now=performance.now()
+  if(w.steps<=limit/6){w.stats.bench='Warming up';return}
+  if(last)samples.push(now-last)
+  else{start=now;first=w.steps}
+  last=now
+  w.stats.bench=w.c.course+' · '+Math.min(100,Math.floor(100*w.steps/limit))+'%'
+  if(w.steps<limit||!samples.length)return
+  samples.sort((a,b)=>a-b)
+  const fps=samples.length*1000/(now-start),p95=samples[Math.ceil(samples.length*.95)-1],ms=tickTime/(limit-limit/6)
+  w.result={course:w.c.course,vehicles:w.fleet.length,scene:w.g.title,settings:w.c,first,limit,frames:samples.length,fps,p95,ms}
+  w.stats.bench=w.c.course+' complete · '+w.fleet.length+' vehicles · '+fps.toFixed(1)+' FPS · p95 '+p95.toFixed(2)+' ms · tick '+ms.toFixed(3)+' ms'
+  w.action('Save results',()=>save19('Relay-benchmark',w.result))
+  w.action('Run again',()=>w.reset())
+ })
 })
 // modules
 
