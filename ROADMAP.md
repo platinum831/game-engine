@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **209** ・ 🟡 Partial **4** ・ 🔵 Planned **245** ・ ⚪ Later **3**
+🟢 Available **209** ・ 🟡 Partial **27** ・ 🔵 Planned **222** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -362,27 +362,27 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Individual engine component simulation | Advanced mechanical systems | 🔵 Planned |
-| Connecting rod failure | Advanced mechanical systems | 🔵 Planned |
-| Piston damage | Advanced mechanical systems | 🔵 Planned |
-| Blown head gaskets | Advanced mechanical systems | 🔵 Planned |
-| Timing belt and chain failure | Advanced mechanical systems | 🔵 Planned |
-| Engine compression loss | Advanced mechanical systems | 🔵 Planned |
-| Radiator damage and coolant leaks | Advanced mechanical systems | 🔵 Planned |
-| Fuel tank deformation and leaks | Advanced mechanical systems | 🔵 Planned |
-| Functional fuel delivery systems | Advanced mechanical systems | 🔵 Planned |
-| Battery and alternator simulation | Advanced mechanical systems | 🔵 Planned |
-| Electrical wiring editor | Advanced mechanical systems | 🔵 Planned |
-| Functional fuse boxes | Advanced mechanical systems | 🔵 Planned |
-| Starter motor simulation | Advanced mechanical systems | 🔵 Planned |
-| ECU programming and tuning | Advanced mechanical systems | 🔵 Planned |
-| Automatic transmission internals | Advanced mechanical systems | 🔵 Planned |
-| Torque converters | Advanced mechanical systems | 🔵 Planned |
-| Transfer cases | Advanced mechanical systems | 🔵 Planned |
-| Portal axles | Advanced mechanical systems | 🔵 Planned |
-| Hybrid and electric powertrains | Advanced mechanical systems | 🔵 Planned |
-| Regenerative braking | Advanced mechanical systems | 🔵 Planned |
-| Mechanical maintenance and service intervals | Advanced mechanical systems | 🔵 Planned |
+| Individual engine component simulation | Advanced mechanical systems | 🟡 Partial |
+| Connecting rod failure | Advanced mechanical systems | 🟡 Partial |
+| Piston damage | Advanced mechanical systems | 🟡 Partial |
+| Blown head gaskets | Advanced mechanical systems | 🟡 Partial |
+| Timing belt and chain failure | Advanced mechanical systems | 🟡 Partial |
+| Engine compression loss | Advanced mechanical systems | 🟡 Partial |
+| Radiator damage and coolant leaks | Advanced mechanical systems | 🟡 Partial |
+| Fuel tank deformation and leaks | Advanced mechanical systems | 🟡 Partial |
+| Functional fuel delivery systems | Advanced mechanical systems | 🟡 Partial |
+| Battery and alternator simulation | Advanced mechanical systems | 🟡 Partial |
+| Electrical wiring editor | Advanced mechanical systems | 🟡 Partial |
+| Functional fuse boxes | Advanced mechanical systems | 🟡 Partial |
+| Starter motor simulation | Advanced mechanical systems | 🟡 Partial |
+| ECU programming and tuning | Advanced mechanical systems | 🟡 Partial |
+| Automatic transmission internals | Advanced mechanical systems | 🟡 Partial |
+| Torque converters | Advanced mechanical systems | 🟡 Partial |
+| Transfer cases | Advanced mechanical systems | 🟡 Partial |
+| Portal axles | Advanced mechanical systems | 🟡 Partial |
+| Hybrid and electric powertrains | Advanced mechanical systems | 🟡 Partial |
+| Regenerative braking | Advanced mechanical systems | 🟡 Partial |
+| Mechanical maintenance and service intervals | Advanced mechanical systems | 🟡 Partial |
 
 </details>
 
@@ -615,9 +615,9 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Engine Failure Lab — mechanical component failures | Simulation laboratories | 🔵 Planned |
+| Engine Failure Lab — mechanical component failures | Simulation laboratories | 🟡 Partial |
 | Brake Lab — stopping distance, heat and fade | Simulation laboratories | 🔵 Planned |
-| Electrical Lab — wiring, batteries and faults | Simulation laboratories | 🔵 Planned |
+| Electrical Lab — wiring, batteries and faults | Simulation laboratories | 🟡 Partial |
 | Material Testing Lab — tensile strength, compression and fracture | Simulation laboratories | 🔵 Planned |
 | Welding Lab — joint strength and failure | Simulation laboratories | 🔵 Planned |
 | Structural Lab — buildings, frames and bridges | Simulation laboratories | 🔵 Planned |
