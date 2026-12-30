@@ -192,5 +192,30 @@ float box18(vec3 o,vec3 d,vec3 lo,vec3 hi){
  float entry=max(t.x,max(t.y,t.z)),exitT=min(s.x,min(s.y,s.z));
  return entry<exitT&&entry>.001?entry:-1.;
 }`)
+add('taa','Temporal anti-aliasing',`
+ vec4 old=previous*vec4(p,1.);
+ vec3 coord=old.xyz/old.w*.5+.5;
+ if(frame>0.&&old.w>0.&&inside(coord.xy)){
+  vec4 saved=texture2D(history,coord.xy);
+  vec3 lo=col,hi=col;
+  for(int i=0;i<4;i++){
+   vec2 d=i<2?vec2(i==0?1.:-1.,0.):vec2(0.,i==2?1.:-1.);
+   vec3 tap=texture2D(colorTex,uv+d*pixel).rgb;
+   lo=min(lo,tap);hi=max(hi,tap);
+  }
+  float keep=1.-smoothstep(.0003,.0015,abs(saved.a-coord.z));
+  col=mix(col,clamp(saved.rgb,lo,hi),keep*.82);
+ }`,f=>{
+ const jitter=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]]
+ const base=new T.Matrix4()
+ f.pre.push(()=>{
+  const [x,y]=jitter[f.frame%8],m=f.camera.projectionMatrix
+  base.copy(m)
+  m.elements[8]+=(x-.5)*2/f.r.domElement.width;m.elements[9]+=(y-.5)*2/f.r.domElement.height
+  f.camera.projectionMatrixInverse.copy(m).invert()
+  f.stats.taa='TAA · sample '+(f.frame%8+1)
+ })
+ f.post.push(()=>{f.camera.projectionMatrix.copy(base);f.camera.projectionMatrixInverse.copy(base).invert()})
+})
 // passes
 
