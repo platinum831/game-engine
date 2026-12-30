@@ -582,4 +582,21 @@ register('heli','Helicopter',s=>{
  rotary(s)
  s.updates.push(dt=>{main.rotation.y+=dt*28*s.spin;tail.rotateZ(dt*45*s.spin)})
 },{course:flightField,help:pilot})
+register('drone','Quadcopter',s=>{
+ const p=s.root
+ s.span=.45
+ box(p,s.color,0,.25,0,.46,.28,.61)
+ box(p,dark,0,.14,-.34,.21,.22,.21)
+ const rotors=[]
+ for(const i of [-1,1])for(const j of [-1,1]){
+  rod(p,metal,[0,.24,0],[.65*i,.24,.65*j])
+  box(p,j<0?0xe03227:0x37d49a,i*.65,.24,j*.65,.16,.24,.16)
+  rotors.push([propeller(p,.65*i,.39,.65*j,1),i,j])
+ }
+ rotary(s,true)
+ s.updates.push(dt=>{
+  for(const [m,i,j] of rotors)m.rotation.y+=dt*i*j*(42+s.pitch*j*9+s.roll*i*9+s.steer*i*j*3)*s.spin
+  s.info+=' · lateral '+s.side.toFixed(1)
+ })
+},{course:flightField,help:pilot})
 // tools
