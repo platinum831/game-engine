@@ -14,6 +14,7 @@ const fields=[
  ['radiator','Radiator puncture %',0,0,100],
  ['litres','Coolant L',6,0,6],
  ['tankDent','Tank crush %',0,0,100],
+ ['filter','Fuel filter flow %',100,0,100],
  // fields
 ]
 function settings(o){
@@ -74,6 +75,7 @@ export function machine(state,o){
  for(const cyl of m.cylinders)cyl.rings=c.rings/100
  m.radiator=c.radiator/100;m.coolant=c.litres
  m.burn=o.burn??1;m.dent=c.tankDent/100;m.fuel=state.fuel??40
+ m.filter=c.filter/100
  // init
  return m
 }
@@ -98,6 +100,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
  state.fuel=m.fuel
+ factor*=Math.min(1,m.pressure/(1+2*Math.abs(gas)))
  // output
  m.factor=factor
  if(active){
@@ -110,6 +113,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Compression bar · '+m.cylinders.map(x=>x.bar.toFixed(1)).join(' / '))
   lines.push('Coolant '+m.coolant.toFixed(2)+' L · '+m.temperature.toFixed(1)+' °C'+(m.radiator?' · radiator leak':''))
   lines.push('Fuel '+m.fuel.toFixed(2)+' / '+m.capacity.toFixed(1)+' L'+(m.dent>.4?' · leaking':''))
+  lines.push('Fuel rail '+m.pressure.toFixed(2)+' bar')
  // readout
   show(m,lines)
  }
