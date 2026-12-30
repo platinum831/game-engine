@@ -147,7 +147,7 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-bindFamily();physics();initRuntime();begin16();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();begin16();begin17();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
@@ -169,6 +169,7 @@ if(liquid){
  if(iceSheet)iceSheet.position.y=waterLine-g.sea
 }
 live16?.tick(dt,player.position,keys)
+live17?.tick(dt)
 if(falling.length)rockslide(dt);earthTools(dt);elapsed+=dt
 let p=player.position,b=rig?rigBounds():new B().setFromObject(player)
 actorsTick(dt,b);if(execute(dt,b)||won||going)return
@@ -981,6 +982,43 @@ envButton.onclick=()=>configure(g.environment16,(c,choice)=>{
  g.land??=Array(4225).fill(0)
  build();world()
 })
+import {editor as structureEditor,simulate as simulateStructure} from './structures17.mjs'
+let live17
+const structureButton=document.createElement('button')
+structureButton.id='structures17';structureButton.textContent='Structures'
+envButton.after(structureButton)
+structureButton.onclick=()=>structureEditor(g.structure17,(c,id)=>{
+ checkpoint()
+ if(id==='truck17'||id==='rig17'){
+  g=project();g.title='Structural test range';g.soil='Rigid'
+  const truck=vehicle(c.x,1.15,c.z+7)
+  if(id==='rig17')Object.assign(truck,{shape:'Rig',rig:demoRig(),s:[1,1,1],p:[c.x,.12,c.z+7]})
+  g.objects=[truck];idx=0
+  g.land=Array(4225).fill(0)
+ }
+ g.structure17=c;build();world()
+})
+function begin17(){
+ live17=simulateStructure(g.structure17,{
+  group:worldGroup,height:groundSample,burst,player:()=>player.position,
+  vehicles:()=>car?[{p:player.position,m:body.mass}]:fleet.map(s=>({p:s.mesh.position,m:s.mass})),
+  box(m,hit){
+   if(!car)return
+   const shape=new C.Box(new C.Vec3(...m.scale.toArray().map(v=>v*.5)))
+   const rb=new C.Body({mass:0,shape})
+   sim.addBody(rb)
+   rb.addEventListener('collide',ev=>{
+    if(ev.body!==body)return
+    const v=new V().copy(body.velocity)
+    hit(v.length(),body.mass,v.normalize())
+   })
+   return {remove:()=>sim.removeBody(rb),sync(){
+    rb.position.copy(m.position);rb.quaternion.copy(m.quaternion)
+    rb.aabbNeedsUpdate=true
+   }}
+  }
+ })
+}
 function begin16(){
  live16=startWorld(g.environment16,{
   camera,wave,burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
@@ -1023,6 +1061,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
+live17?.close();live17=null
 live16?.close();live16=null
 drive14.closeMechanics()
 for(const a of actors){
@@ -1741,6 +1780,7 @@ if(p.y-r<surfaceY){
 if(!n.hub){let left=groundSample(p.x-.08,p.z),right=groundSample(p.x+.08,p.z),front=groundSample(p.x,p.z-.08),back=groundSample(p.x,p.z+.08)
 norm.set(Number.isFinite(left-right)?left-right:0,.16,Number.isFinite(front-back)?front-back:0).normalize()}
 contact(u,norm,(surfaceY+r-p.y)*norm.y,h,true)}
+live17?.contact(u,r,h,contact)
 if(u.own.rock16)for(const {box} of u.own.rock16){
  if(p.x<box.min.x-r||p.x>box.max.x+r||p.z<box.min.z-r||p.z>box.max.z+r||p.y<box.min.y-r||p.y>box.max.y+r)continue
  const n=new V().subVectors(p,box.clampPoint(p,new V())),d=n.length()

@@ -1,0 +1,185 @@
+import * as T from 'three'
+const V=T.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+const fields=[
+ ['kind','Structure',['Building']],
+ ['x','Centre X (m)',0,-25,25],['z','Near end Z (m)',0,-10,24],
+ ['floors','Stories',3,1,8],['bay','Bay width (m)',3,2,6],
+ ['mass','Joint mass (kg)',180,50,2000],
+ // controls
+]
+export function editor(saved,apply){
+ const box=document.createElement('dialog')
+ box.id='structure17'
+ box.innerHTML=`<style>
+ #structure17{background:#111f2c;color:#e4f1f7;width:min(650px,92vw);border:1px solid #486077;border-radius:12px;padding:20px;max-height:88vh;overflow:auto}
+ #structure17 p{color:#add0de;line-height:1.5}
+ #structure17 section{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #structure17 label{display:flex;align-items:center;justify-content:space-between;background:#20384a;gap:5px;padding:8px;border-radius:4px}
+ #structure17 input,#structure17 select{width:96px;min-width:0;color:#dcf5ff;background:#0e1e29;padding:4px}
+ #structure17 footer{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+ #structure17 button:last-child{background:#7ce4c6;color:#153133}
+ </style><h2>Structures</h2><p>Place a structure along negative Z. Apply keeps the current scene. A new range replaces it and places a vehicle facing the structure. Press Play to simulate.</p>
+ <section></section><footer><button id="cancel17">Cancel</button><button id="clear17">Remove</button><button id="truck17">New truck range</button><button id="rig17">New rig range</button><button id="apply17">Apply</button></footer>`
+ const entries=[]
+ for(const [key,title,base,min,max] of fields){
+  const label=document.createElement('label'),list=Array.isArray(base)
+  const e=document.createElement(list?'select':'input')
+  if(list)for(const option of base)e.add(new Option(option,option))
+  else Object.assign(e,{type:'number',min,max,step:'any',required:true})
+  e.id='s17_'+key;e.value=saved?.[key]??(list?base[0]:base)
+  label.append(title,e);box.querySelector('section').append(label);entries.push([key,e,list])
+ }
+ box.onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return
+  const id=e.target.id
+  if(id!=='cancel17'){
+   if(id!=='clear17'&&entries.some(([,input])=>!input.reportValidity()))return
+   apply(id==='clear17'?null:Object.fromEntries(entries.map(([k,v,list])=>[k,list?v.value:+v.value])),id)
+  }
+  box.close()
+ }
+ box.onclose=()=>box.remove();document.body.append(box);box.showModal()
+}
+const layers=[]
+export function simulate(c,api){
+ if(!c)return
+ const nodes=[],edges=[],stats={},updates=[],hooks=[],onBreak=[],render=[]
+ const panel=document.createElement('details')
+ panel.id='live17';panel.open=true
+ panel.style.cssText='position:fixed;right:14px;top:68px;z-index:41;padding:10px 13px;max-height:45vh;overflow:auto;max-width:370px;background:#0b1b29eb;color:#d3edf7;border-left:3px solid #76dfc1;border-radius:6px;font:12px/1.55 system-ui'
+ panel.innerHTML='<summary style="cursor:pointer">STRUCTURES · LIVE</summary><div style="white-space:pre-line"></div><section></section>'
+ document.body.append(panel)
+ function action(text,fn){
+  const b=document.createElement('button');b.textContent=text;b.style.margin='3px'
+  b.onclick=()=>{fn();b.blur()};panel.lastChild.append(b);return b
+ }
+ function mesh(geo,color){
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,side:T.DoubleSide}))
+  api.group.add(m);return m
+ }
+ function node(x,y,z,fixed=false){
+  const p=new V(x,y,z),n={id:nodes.length,p,origin:p.clone(),old:p.clone(),v:new V(),fixed,m:c.mass,links:[]}
+  nodes.push(n);return n
+ }
+ function tie(a,b,type='Frame',width=.19){
+  const rest=a.p.distanceTo(b.p)
+  const e={id:edges.length,a,b,type,width,rest,initial:rest,strain:0,peak:0,load:0,limit:.105,k:1.6e7,broken:false,color:type==='Brace'?0x5a8292:0xd99a60}
+  e.mesh=mesh(new T.BoxGeometry(1,1,1),e.color)
+  a.links.push(e);b.links.push(e);edges.push(e)
+  return e
+ }
+ function quad(a,b,c,d){
+  tie(a,b);tie(b,c);tie(c,d);tie(d,a);tie(a,c,'Brace',.11);tie(b,d,'Brace',.11)
+ }
+ function sever(e,reason){
+  if(!e||e.broken)return
+  e.broken=true;e.reason=reason;e.mesh.visible=false;e.body?.remove();e.body=null
+  for(const fn of onBreak)fn(e)
+ }
+ const ground=api.height(c.x,c.z),y=Number.isFinite(ground)?ground:0
+ const w={c,api,nodes,edges,stats,action,updates,hooks,onBreak,render,panel,node,tie,quad,mesh,sever,y,time:0,contacts:0}
+ if(c.kind==='Building'){
+  const rows=[]
+  for(let j=0;j<=Math.round(c.floors);j++){
+   const row=[]
+   for(let z=0;z<2;z++)for(let x=-1;x<=1;x++)row.push(node(c.x+x*c.bay,y+j*3,c.z-z*c.bay,j===0))
+   rows.push(row)
+   if(!j)continue
+   const below=rows[j-1]
+   for(let i=0;i<6;i++)tie(below[i],row[i],'Column',.32)
+   for(let i=0;i<2;i++)quad(row[i],row[i+1],row[i+4],row[i+3])
+   for(const [i,k] of [[0,3],[2,5],[3,4],[4,5]]){
+    tie(below[i],row[k],'Brace',.11);tie(below[k],row[i],'Brace',.11)
+   }
+  }
+  w.rows=rows
+ }
+ for(const layer of layers)layer(w)
+ const axis=new V(0,1,0),dir=new V(),closest=new V()
+ function hit(e,velocity,mass,where){
+  if(e.broken||velocity<.4)return
+  w.contacts++
+  const impulse=velocity*mass
+  for(const n of [e.a,e.b])if(!n.fixed)n.v.addScaledVector(where,Math.min(14,impulse/(n.m*2)))
+  e.impact=(e.impact||0)+impulse
+  if(e.impact>6400)sever(e,'Impact')
+ }
+ function draw(){
+  for(const e of edges){
+   if(e.broken)continue
+   const m=e.mesh
+   dir.subVectors(e.b.p,e.a.p)
+   m.scale.set(e.width,dir.length(),e.width)
+   m.position.lerpVectors(e.a.p,e.b.p,.5)
+   m.quaternion.setFromUnitVectors(axis,dir.normalize())
+   if(!e.body)e.body=api.box(m,(v,mass,d)=>hit(e,v,mass,d))
+   e.body?.sync()
+  }
+  for(const fn of render)fn()
+ }
+ function integrate(h){
+  for(const n of nodes){
+   n.old.copy(n.p)
+   if(n.fixed)continue
+   n.v.y-=9.81*h;n.p.addScaledVector(n.v,h)
+  }
+  for(const e of edges)e.lambda=0
+  for(let pass=0;pass<6;pass++){
+   for(const e of edges){
+    if(e.broken)continue
+    const a=e.a,b=e.b,ia=a.fixed?0:1/a.m,ib=b.fixed?0:1/b.m
+    dir.subVectors(b.p,a.p)
+    const L=dir.length()
+    if(!L||!(ia+ib))continue
+    const diff=L-e.rest,alpha=1/(e.k*h*h)
+    if(!pass){
+     e.strain=diff/e.rest;e.peak=Math.max(e.peak,Math.abs(e.strain))
+     for(const fn of hooks)fn(e,h)
+     if(e.broken)continue
+     if(Math.abs(e.strain)>e.limit){sever(e,'Overload');continue}
+    }
+    const dl=(-diff-alpha*e.lambda)/(ia+ib+alpha)
+    e.lambda+=dl
+    a.p.addScaledVector(dir,-ia*dl/L);b.p.addScaledVector(dir,ib*dl/L)
+    e.load=Math.abs(e.lambda)/(h*h)
+   }
+  }
+  for(const n of nodes)if(!n.fixed){
+   const floor=api.height(n.p.x,n.p.z)
+   if(n.p.y<(Number.isFinite(floor)?floor:y)+.09)n.p.y=(Number.isFinite(floor)?floor:y)+.09
+   n.v.subVectors(n.p,n.old).multiplyScalar(.995/h).clampLength(0,50)
+  }
+ }
+ draw()
+ let next=0
+ return {
+  close(){panel.remove()},
+  tick(dt){
+   w.time+=dt
+   for(const fn of updates)fn(dt)
+   const count=Math.max(1,Math.ceil(dt*150))
+   for(let i=0;i<count;i++)integrate(dt/count)
+   draw()
+   if(w.time>=next){
+    next=w.time+.08
+    const broken=edges.filter(e=>e.broken).length
+    panel.querySelector('div').textContent=[nodes.length+' nodes · '+edges.length+' members · '+broken+' failed','Impact contacts '+w.contacts,...Object.values(stats)].join('\n')
+   }
+  },
+  contact(u,r,h,resolve){
+   for(const e of edges){
+    if(e.broken)continue
+    const a=e.a.p,b=e.b.p,size=r+e.width*.5
+    if(Math.abs(u.p.z-e.mesh.position.z)>Math.abs(a.z-b.z)*.5+size)continue
+    const t=clamp(closest.subVectors(u.p,a).dot(dir.subVectors(b,a))/(dir.lengthSq()||1),0,1)
+    closest.lerpVectors(a,b,t)
+    const delta=dir.subVectors(u.p,closest),d=delta.length()
+    if(d>=size||!d)continue
+    const normal=delta.clone().divideScalar(d)
+    hit(e,-u.v.dot(normal),u.n.m,normal.clone().negate())
+    if(!e.broken)resolve(u,normal,size-d,h,false,'Metal')
+   }
+  }
+ }
+}
+

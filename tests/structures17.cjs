@@ -1,0 +1,34 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950}}),errors=[]
+ p.setDefaultTimeout(10000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('dialog',d=>d.accept())
+ await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click()
+ const wait=async re=>{
+  try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#live17 div')?.textContent||''),re.source,{timeout:20000})}
+  catch(e){console.log(await el('#live17').textContent({timeout:600}));throw e}
+ }
+ const act=title=>el('#live17').getByText(title,{exact:true}).click()
+ const cases=[
+ [{},async()=>{await wait(/24 nodes/);await wait(/Impact contacts [1-9]/)}],
+ ]
+ for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
+  await click('fresh');await click('structures17')
+  for(const [key,value] of Object.entries(values)){
+   const f=el('#s17_'+key)
+   if(typeof value==='string')await f.selectOption(value);else await f.fill(String(value))
+  }
+  await click(i%2?'truck17':'rig17');await click('play')
+  await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent),null,{timeout:16000})
+  await test();await p.keyboard.up('w');await click('play')
+  assert.equal(await el('#live17').count(),0);assert.deepEqual(errors,[])
+  console.log('Structure',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()
+
