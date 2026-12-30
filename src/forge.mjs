@@ -5,6 +5,7 @@ const modes=['Solid']
 modes.push("Sketch")
 modes.push("Tube frame")
 const specs={
+ bend:[.14,0,1],
  radius:[.045,.025,.2],
  width:[1,.08,6],height:[.25,.08,6],depth:[.45,.08,6],x:[0,-6,6],y:[1.2,-3,6],z:[-1,-8,8],
  pitch:[0,-180,180],yaw:[0,-180,180],roll:[0,-180,180],
@@ -21,8 +22,17 @@ function tubes(d){
   const pts=line.trim().split(/\s+/).map(s=>new V(...s.split(',').map(Number)))
   if(pts.length<2||pts.length>24||pts.some(v=>!(v.length()<20)))throw Error('Check rail points')
   const curve=new T.CurvePath()
-  for(let i=1;i<pts.length;i++)curve.add(new T.LineCurve3(pts[i-1],pts[i]))
-  const tube=new T.TubeGeometry(curve,Math.max(pts.length-1,Math.ceil(curve.getLength()/.3)),d.radius,6,false)
+  let last=pts[0]
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i],b=pts[i+1],radius=b?Math.min(d.bend,a.distanceTo(last)*.45,a.distanceTo(b)*.45):0
+   const entry=a.clone().lerp(last,radius/(a.distanceTo(last)||1))
+   curve.add(new T.LineCurve3(last,entry));last=a
+   if(radius){
+    last=a.clone().lerp(b,radius/a.distanceTo(b))
+    curve.add(new T.QuadraticBezierCurve3(entry,a,last))
+   }
+  }
+  const tube=new T.TubeGeometry(curve,Math.max(pts.length-1,Math.ceil(curve.getLength()/(d.bend?.14:.3))),d.radius,6,false)
   merged.push(...tube.toNonIndexed().attributes.position.array)
  }
  return new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(merged,3))
