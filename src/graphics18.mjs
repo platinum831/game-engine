@@ -397,5 +397,39 @@ add('pom','Parallax occlusion',`
   float edge=min(min(q.x,q.y),min(1.-q.x,1.-q.y));
   return smoothstep(.005,.07,edge)*(.67+.2*rand18(floor(p*32.)));
  }`)
+add('terrain','Tessellated terrain','',f=>{
+ const terrain=f.terrainMesh
+ if(!terrain){f.stats.terrain='Add terrain to subdivide';return}
+ const src=terrain.geometry,dim=96,scale=terrain.scale.x/4
+ const g=new T.PlaneGeometry(dim*scale/3,dim*scale/3,dim,dim).rotateX(-Math.PI/2)
+ const pos=g.attributes.position
+ const colors=new T.Float32BufferAttribute(new Float32Array(pos.count*3),3)
+ g.setAttribute('color',colors)
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
+ m.frustumCulled=false;m.receiveShadow=true;f.scene.add(m)
+ function sample(a,k,x,z,channel){
+  const raw=i=>a.array[i*a.itemSize+channel]
+  return raw(k)*(1-Math.max(x,z))+raw(k+258)*Math.min(x,z)+(x>z?raw(k+1)*(x-z):raw(k+257)*(z-x))
+ }
+ let prior=''
+ f.pre.push(()=>{
+  const p=f.player().position,x=clamp(Math.round(p.x/scale)+112,0,223),z=clamp(Math.round(p.z/scale)+112,0,223)
+  const key=x+','+z+','+src.attributes.position.version
+  if(prior===key)return
+  prior=key
+  m.position.set((x-112)*scale,0,(z-112)*scale)
+  for(let i=0;i<pos.count;i++){
+   const a=i%(dim+1),b=Math.floor(i/(dim+1)),k=x+Math.floor(a/3)+(z+Math.floor(b/3))*257
+   const u=a%3/3,v=b%3/3
+   const edge=clamp(Math.min(a,b,dim-a,dim-b)/6,0,1)
+   const micro=.017*edge*(1+Math.sin((a+3*x)*1.81)*Math.cos((b+3*z)*2.69))
+   pos.setY(i,sample(src.attributes.position,k,u,v,1)+micro)
+   for(let j=0;j<3;j++)colors.array[3*i+j]=sample(src.attributes.color,k,u,v,j)
+  }
+  pos.needsUpdate=colors.needsUpdate=true;g.computeVertexNormals()
+  f.stats.terrain='Terrain · '+g.index.count/3+' near triangles'
+ })
+ f.clean.push(()=>{m.removeFromParent();m.material.dispose();g.dispose()})
+})
 // passes
 
