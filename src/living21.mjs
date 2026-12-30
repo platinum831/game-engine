@@ -458,4 +458,33 @@ feature('aware','Damage awareness',w=>{
   w.stats.aware='Condition '+mode+' · fractures '+broken
  })
 })
+feature('auto','Autonomous vehicle testing',w=>{
+ const s=w.driver()
+ if(!s)return
+ let active=true,elapsed=0,peak=0,lane=0,trace=[],verdict='Running'
+ const initial=s.mesh.position.clone()
+ function release(){for(const key of ['KeyW','KeyA','KeyD','Space'])w.keys()[key]=false}
+ w.clean.push(release)
+ w.action('Abort test',()=>{if(active){active=false;release();verdict='Aborted'}})
+ w.action('Test report',()=>{
+  const a=document.createElement('a')
+  a.download='autonomy.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({verdict,peak,lane,trace})],{type:'application/json'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ })
+ w.ticks.push(dt=>{
+  if(active){
+   elapsed+=dt
+   const k=w.keys(),x=w.p.x-initial.x
+   const travel=distance(initial,w.p),stop=travel>=8||elapsed>4||s.impact>4
+   k.KeyW=!stop&&s.speed<6;k.Space=stop;k.KeyA=x>.3;k.KeyD=x<-.3
+   peak=Math.max(peak,s.speed);lane=Math.max(lane,Math.abs(x))
+   if(elapsed>=trace.length*.1)trace.push({elapsed,travel,speed:s.speed,x})
+   if(stop&&s.speed<.55||elapsed>7){
+    active=false;release()
+    verdict=travel>=8&&travel<19&&lane<1.5&&s.impact<4&&s.speed<.55?'PASS':'FAIL'
+   }
+  }
+  w.stats.auto='Autonomy '+verdict+' · peak '+peak.toFixed(1)+' · drift '+lane.toFixed(2)
+ })
+})
 // tools
