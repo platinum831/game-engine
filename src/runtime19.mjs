@@ -287,5 +287,34 @@ add('assets','Background asset loading',w=>{
  w.clean.push(()=>{for(const task of textures.values())task.then(b=>b.close()).catch(()=>{})})
  w.draw.push(()=>{if(done||!textures.size)w.stats.assets='Async textures '+done+' · sources '+textures.size})
 })
+add('disk','Disk world streaming',w=>{
+ let loaded=0,saved=0,db
+ const prefix=JSON.stringify([w.g.width,w.g.hills,w.g.land])
+ const ready=new Promise((resolve,reject)=>{
+  const open=indexedDB.open('relay-terrain-v1',1)
+  open.onupgradeneeded=()=>open.result.createObjectStore('tiles')
+  open.onsuccess=()=>{db=open.result;if(w.closed)db.close();resolve(db)}
+  open.onerror=()=>reject(open.error)
+ })
+ const io=(key,data)=>ready.then(d=>new Promise((resolve,reject)=>{
+  const store=d.transaction('tiles',data?'readwrite':'readonly').objectStore('tiles')
+  const req=data?store.put(data,key):store.get(key)
+  req.onsuccess=()=>resolve(req.result)
+  req.onerror=()=>reject(req.error)
+ }))
+ w.tile=async(id,generate)=>{
+  const key=prefix+'/'+id
+  try{
+   const cached=await io(key)
+   if(cached instanceof Float32Array&&cached.length===1089){loaded++;return cached}
+   const values=generate()
+   await io(key,values);saved++
+   return values
+  }catch{w.stats.diskError='Disk unavailable · procedural fallback';return generate()}
+ }
+ w.action('Reload sectors',w.reload)
+ w.draw.push(()=>w.stats.disk='Sector reads '+loaded+' · writes '+saved)
+ w.clean.push(()=>db?.close())
+})
 // modules
 

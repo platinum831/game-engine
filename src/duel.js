@@ -958,10 +958,15 @@ let want=new Set()
 for(let i=tx-2;i<=tx+2;i++)for(let j=tz-2;j<=tz+2;j++){
 if(!i&&!j)continue;let id=i+','+j;want.add(id);if(tiles.has(id))continue
 let geometry=new T.PlaneGeometry(64,64,32,32).rotateX(-Math.PI/2),m=new T.Mesh(geometry,new T.MeshStandardMaterial({color:'#639775',flatShading:true}))
-let matrix=Array.from({length:33},(_,a)=>Array.from({length:33},(_,b)=>{let h=outer(i*64-32+a*2,j*64+32-b*2);geometry.attributes.position.setY((32-b)*33+a,h);return h}))
+const generate=()=>Float32Array.from({length:1089},(_,k)=>outer(i*64-32+(k%33)*2,j*64+32-Math.floor(k/33)*2))
+const tile={m,rb:null};tiles.set(id,tile)
+const install=heights=>{
+if(tiles.get(id)!==tile||!running)return
+let matrix=Array.from({length:33},(_,a)=>Array.from({length:33},(_,b)=>{let h=heights[b*33+a];geometry.attributes.position.setY((32-b)*33+a,h);return h}))
 geometry.computeVertexNormals();m.scale.set(sizeFactor,1,sizeFactor);m.position.set(i*64*sizeFactor,0,j*64*sizeFactor);m.receiveShadow=true;worldGroup.add(m);let rb
 if(car){rb=new C.Body({mass:0,shape:new C.Heightfield(matrix,{elementSize:2*sizeFactor}),position:new C.Vec3((i*64-32)*sizeFactor,0,(j*64+32)*sizeFactor)});rb.quaternion.setFromEuler(-Math.PI/2,0,0);sim.addBody(rb)}
-tiles.set(id,{m,rb})}
+tile.rb=rb}
+if(perf?.tile)perf.tile(id,generate).then(install);else install(generate())}
 for(let [id,t] of tiles)if(!want.has(id)){if(t.rb)sim.removeBody(t.rb);release(t.m);tiles.delete(id)}
 }
 function release(m){m.removeFromParent();if(!Object.values(geo).includes(m.geometry))m.geometry?.dispose();m.material?.dispose()}
@@ -1035,10 +1040,12 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
   }
   idx=0
  }
+ if(c.disk){g.extent='Endless';g.land??=Array(4225).fill(0)}
  g.runtime19=c;build();world()
 })
 function begin19(){
  perf=runtime19.start(g.runtime19,{g,scene,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
+  reload(){for(const {m,rb} of tiles.values()){if(rb)sim.removeBody(rb);release(m)}tiles.clear();lastTile='';stream()},
   impulse(x,y,z){if(car){body.velocity.x+=x;body.velocity.y+=y;body.velocity.z+=z}
    if(rig)for(const u of rig.nodes){u.v.x+=x;u.v.y+=y;u.v.z+=z}}
  })
@@ -1228,7 +1235,7 @@ function initRuntime(){
    worldGroup.add(mesh);falling.push({mesh,x,z,y:surface[k]+r,r,vx:0,vy:0,vz:0})
   }
  }
-fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;stream()
+fill(g,options);bag={};selectedItem=0;netClock=0;fxTime=0;if(!g.runtime19?.disk)stream()
 if(car){tune.bilge=0;tune.tank=0;tune.hydrolocked=false;tune.ingestion=0}
 if(g.water==='Lake'||g.water==='River'){liquid=new T.Mesh(new T.PlaneGeometry(g.water==='River'?(g.riverWidth??15):150,150,72,72).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:'#3899ba',roughness:.18,transparent:true,opacity:.62,side:T.DoubleSide}));worldGroup.add(liquid)}
 actors=g.objects.map((o,i)=>{
