@@ -20,6 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['compute',async()=>{await wait(/GPU bodies 1024 · fall (?!0\.0000)\d/)}],
  ['sleep',async()=>{await wait(/Sleeping 1/);await act('Wake fleet');await wait(/wakes [1-9]/)}],
  ['grid',async()=>{await wait(/Collider grid · [1-9]/)}],
+ ['adaptive',async()=>{await wait(/Substeps (4|[7-9]|1\d)/)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')

@@ -3103,9 +3103,9 @@ function equipmentGround(){
   sample:groundSample}
 }
 function solveRig(dt){
-let own=rig,h=dt/6
+let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
 for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
-for(let sub=0;sub<6;sub++){
+for(let sub=0;sub<count19;sub++){
 for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
 meet()
 for(let s of fleet)if(!s.asleep19)yieldFrame(s,dt,sub,h)

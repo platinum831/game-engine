@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {wasm} from './kernel19.mjs'
-const V=T.Vector3,features=[]
+const V=T.Vector3,clamp=T.MathUtils.clamp,features=[]
 function add(id,title,start){features.push({id,title,start})}
 export function editor(old,save){
  const d=document.createElement('dialog')
@@ -238,6 +238,20 @@ add('grid','Spatial partitioning',w=>{
   return list
  }
  w.draw.push(()=>w.stats.grid='Collider grid · '+culled+' / '+checked+' tests avoided')
+})
+add('adaptive','Adaptive physics substeps',w=>{
+ let peak=0,steps=6
+ w.substeps=dt=>{
+  let speed=0,urgent=false
+  for(const s of w.fleet)if(!s.asleep19){
+   for(const n of s.nodes)speed=Math.max(speed,n.v.length())
+   if(s.fresh||s.beams.some(b=>!b.broken&&Math.abs(b.strain)>.5*b.e.yieldAt))urgent=true
+  }
+  steps=Math.ceil(clamp(Math.max(urgent?8:4,speed*dt/.035,dt*480),4,18))
+  peak=Math.max(steps,peak)
+  return steps
+ }
+ w.draw.push(()=>w.stats.sub='Substeps '+steps+' · peak '+peak)
 })
 // modules
 
