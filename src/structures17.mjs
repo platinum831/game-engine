@@ -10,6 +10,7 @@ const fields=[
  ['material','Frame material',['Steel','Reinforced concrete']],
  ['span','Bridge length m',18,10,20],
  ['cables','Suspension cables',['Off','On']],
+ ['rating','Load limit (t)',8,.1,100],
  // controls
 ]
 export function editor(saved,apply){
@@ -207,6 +208,19 @@ layers.push(w=>{
  }
  w.updates.push(()=>{
   w.stats.cables='Cables '+ropes.filter(e=>!e.broken).length+' · peak tension '+(Math.max(...ropes.map(e=>e.broken?0:e.load))/1000).toFixed(1)+' kN'
+ })
+})
+layers.push(w=>{
+ if(!w.bridge)return
+ let fatigue=0
+ w.updates.push(dt=>{
+  const ratio=w.tons/w.c.rating
+  fatigue+=dt*Math.max(0,ratio-1)
+  if(fatigue>1){
+   const i=clamp(Math.floor((w.c.z-w.api.player().z)*10/w.c.span),0,9)
+   w.sever(w.bridge.tiles[i].diagonal,'Excess deck load')
+  }
+  w.stats.limit='Rating '+w.c.rating+' t · '+(fatigue>1?'Deck failed':ratio>1?'OVERLOAD':'Within rating')
  })
 })
 // stage
