@@ -305,4 +305,32 @@ register('cycle','Bicycle',s=>{
   s.info+=' · cadence '+(s.gas?Math.round(cadence):0)+' rpm'
  }
 })
+function quad(s,utility){
+ const p=s.root,w=utility?.89:.61
+ s.accel=utility?5:7;s.top=utility?15:18
+ box(p,s.color,0,.62,0,w*2,.43,utility?3:2)
+ axles(s,w,utility?[-1.05,1.05]:[-.72,.72],.38)
+ if(utility){
+  for(const i of [-1,1])for(const j of [-1,1])box(p,dark,i*.81,1.37,j*.7,.09,1.36,.09)
+  box(p,s.color,0,2,0,1.85,.12,1.7)
+  for(const i of [-1,1])box(p,dark,i*.42,1.19,.4,.65,.82,.22)
+  box(p,metal,0,1,1.12,1.63,.33,.72)
+ }else{
+  box(p,dark,0,.93,.21,.61,.23,.89)
+  box(p,metal,0,1.19,-.53,.91,.09,.1)
+ }
+ const offsets=s.axles.map(m=>m.position.clone())
+ s.updates.push(dt=>{
+  let flex=0
+  offsets.forEach((v,i)=>{
+   const travel=clamp(s.sample(v.x,v.z)-s.p.y,-.23,.23)
+   const a=s.axles[i];a.position.y=T.MathUtils.damp(a.position.y,v.y+travel,14,dt)
+   a.rotation.y=i<2?s.steer*.37:0;flex=Math.max(flex,Math.abs(a.position.y-v.y))
+  })
+  s.info=(utility?'Utility':'Sport')+' · suspension '+Math.round(flex*1000)+' mm'
+ })
+}
+function bumps(g){g.land=g.land.map((_,i)=>Math.sin(i%65*.92)*Math.cos(Math.floor(i/65)*1.3)*.24)}
+register('atv','ATV',s=>quad(s,false),{course:bumps})
+register('utv','UTV',s=>quad(s,true),{course:bumps})
 // tools
