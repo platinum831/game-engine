@@ -12,6 +12,7 @@ modes.push("Wheel")
 modes.push("Suspension")
 modes.push("Mesh")
 const specs={
+ loadKN:[1,.01,500],wallMM:[2,.5,10],
  track:[2,1,4],wheelbase:[2.72,1,6],rideOffset:[0,-.2,.2],bump:[.16,.03,.4],droop:[.12,.03,.4],gain:[4,-30,30],springRate:[48000,5000,180000],
  tireRadius:[.38,.18,.9],tireWidth:[.29,.1,.65],spokes:[8,3,24],rimMass:[32,5,160],
  bolts:[5,3,10],pcdMM:[114,65,500],holeMM:[16,12,30],
@@ -123,6 +124,22 @@ function fitCheck(r,d){
  }
  if(d.mode==='Wheel'&&hubs.some(n=>n.width>n.r*1.5))throw Error('Incompatible · tire too wide for rim')
 }
+function estimate(r,id,d){
+ const [density,yieldMPa,modulus,unit]=({Steel:[7850,250,200,1.8],Aluminium:[2700,150,69,4.2],Titanium:[4500,800,110,35]})[d.stock]
+ const beams=r.beams.filter(e=>e.part15===id)
+ let weakest=Infinity,total=0
+ const R=d.radius*1000,t=d.wallMM
+ const area=d.mode==='Tube frame'?Math.PI*(R**2-(R-t)**2):d.width*1000*d.gaugeMM
+ const inertia=d.mode==='Tube frame'?Math.PI*(R**4-(R-t)**4)/4:d.width*1000*d.gaugeMM**3/12
+ for(const e of beams){
+  const length=new V().copy(r.nodes[e.a]).distanceTo(r.nodes[e.b])
+  total+=length
+  const capacity=Math.min(area*yieldMPa,Math.PI**2*modulus*1000*inertia/(length*1000)**2)
+  weakest=Math.min(weakest,capacity)
+  e.k*=Math.min(1.5,modulus/200);e.area=area;e.gradeMPa=yieldMPa
+ }
+ return '\nWeakest member estimate · '+(weakest/1000).toFixed(2)+' kN · axial safety factor '+(weakest/1000/d.loadKN).toFixed(2)
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -225,6 +242,7 @@ export function forge(plan,point,link,check,commit){
 <label>Offset X<input type="range" id="fLeft" min="-100" max="100" value="0"></label>
 <label>Offset Y<input type="range" id="fTop" min="-100" max="100" value="0"></label>
  <label>Explode<input type="range" id="fExplode" value="0" min="0" max="100"></label>
+ <label>Stock<select name="stock"><option>Steel</option><option>Aluminium</option><option>Titanium</option></select></label>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -317,6 +335,7 @@ export function forge(plan,point,link,check,commit){
     r.nodes.filter(n=>n.part15===partId).forEach(n=>n.r=.024)
    }
    ;(r.params15??={})[partId]=d
+   info+=estimate(r,partId,d)
    g.dispose()
    }
    check(r,false)
