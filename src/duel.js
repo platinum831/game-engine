@@ -217,7 +217,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
-if(running)playTools.tick();if(running&&!playTools.paused){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
+if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
 if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
@@ -1009,7 +1009,7 @@ function previewStructure(){
 import * as graphics18 from './graphics18.mjs'
 let fx18,frame18=0
 const visual18=document.createElement('button')
-visual18.id='visual18';visual18.textContent='Graphics'
+visual18.id='visual18';visual18.textContent='Driving FX'
 structureButton.after(visual18)
 visual18.onclick=()=>graphics18.editor(g.graphics18,c=>{checkpoint();g.graphics18=c;queueSave()})
 function begin18(){
@@ -3457,4 +3457,4 @@ const playTools=gameplay({
  },
 
 })
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await prepare(g)}build();world();if(standalone){start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()

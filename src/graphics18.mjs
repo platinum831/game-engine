@@ -106,8 +106,9 @@ export function play(c,api){
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material),screen=new T.Camera()
  quad.frustumCulled=false
  return {
+  get frozen(){return !!f.freeze},
   before(ms){
-   const dt=clamp(ms/1000,0,.1)
+   const dt=f.freeze?0:clamp(ms/1000,0,.1)
    f.time+=dt
    for(const fn of pre)fn(dt,ms)
   },
@@ -688,6 +689,135 @@ add('director','Cinematic camera','',f=>{
   f.stats.director='Shot '+(index+1)+' / '+shots.length+' · '+f.camera.fov.toFixed(1)+'°'
  })
  f.clean.push(()=>{f.camera.fov=original;f.camera.updateProjectionMatrix()})
+})
+// Software WebGL may expose a live canvas track but deliver no frames to MediaRecorder.
+// Feed timestamped frames directly to the browser VP8 encoder and mux the video-only WebM.
+function webm18(frames,width,height){
+ function uint(n,len=1){
+  const a=new Uint8Array(len)
+  for(let i=len-1;i>=0;i--){a[i]=n%256;n=Math.floor(n/256)}
+  return a
+ }
+ function tag(id,...parts){
+  const content=new Blob(parts)
+  let len=1
+  while(content.size>=2**(7*len)-1)len++
+  const head=uint(content.size,len);head[0]|=1<<(8-len)
+  return new Blob([uint(id,Math.ceil(Math.log2(id+1)/8)),head,content])
+ }
+ const header=tag(0x1a45dfa3,tag(0x4286,uint(1)),tag(0x42f7,uint(1)),tag(0x42f2,uint(4)),tag(0x42f3,uint(8)),tag(0x4282,'webm'),tag(0x4287,uint(2)),tag(0x4285,uint(2)))
+ const duration=new DataView(new ArrayBuffer(8))
+ duration.setFloat64(0,frames.at(-1).time+33)
+ const info=tag(0x1549a966,tag(0x2ad7b1,uint(1000000,3)),tag(0x4d80,'Relay'),tag(0x5741,'Relay'),tag(0x4489,duration))
+ const tracks=tag(0x1654ae6b,tag(0xae,tag(0xd7,uint(1)),tag(0x73c5,uint(1)),tag(0x83,uint(1)),tag(0x86,'V_VP8'),tag(0xe0,tag(0xb0,uint(width,2)),tag(0xba,uint(height,2)))))
+ const clusters=frames.map(({key,time,bytes})=>tag(0x1f43b675,tag(0xe7,uint(time,4)),tag(0xa3,new Uint8Array([129,0,0,key?128:0]),bytes)))
+ return new Blob([header,tag(0x18538067,info,tracks,...clusters)],{type:'video/webm'})
+}
+function encode18(surface,button){
+ const {width,height}=surface,frames=[],start=performance.now()
+ let count=0
+ const encoder=new VideoEncoder({
+  output(chunk){const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);frames.push({time:Math.round(chunk.timestamp/1000),bytes,key:chunk.type==='key'})},
+  error(){button.textContent='Encoding failed'}
+ })
+ encoder.configure({codec:'vp8',width,height,framerate:30,bitrate:5000000,latencyMode:'realtime',hardwareAcceleration:'prefer-software'})
+ return {
+  state:'recording',
+  push(){
+   if(encoder.state!=='configured'||encoder.encodeQueueSize>4)return
+   const frame=new VideoFrame(surface,{timestamp:Math.round((performance.now()-start)*1000)})
+   encoder.encode(frame,{keyFrame:count++%60===0});frame.close()
+  },
+  async stop(){
+   if(encoder.state!=='configured')return
+   try{
+    await encoder.flush()
+    if(frames.length)download18(webm18(frames,width,height),'Relay-drive.webm')
+    else button.textContent='No frames · retry'
+   }catch{button.textContent='Encoding failed'}
+   finally{if(encoder.state!=='closed')encoder.close()}
+  }
+ }
+}
+function download18(blob,file){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download=file
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+}
+add('capture','Photo and video','',f=>{
+ const canvas=f.r.domElement
+ let snap=false,rec=null,stream,angle=0,zoom=1,last=0
+ const surface=document.createElement('canvas'),ctx=surface.getContext('2d',{willReadFrequently:true})
+ const gl=f.r.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+ const cpu=ext&&/swiftshader|software|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+ let pixels
+ function copyFrame(){
+  if(cpu){
+   const w=canvas.width,h=canvas.height
+   if(!pixels||pixels.width!==w||pixels.height!==h)pixels=new ImageData(w,h)
+   const bytes=new Uint8Array(pixels.data.buffer)
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes)
+   for(let i=0;i<Math.floor(h/2);i++){
+    const first=i*w*4,last=(h-i-1)*w*4,row=bytes.slice(first,first+w*4)
+    bytes.copyWithin(first,last,last+w*4);bytes.set(row,last)
+   }
+   ctx.putImageData(pixels,0,0)
+  }else ctx.drawImage(canvas,0,0,surface.width,surface.height)
+  rec?.push?.()
+  stream?.getVideoTracks()[0]?.requestFrame?.()
+ }
+ const base=new V(),q=new T.Quaternion()
+ function stop(){
+  if(rec?.state==='recording')rec.stop()
+  else stream?.getTracks().forEach(t=>t.stop())
+  rec=null
+ }
+ f.action('Photo mode',b=>{
+  f.freeze=!f.freeze;b.textContent=f.freeze?'Resume driving':'Photo mode'
+  if(f.freeze){
+   base.copy(f.camera.position);q.copy(f.camera.quaternion)
+   zoom=1;angle=0
+  }
+ })
+ f.action('Orbit left',()=>angle-=.23);f.action('Orbit right',()=>angle+=.23)
+ f.action('Zoom in',()=>zoom=Math.max(.35,zoom*.85))
+ f.action('Zoom out',()=>zoom=Math.min(4,zoom*1.15))
+ f.action('Save PNG',()=>snap=true)
+ f.action('Record video',b=>{
+  if(rec){stop();b.textContent='Record video';return}
+  try{
+   const type=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
+   if(!type||!canvas.captureStream)throw Error('Capture unavailable')
+   surface.width=canvas.width+(canvas.width%2);surface.height=canvas.height+(canvas.height%2)
+   if(cpu&&globalThis.VideoEncoder&&globalThis.VideoFrame){
+    rec=encode18(surface,b);last=0;b.textContent='Stop video';return
+   }
+   stream=surface.captureStream(30)
+   const captured=stream
+   const chunks=[]
+   rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8000000})
+   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+   rec.onstop=()=>{captured.getTracks().forEach(t=>t.stop());if(!chunks.length){b.textContent='No frames · retry';return}download18(new Blob(chunks,{type}),'Relay-drive.'+(type.includes('mp4')?'mp4':'webm'))}
+   rec.start();last=0;b.textContent='Stop video'
+  }catch(e){stop();b.textContent='Video unavailable'}
+ })
+ f.pre.push(()=>{
+  if(f.freeze){
+   const target=f.player().position
+   f.camera.position.copy(base).sub(target).applyAxisAngle(new V(0,1,0),angle).multiplyScalar(zoom).add(target)
+   if(angle||zoom!==1)f.camera.lookAt(target)
+   else f.camera.quaternion.copy(q)
+   f.camera.updateMatrixWorld()
+  }
+  f.stats.capture=rec?'Recording':f.freeze?'Photo paused':'Ready to capture'
+ })
+ f.post.push(()=>{
+  if(rec?.state==='recording'&&performance.now()-last>=33){copyFrame();last=performance.now()}
+  if(!snap)return
+  snap=false
+  canvas.toBlob(b=>{if(b)download18(b,'Relay-photo.png')},'image/png')
+ })
+ f.clean.push(stop)
 })
 // passes
 
