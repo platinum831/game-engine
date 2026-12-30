@@ -11,6 +11,7 @@ const fields=[
  ['span','Bridge length m',18,10,20],
  ['cables','Suspension cables',['Off','On']],
  ['rating','Load limit (t)',8,.1,100],
+ ['yieldPct','Steel yield %',.45,.05,6],
  // controls
 ]
 export function editor(saved,apply){
@@ -222,6 +223,21 @@ layers.push(w=>{
   }
   w.stats.limit='Rating '+w.c.rating+' t · '+(fatigue>1?'Deck failed':ratio>1?'OVERLOAD':'Within rating')
  })
+})
+layers.push(w=>{
+ if(w.c.material!=='Steel')return
+ const yielded=new Set()
+ w.hooks.push((e,h)=>{
+  if(e.tension||Math.abs(e.strain)<w.c.yieldPct/100||Math.abs(e.strain)>e.limit)return
+  const old=e.rest
+  e.rest=clamp(old*(1+e.strain*h*28),e.initial*.65,e.initial*1.35)
+  yielded.add(e)
+ })
+ w.action('Bend test',()=>{
+  const e=w.edges.find(e=>!e.broken&&!e.b.fixed&&!e.a.fixed)
+  if(e)e.b.v.addScaledVector(e.b.p.clone().sub(e.a.p).normalize(),10)
+ })
+ w.updates.push(()=>{w.stats.metal='Yielded '+yielded.size+' · permanent set '+[...yielded].reduce((s,e)=>s+1000*Math.abs(e.rest-e.initial),0).toFixed(2)+' mm'})
 })
 // stage
 export function simulate(c,api){
