@@ -149,6 +149,17 @@ feature('frost','Frozen ground',w=>{
   w.stats.ice='Frozen '+Math.round(100*ice)+'% · grip '+w.grip.toFixed(2)
  }
 })
+feature('thermal','Thermal soil',w=>{
+ let ground=w.temp
+ w.action('Warm front',()=>w.temp=24)
+ w.action('Cold front',()=>w.temp=-18)
+ return dt=>{
+  ground+=(w.temp-ground)*(1-Math.exp(-dt/3))
+  const factor=limit(.55+ground*.025,.08,1.4)
+  w.soft*=factor;w.grip*=limit(.85+ground*.01,.5,1.05)
+  w.stats.temp='Soil '+ground.toFixed(1)+' °C · softness '+w.soft.toFixed(2)
+ }
+})
 // layers
 
 
