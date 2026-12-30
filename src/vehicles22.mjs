@@ -202,4 +202,35 @@ register('skid','Skid steer',s=>{
   s.info='Bucket '+load.toFixed(2)+' m³ est. · lift '+lift.rotation.x.toFixed(2)
  })
 },{course:field,help:'WASD skid · Q/E lift · Z/X curl/dump'})
+register('combine','Combine harvester',s=>{
+ s.top=6
+ const p=s.root
+ box(p,s.color,0,1.25,0,2.35,1.43,3.86);cab(p,white,1.7,-1.1,2)
+ axles(s,1.18,[-1.1,1.36],.63)
+ const header=group(p,0,.6,-2.65)
+ box(header,dark,0,-.32,0,4.9,.2,1.1)
+ const reel=group(header)
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3
+  box(reel,amber,0,.36*Math.sin(a),.36*Math.cos(a),4.85,.07,.07)
+ }
+ for(const x of [-2.3,0,2.3])box(reel,metal,x,0,0,.08,.8,.08)
+ let crop=[],harvest=0
+ s.setup.push(()=>{
+  crop=[];harvest=0
+  for(let i=-4;i<=4;i++)for(let j=0;j<24;j++){
+   const v=s.at(i*.5,-5-j*.95)
+   crop.push(box(s.extras,0xe0b649,v.x,s.floor(v.x,v.z)+.56,v.z,.24,1.12,.25))
+  }
+ })
+ s.updates.push(dt=>{
+  header.position.y=clamp(header.position.y+s.axis('KeyE','KeyQ')*dt,.5,1.8)
+  const v=s.at(0,-2.65)
+  if(header.position.y<1.1){
+   reel.rotation.x-=dt*5
+   for(const m of crop)if(m.visible&&Math.hypot(v.x-m.position.x,v.z-m.position.z)<2.49){m.visible=false;harvest++}
+  }
+  s.info='Harvest '+harvest+' / '+crop.length+' · header '+header.position.y.toFixed(1)
+ })
+},{course:field,help:'WASD harvest · Q/E lower/raise header'})
 // tools
