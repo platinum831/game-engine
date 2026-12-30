@@ -14,7 +14,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  }
  const act=title=>el('#live17').getByText(title,{exact:true}).click()
  const cases=[
- [{},async()=>{await wait(/24 nodes/);await wait(/Impact contacts [1-9]/)}],
+ [{walls:'Off'},async()=>{await wait(/24 nodes/);await wait(/Impact contacts [1-9]/)}],
+ [{"floors":2},async()=>{await wait(/Bearing walls 8 · axial [1-9]/);await wait(/Impact contacts [1-9]/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')

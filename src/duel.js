@@ -1010,7 +1010,7 @@ function begin17(){
    rb.addEventListener('collide',ev=>{
     if(ev.body!==body)return
     const v=new V().copy(body.velocity)
-    hit(v.length(),body.mass,v.normalize())
+    const mass=body.mass,speed=v.length();queueMicrotask(()=>hit(speed,mass,v.normalize()))
    })
    return {remove:()=>sim.removeBody(rb),sync(){
     rb.position.copy(m.position);rb.quaternion.copy(m.quaternion)

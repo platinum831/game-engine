@@ -5,6 +5,7 @@ const fields=[
  ['x','Centre X (m)',0,-25,25],['z','Near end Z (m)',0,-10,24],
  ['floors','Stories',3,1,8],['bay','Bay width (m)',3,2,6],
  ['mass','Joint mass (kg)',180,50,2000],
+ ['walls','Bearing walls',['On','Off']],
  // controls
 ]
 export function editor(saved,apply){
@@ -41,6 +42,33 @@ export function editor(saved,apply){
  box.onclose=()=>box.remove();document.body.append(box);box.showModal()
 }
 const layers=[]
+layers.push(w=>{
+ if(!w.rows||w.c.walls==='Off')return
+ const walls=[]
+ for(let j=1;j<w.rows.length;j++)for(const [i,k] of [[0,3],[2,5],[3,4],[4,5]]){
+  const [a,b,c,d]=[w.rows[j-1][i],w.rows[j-1][k],w.rows[j][k],w.rows[j][i]]
+  const center=w.node((a.p.x+c.p.x)/2,(a.p.y+c.p.y)/2,(a.p.z+c.p.z)/2)
+  const ribs=[a,b,c,d].map(n=>w.tie(n,center,'Wall',.2))
+  for(const e of ribs)e.k=4e7
+  const m=w.mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(18),3)),0x98a7ad)
+  m.frustumCulled=false
+  walls.push({m,ribs,points:[a,b,c,a,c,d]})
+ }
+ w.render.push(()=>{
+  let force=0,live=0
+  for(const {m,ribs,points} of walls){
+   m.visible=ribs.every(e=>!e.broken)
+   if(!m.visible)continue
+   live++
+   const pos=m.geometry.attributes.position
+   points.forEach(({p},i)=>pos.setXYZ(i,p.x,p.y,p.z))
+   pos.needsUpdate=true;m.geometry.computeVertexNormals()
+   for(const e of ribs)force+=e.load
+  }
+  w.stats.walls='Bearing walls '+live+' · axial '+(force/1000).toFixed(1)+' kN'
+ })
+})
+// stage
 export function simulate(c,api){
  if(!c)return
  const nodes=[],edges=[],stats={},updates=[],hooks=[],onBreak=[],render=[]
