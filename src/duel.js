@@ -350,12 +350,14 @@ if(earth.layer(g,-old)==='Rigid'&&delta<0)continue
 if(rut){delta*=1-.8*(packing[k]||0);let floor=(g.edits?.[k]||0)-g.depth;delta*=T.MathUtils.clamp((old-floor)/g.depth,0,1);delta=Math.max(Math.min(0,floor-old),delta)}
 let d=T.MathUtils.clamp(old+delta,-6,6)
 if(Math.abs(d-old)<.0000001)continue
+if(live16?.reserve)d=old+live16.reserve(k,d-old)
 live16?.deformed?.(k,d-old)
 removed+=Math.max(0,old-d)
 diffs[k]=d;writeVertex(k,d);peak=Math.max(peak,Math.abs(d-(g.edits?.[k]||0)));changed=true
 }
-if(removed>0)earth.pile(cx,cz,rr,removed*(rut?.65:1),(k,v)=>{
- const d=diffs[k]=Math.min(6,(diffs[k]||0)+v)
+if(removed>0)earth.pile(cx,cz,rr,live16?.stock?live16.stock()*scaleLand**2:removed*(rut?.65:1),(k,v)=>{
+ const prior=diffs[k]||0,room=Math.min(6-prior,v)
+ const d=diffs[k]=prior+(live16?.reserve?live16.reserve(k,room):room)
  writeVertex(k,d)
 })
 if(changed)upload()

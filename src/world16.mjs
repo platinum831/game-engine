@@ -88,6 +88,17 @@ feature('cave','Tunnels and caves',w=>{
  })
  return ()=>{w.stats.cave='Rock sections '+blocks.length+' · '+(w.p.z<w.z&&w.p.z>w.z-20&&Math.abs(w.p.x-w.x)<5&&w.p.y<base+4?'underground':'portal')}
 })
+feature('balance','Conserve excavated soil',w=>{
+ let cut=0,fill=0,stock=0
+ w.volume=(k,h)=>h*w.cell**2*(k%257===0||k%257===256?.5:1)*(k<257||k>=65792?.5:1)
+ w.reserve=(k,h)=>{
+  if(h<0){const v=w.volume(k,-h);cut+=v;stock+=v;return h}
+  const amount=Math.min(stock,w.volume(k,h));fill+=amount;stock-=amount
+  return amount/w.volume(k,1)
+ }
+ w.stock=()=>stock
+ return ()=>{w.stats.balance='Cut '+cut.toFixed(3)+' m³ · placed '+fill.toFixed(3)+' · held '+stock.toFixed(3)+' · error '+Math.abs(cut-fill-stock).toFixed(6)}
+})
 // layers
 
 
