@@ -27,6 +27,7 @@ cases.push(async()=>{await drive('trail');await wait(/Trail waypoint [3-9]\//);a
 cases.push(async()=>{await drive('operator');await wait(/delivered [1-9]/)})
 cases.push(async()=>{await drive('crew');await wait(/built [1-6]\/6/)})
 cases.push(async()=>{await drive('wild');await wait(/Deer fleeing [12]/)})
+cases.push(async()=>{await drive('day');await wait(/work · walking/);await act('Skip 8 hours');await act('Skip 8 hours');await wait(/home/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

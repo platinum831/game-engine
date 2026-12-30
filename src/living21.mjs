@@ -12,7 +12,8 @@ export function edit(old,save){
  #living21 button{margin:8px 5px 0 0}#town21{background:#77e2bf;color:#163032}
  </style><h2>Living world</h2><p>Apply to your scene or replace it with a driving district. Use a Player rig and additional vehicles for traffic. The first traffic rig takes priority missions.</p>
  <article>${features.map(f=>'<label><input type="checkbox" name="'+f.id+'">'+f.label+'</label>').join('')}
- <!-- fields --></article>
+ <label>Start hour<input type="number" required min="0" max="23" name="hour" value="7"></label>
+<!-- fields --></article>
  <button id="all21">Select all</button><button id="none21">Clear</button><button id="cancel21">Cancel</button><button id="apply21">Apply</button><button id="town21">New district</button>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null)e[e.type==='checkbox'?'checked':'value']=old[e.name]
@@ -354,6 +355,19 @@ feature('wild','Dynamic wildlife',w=>{
    if(w.car&&distance(a.v,w.car.mesh.position)<4)w.stop=true
   }
   w.stats.wild='Deer fleeing '+fleeing+' · range '+distance(w.p,animals[1].v).toFixed(1)
+ })
+})
+feature('day','NPC daily schedules',w=>{
+ const draw=walker(w,0x68abed),v=w.point(-9,-4)
+ let skip=0
+ w.action('Skip 8 hours',()=>skip+=8)
+ w.ticks.push(dt=>{
+  w.hour=((w.c.hour??7)+skip+w.time/12)%24
+  const shift=w.hour<7||w.hour>=21?0:w.hour<17?1:2
+  const target=w.point(-9,[-4,-19,4][shift]),moving=distance(v,target)>.05&&!near(w,v,3)
+  if(moving)v.z+=Math.sign(target.z-v.z)*1.5*dt
+  draw(v,target.z<v.z?Math.PI:0,moving)
+  w.stats.schedule='Hour '+Math.floor(w.hour)+' · '+['home','work','market'][shift]+' · '+(moving?'walking':'resting')
  })
 })
 // tools
