@@ -48,8 +48,8 @@ export function start(c,api){
   const b=document.createElement('button');b.textContent=text;b.style.margin='3px';hud.append(b)
   b.onclick=()=>{b.blur();fn(b)};return b
  }
- const pre=[],post=[],draw=[],clean=[],stats={}
- const w={...api,c,hud,pre,post,draw,clean,stats,action,time:0,steps:0,frames:0,
+ const pre=[],post=[],draw=[],after=[],clean=[],stats={}
+ const w={...api,c,hud,pre,post,draw,after,clean,stats,action,time:0,steps:0,frames:0,
   tick(dt){w.time+=dt;w.steps++;for(const fn of pre)fn(dt)},
   end(dt){for(const fn of post)fn(dt)},
   render(ms){
@@ -334,6 +334,32 @@ add('origin','Floating render origin',w=>{
   if(!w.sun.target.parent){w.sun.target.position.copy(sunTarget);w.sun.target.updateMatrixWorld()}
   w.scene.updateMatrixWorld(true);w.camera.updateMatrixWorld()
  }
+})
+function scenery(w){
+ return w.meshes.flatMap((m,i)=>{
+  const o=w.g.objects[i]
+  if(!m.isMesh||o.model||o.rig||o.parentId||o.spin||o.range||o.script||o.rules?.length||!['Decor','Solid'].includes(o.role)||m.material.transparent)return []
+  return [{m,o,b:new T.Box3().setFromObject(m)}]
+ })
+}
+add('occlude','Occlusion culling',w=>{
+ const entries=scenery(w),covers=entries.filter(({o})=>o.shape==='Box'&&o.r.every(v=>v===0))
+ const ray=new T.Ray(),corner=new V(),hit=new V(),hidden=[]
+ function covered(a,b){
+  if(a===b||!b.m.visible||b.b.containsPoint(ray.origin)||a.b.intersectsBox(b.b))return false
+  for(let i=0;i<8;i++){
+   corner.set((i&1?a.b.max:a.b.min).x,(i&2?a.b.max:a.b.min).y,(i&4?a.b.max:a.b.min).z)
+   ray.direction.subVectors(corner,ray.origin).normalize()
+   if(!ray.intersectBox(b.b,hit)||ray.origin.distanceToSquared(hit)>=ray.origin.distanceToSquared(corner))return false
+  }
+  return true
+ }
+ w.draw.push(()=>{
+  ray.origin.copy(w.camera.position)
+  for(const a of entries)if(a.m.visible&&covers.some(b=>covered(a,b))){hidden.push(a.m);a.m.visible=false}
+  w.stats.occlude='Occluded '+hidden.length+' / '+entries.length
+ })
+ w.after.push(()=>{for(const m of hidden)m.visible=true;hidden.length=0})
 })
 // modules
 

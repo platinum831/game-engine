@@ -219,7 +219,7 @@ let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
 if(perf?.skip?.(now)){requestAnimationFrame(frame);return}
-if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
+if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();try{renderViews()}finally{perf?.after.forEach(fn=>fn())}sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -1031,12 +1031,13 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
   const make=(x,z,role)=>({...item('Rig',role,x,.16,z,[1,1,1],'#db6a33','Ridgeback'),rig:demoRig()})
   g.objects=[make(0,12,'Player'),make(6,0,'Decor')]
   for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Solid',side*4,.5,13-i*3,[.5,1,2.7],'#547887','Barrier'))
+  g.objects.push(item('Box','Solid',0,3,-21,[17,6,1],'#597580','End wall'),item('Box','Decor',0,1,-25,[1,1,1],'#ffaa27','Behind wall'))
   if(c.assets||c.textures){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=256
    const ctx=canvas.getContext('2d');ctx.fillStyle='#1d4559';ctx.fillRect(0,0,256,256);ctx.fillStyle='#ffc654'
    for(let k=-4;k<8;k++){ctx.beginPath();ctx.moveTo(k*64,0);ctx.lineTo(k*64+32,0);ctx.lineTo(k*64-224,256);ctx.lineTo(k*64-256,256);ctx.fill()}
    const tex=canvas.toDataURL()
-   for(const o of g.objects.slice(2))Object.assign(o,{tex,repeat:1,rough:.65,metal:0,alpha:1,glow:0})
+   for(const o of g.objects.slice(2,26))Object.assign(o,{tex,repeat:1,rough:.65,metal:0,alpha:1,glow:0})
   }
   idx=0
  }

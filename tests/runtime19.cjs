@@ -25,6 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['assets',async()=>{await wait(/Async textures 24 · sources 1/)}],
  ['disk',async()=>{await wait(/Sector reads [1-9]|writes [1-9]/);await act('Reload sectors');await wait(/Sector reads [1-9]/)}],
  ['origin',async()=>{await wait(/Origin 0 \/ 16 m/);await wait(/Origin 0 \/ 0 m/)}],
+ ['occlude',async()=>{await wait(/Occluded [1-9]/)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')
