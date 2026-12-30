@@ -19,11 +19,13 @@ class Machine {
  const phase=(this.angle+720*i/this.cylinders.length)%720
  c.travel=(1-Math.cos(phase*Math.PI/180))/2
  c.powerStroke=phase<180
+ if(this.mode!=='EV'){
  c.rod=wear(c.rod,(rpm/8000-1+(.5-Math.min(.5,oil)))*2*(1+i*.02))
  c.piston=wear(c.piston,(heat-125)*gas/100)
  if(heat>145)this.blown=true
  if(rpm>(this.chain?10500:9000))this.snapped=true
  c.rings=wear(c.rings,(.3-oil)*rpm/5000)
+ }
  c.bar=this.snapped||!c.rod?0:12*c.piston*c.rings*(this.blown&&i<2?.35:1)
  output+=c.bar/12/this.cylinders.length
  }
@@ -34,16 +36,16 @@ class Machine {
  this.capacity=50-20*this.dent
  this.fuel=wear(Math.min(this.fuel??40,this.capacity),this.dent-.4)
  const deliver=powered=>{
- this.pressure=powered&&this.fuel>0?3*(this.filter??1):0
+ this.pressure=this.mode!=='EV'&&powered&&this.fuel>0?3*(this.filter??1):0
  output*=Math.min(1,this.pressure/(1+2*gas))
  this.fuel=wear(this.fuel,output*rpm*(gas+.05)*(this.burn??1)/500000)
  }
  const charge=amps=>{
- const generation=this.running&&rpm>800&&!this.alternatorFault?60:0
+ const generation=(this.mode==='EV'&&this.kwh>0||this.running&&rpm>800&&!this.alternatorFault)?60:0
  this.ah=Math.min(60,Math.max(0,(this.ah??45)+(generation-amps)*dt/3600))
  this.volts=generation?14:Math.min(12.6,this.ah*6)
  }
- this.running??=true
+ this.running??=this.mode!=='EV'
  this.wires??={pump:true,ecu:true,starter:true}
  const loads={pump:6,ecu:3,starter:this.start&&!this.running?150:0}
  this.fuses??={pump:10,ecu:5,starter:200}

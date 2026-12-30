@@ -1341,7 +1341,8 @@ body.velocity.y-=9.81*dt*(t.bilge+t.tank)/body.mass
 t.gas=gas
 torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
 torque*=drive14.engine(t,d,dt,gas,speed,keys.Space||pad.brake,true)
-let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft*(t.variant??1):0
+torque=torque*t.engine+drive14.motor(mech,gas)
+let brake=keys.Space||pad.brake,force=!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.shaft*(t.variant??1):0
 let axles=mech.range==='Stock'?[d.drive!=='RWD',d.drive!=='FWD']:[mech.range!=='2H',true],per=force/(axles.filter(Boolean).length||1)
 for(let i=0;i<4;i++){
 let w=car.wheelInfos[i],flat=t.flat[i],lost=t.lost[i]
@@ -1604,7 +1605,7 @@ s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
 s.inputRPM=rpm*ratio
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
-torque=equipment.takeOff(s,torque)
+torque=equipment.takeOff(s,torque+drive14.motor(s.machine,s.gas))
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum

@@ -25,6 +25,7 @@ const fields=[
  ['stall','Converter stall ratio',1.8,1,2.8],
  ['transfer','Transfer case','Stock',['Stock','2H','4H','4L']],
  ['portalType','Axle ends','Direct',['Direct','Portal']],
+ ['mode','Propulsion','Combustion',['Combustion','Hybrid','EV']],['packEnergy','Traction pack kWh',20,0,40],
  // fields
 ]
 function settings(o){
@@ -105,10 +106,14 @@ export function machine(state,o){
  m.automatic=o.rig?!!o.rig.auto:o.gearbox==='Automatic'
  m.range=c.transfer
  m.portal=c.portalType==='Portal'
+ m.mode=c.mode;m.kwh=c.packEnergy
  // init
  return m
 }
 export function reduction(m){return (m.range==='4L'?2.5:1)*(m.portal?1.6:1)}
+export function motor(m,gas){
+ return Math.abs(gas)>.0001?m.motor/Math.abs(gas)*m.transmission:0
+}
 export function driven(s){
  const m=machine(s,s.obj)
  const z=s.hubs.map(u=>u.n.z),mid=(Math.max(...z)+Math.min(...z))/2
@@ -142,6 +147,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.selectedGear=o.rig?state.gear:Math.max(0,state.gear-1)
  m.selectedRatio=state.ratios[m.selectedGear]||1
  m.inputRPM=state.inputRPM
+ if(m.mode==='EV'){m.running=false;heat=20;oil=1}
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -157,6 +163,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.transmission=m.automatic?m.pack:1
  m.converter=m.automatic&&!m.locked?1+(c.stall-1)*m.slip:1
  m.transmission*=m.converter
+ if(m.mode==='EV')factor=0
  // output
  m.factor=factor
  if(active){
@@ -179,6 +186,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   if(m.automatic)lines.push('Converter '+(m.locked?'locked':'slip '+Math.round(m.slip*100)+'%')+' · ×'+m.converter.toFixed(2))
   lines.push('Transfer '+m.range+' · reduction ×'+reduction(m).toFixed(2))
   lines.push('Hub ×'+m.hub.toFixed(1)+' · lift '+(m.portal?100:0)+' mm')
+  lines.push(m.mode+' · motor '+Math.round(m.motor)+' Nm · '+m.kwh.toFixed(4)+' kWh')
  // readout
   show(m,lines)
  }
