@@ -442,6 +442,82 @@ live.push(api=>{
   }
  })
 })
+function parseBVH(text){
+ const tokens=text.trim().split(/\s+/)
+ let i=0,width=0
+ const joints=[]
+ function expect(t){if(tokens[i++]!==t)throw Error('Expected '+t)}
+ function num(){const n=Number(tokens[i++]);if(!Number.isFinite(n))throw Error('Invalid BVH number');return n}
+ function joint(parent,end=false){
+  if(joints.length>=256)throw Error('Too many joints')
+  const index=joints.length,j={parent,name:end?'End':tokens[i++],channels:[]}
+  joints.push(j)
+  expect('{');expect('OFFSET');j.offset=[num(),num(),num()]
+  if(!end){
+   expect('CHANNELS')
+   const n=num()
+   if(!Number.isInteger(n)||n<0||n>6)throw Error('Invalid channel count')
+   for(let k=0;k<n;k++){
+    const key=tokens[i++]
+    if(!/^[XYZ](rotation|position)$/.test(key))throw Error('Unsupported channel')
+    j.channels.push([key,width++])
+   }
+   while(tokens[i]!=='}'){
+    if(tokens[i]==='End'){expect('End');expect('Site');joint(index,true)}
+    else{expect('JOINT');joint(index)}
+   }
+  }
+  expect('}')
+ }
+ expect('HIERARCHY');expect('ROOT');joint(-1);expect('MOTION')
+ expect('Frames:');const count=num();expect('Frame');expect('Time:');const dt=num()
+ if(!width||dt<=0||!Number.isInteger(count)||count<1||count*width!==tokens.length-i)throw Error('Invalid BVH samples')
+ return {joints,dt,width,count,values:Array.from({length:width*count},num)}
+}
+tool('Motion capture',({panel,g,q,commit,say})=>{
+ panel.innerHTML='<p>Attach BVH motion to the vehicle. Joint translations use the scale below. Remove to detach.</p><input type="file" id="bvh20" accept=".bvh"><label>Meters per unit<input id="scale20" type="number" min=".00001" value=".01" step=".001"></label><button id="detach20">Remove</button>'
+ q('#bvh20').onchange=async e=>{
+  try{
+   const f=e.target.files[0],scale=+q('#scale20').value
+   if(f.size>8000000||!(scale>0))throw Error('Check scale or file size (8 MB max)')
+   const clip=parseBVH(await f.text())
+   commit(()=>g.capture20={...clip,scale})
+   say(clip.joints.length+' joints · '+clip.count+' frames')
+  }catch(err){say(err.message)}
+ }
+ q('#detach20').onclick=()=>{commit(()=>delete g.capture20);say('Detached')}
+})
+live.push(api=>{
+ const c=api.g.capture20
+ if(!c)return
+ return mount(api,(root,add)=>{
+  const bones=[],axis={X:new T.Vector3(1,0,0),Y:new T.Vector3(0,1,0),Z:new T.Vector3(0,0,1)},quat=new T.Quaternion()
+  for(const j of c.joints){
+   const b=new T.Bone(),parent=bones[j.parent]||root
+   parent.add(b);bones.push(b)
+   add(b,.07,.07,.07,0xffd56f)
+   const offset=new T.Vector3().fromArray(j.offset).multiplyScalar(c.scale)
+   if(j.parent>=0&&offset.length()){
+    const link=add(parent,.035,offset.length(),.035,0x59ccaf)
+    link.position.copy(offset).multiplyScalar(.5);link.quaternion.setFromUnitVectors(axis.Y,offset.normalize())
+   }
+  }
+  return r=>{
+   const frame=Math.floor(r.time/c.dt)%c.count
+   c.joints.forEach((j,i)=>{
+    const b=bones[i]
+    b.position.fromArray(j.offset).multiplyScalar(c.scale);b.quaternion.identity()
+    if(!i)b.position.y+=1.15
+    for(const [key,k] of j.channels){
+     const value=c.values[frame*c.width+k]
+     if(key.endsWith('rotation'))b.quaternion.multiply(quat.setFromAxisAngle(axis[key[0]],value*Math.PI/180))
+     else b.position.addScaledVector(axis[key[0]],value*c.scale)
+    }
+   })
+   document.body.dataset.bvh20=String(bones[0].rotation.z)
+  }
+ })
+})
 // tools
 export function start(api){
  const cleanup=[]

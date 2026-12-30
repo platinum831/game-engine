@@ -24,6 +24,7 @@ cases.push(async()=>{await tab('Material graph');await el('#ends20 select').firs
 cases.push(async()=>{await tab('State machine');await click('applyConfig');await status('Saved');await drive();await p.waitForFunction(()=>/^Raised 0\.[1-9]/.test(document.body.dataset.wing20))})
 cases.push(async()=>{await tab('IK');await click('applyConfig');await drive();await p.waitForFunction(()=>document.body.dataset.ik20==='0.00000')})
 cases.push(async()=>{await tab('Skeleton');await click('boneAdd');await click('saveBones');await status('Saved 3');await drive();await p.waitForFunction(()=>/^3 0\.[1-9]/.test(document.body.dataset.bones20))})
+cases.push(async()=>{await tab('Motion capture');await el('#bvh20').setInputFiles({name:'swing.bvh',mimeType:'text/plain',buffer:Buffer.from('HIERARCHY ROOT Base { OFFSET 0 0 0 CHANNELS 1 Zrotation End Site { OFFSET 0 70 0 } } MOTION Frames: 2 Frame Time: 0.25 0 45')});await status('2 frames');await drive();await p.waitForFunction(()=>+document.body.dataset.bvh20>.7)})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
