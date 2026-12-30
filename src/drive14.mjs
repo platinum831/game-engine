@@ -19,6 +19,7 @@ const fields=[
  ['alternator','Alternator','Online',['Online','Failed']],
  ...['pump','ecu','starter'].map(k=>['wire'+k,'Battery → '+k,'Connected',['Connected','Open']]),
  ['fusepump','Pump fuse A',10,0,50],['fuseecu','ECU fuse A',5,0,50],['fusestarter','Starter fuse A',200,0,300],
+ ['ignition','Initial ignition','Running',['Running','Off']],
  // fields
 ]
 function settings(o){
@@ -66,6 +67,8 @@ function show(m,lines){
    hud.append(button);return button
   }
   action('Replace fuses',m=>m.fuses={pump:10,ecu:5,starter:200})
+  action('Start engine',m=>{m.start=true;m.crankLeft=2})
+  action('Stop engine',m=>{m.running=false;m.start=false;m.crankLeft=0;m.crank=0})
  // controls
   document.body.append(hud)
  }
@@ -90,6 +93,7 @@ export function machine(state,o){
  m.ah=c.charge;m.alternatorFault=c.alternator==='Failed';m.running=m.ah>1.5
  m.wires=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['wire'+k]==='Connected']))
  m.fuses=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['fuse'+k]]))
+ if(c.ignition==='Off')m.running=false
  // init
  return m
 }
@@ -116,6 +120,10 @@ export function engine(state,o,dt,gas,speed,brake,active){
  state.fuel=m.fuel
  factor*=Math.min(1,m.pressure/(1+2*Math.abs(gas)))
  if(!m.running)factor=0
+ if(m.start){
+  m.crankLeft-=dt
+  if(m.running||m.crankLeft<=0)m.start=false
+ }
  // output
  m.factor=factor
  if(active){
@@ -132,6 +140,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Battery '+m.ah.toFixed(4)+' Ah · '+m.volts.toFixed(1)+' V · '+(m.volts===14?'charging':'discharging'))
   lines.push('Open circuits · '+(Object.keys(m.wires).filter(k=>!m.wires[k]).join(', ')||'none'))
   lines.push('Fuses · '+Object.entries(m.fuses).map(([k,a])=>k+' '+(a?a+' A':'BLOWN')).join(' / '))
+  lines.push('Ignition · '+(m.running?'running':m.start?'cranking':'stopped'))
  // readout
   show(m,lines)
  }
