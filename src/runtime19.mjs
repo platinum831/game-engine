@@ -265,5 +265,27 @@ add('rates','Independent simulation rates',w=>{
  }
  w.draw.push(()=>w.stats.rate=hz+' Hz · '+w.steps+' ticks / '+w.frames+' draws')
 })
+async function decode(src){
+ const image=await (await fetch(src)).blob()
+ return createImageBitmap(image,{imageOrientation:'flipY'})
+}
+add('assets','Background asset loading',w=>{
+ let done=0
+ const textures=new Map()
+ for(const [i,o] of w.g.objects.entries()){
+  if(!/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)||o.rig||o.shape!=='Box')continue
+  const mat=w.meshes[i].material,prior=mat.map
+  if(!textures.has(o.tex))textures.set(o.tex,decode(o.tex))
+  textures.get(o.tex).then(bitmap=>{
+   if(w.closed)return
+   const t=new T.Texture(bitmap)
+   t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(o.repeat||1);t.needsUpdate=true
+   mat.map=t;mat.needsUpdate=true;done++
+   w.clean.push(()=>{if(mat.map===t)mat.map=prior;t.dispose()})
+  }).catch(()=>{w.stats.assets='Texture decode failed'})
+ }
+ w.clean.push(()=>{for(const task of textures.values())task.then(b=>b.close()).catch(()=>{})})
+ w.draw.push(()=>{if(done||!textures.size)w.stats.assets='Async textures '+done+' · sources '+textures.size})
+})
 // modules
 

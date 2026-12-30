@@ -22,6 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['grid',async()=>{await wait(/Collider grid · [1-9]/)}],
  ['adaptive',async()=>{await wait(/Substeps (4|[7-9]|1\d)/)}],
  ['rates',async()=>{await wait(/240 Hz · \d{2,} ticks/);const m=(await el('#live19 div').textContent()).match(/(\d+) ticks \/ (\d+) draws/);assert.ok(+m[1]>+m[2])},async()=>{await el('[name=hz]').selectOption('240');await el('[name=cap]').selectOption('30')}],
+ ['assets',async()=>{await wait(/Async textures 24 · sources 1/)}],
  ]
  for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('perf19')

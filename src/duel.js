@@ -258,7 +258,9 @@ async function prepare(data){
 if(data.edits&&Object.entries(data.edits).some(([k,d])=>!Number.isInteger(+k)||+k<0||+k>=N*N||!Number.isFinite(d)||Math.abs(d)>6))throw Error('Invalid ground edits')
 if(!Array.isArray(data.objects)||!['speed','jump','gravity'].every(k=>Number.isFinite(data[k]))||!data.objects.every(o=>typeof o.name==='string'&&(o.rig||o.model||o.shape==='Truck'||Object.hasOwn(geo,o.shape))&&[o.p,o.r,o.s].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))))throw Error('Select a Relay 3D project')
 if(data.land&&(!Array.isArray(data.land)||data.land.length!==4225||!data.land.every(Number.isFinite)))throw Error('Invalid terrain')
-for(let o of data.objects){if(o.rig){rigCheck(o.rig);if(o.rig.binding)await loadBoundMesh(o.rig.binding.src)}if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
+const loadAsset=async o=>{if(o.rig){rigCheck(o.rig);if(o.rig.binding)await loadBoundMesh(o.rig.binding.src)}if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
+const batch=data.runtime19?.assets?4:1
+for(let j=0;j<data.objects.length;j+=batch)await Promise.all(data.objects.slice(j,j+batch).map(loadAsset))
 for(let level of data.levels||[])await prepare(level)
 }
 $('model').onchange=async e=>{try{let f=e.target.files[0],data=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)}),src='data:model/gltf-binary;base64,'+data.split(',')[1];await model(src);if(!running)add({...item('Model','Decor',orbit.target.x,1,orbit.target.z,[2,2,2],undefined,f.name),model:src})}catch(err){alert('GLB import failed. '+err.message)}finally{e.target.value=''}}
@@ -938,7 +940,7 @@ function surfaceMaterial(m,o){
 if(o.rough===undefined&&!o.tex)return
 const slots=graphics.textures(T,o)
 let tex
-if(o.tex&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)){tex=new T.TextureLoader().load(o.tex);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(o.repeat,o.repeat);tex.colorSpace=T.SRGBColorSpace;tex.userData.relayMap=true;if(o.model)tex.flipY=false}
+if(!(g.runtime19?.assets&&o.shape==='Box')&&o.tex&&/^data:image\/(png|jpeg|webp);base64,/.test(o.tex)){tex=new T.TextureLoader().load(o.tex);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(o.repeat,o.repeat);tex.colorSpace=T.SRGBColorSpace;tex.userData.relayMap=true;if(o.model)tex.flipY=false}
 m.traverse(q=>{if(!q.isMesh)return
 let adjust=mat=>{let a=mat.clone();a.userData.relay=true;a.roughness=o.rough;a.metalness=o.metal;a.opacity=o.alpha;a.transparent=o.alpha<1;a.emissive?.set(o.color);a.emissiveIntensity=o.glow;if(tex){a.map=tex;a.color.set(0xffffff)}return graphics.bind(a,o,slots)}
 q.material=Array.isArray(q.material)?q.material.map(adjust):adjust(q.material)})
@@ -1024,6 +1026,13 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
   const make=(x,z,role)=>({...item('Rig',role,x,.16,z,[1,1,1],'#db6a33','Ridgeback'),rig:demoRig()})
   g.objects=[make(0,12,'Player'),make(6,0,'Decor')]
   for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Solid',side*4,.5,13-i*3,[.5,1,2.7],'#547887','Barrier'))
+  if(c.assets||c.textures){
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=256
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#1d4559';ctx.fillRect(0,0,256,256);ctx.fillStyle='#ffc654'
+   for(let k=-4;k<8;k++){ctx.beginPath();ctx.moveTo(k*64,0);ctx.lineTo(k*64+32,0);ctx.lineTo(k*64-224,256);ctx.lineTo(k*64-256,256);ctx.fill()}
+   const tex=canvas.toDataURL()
+   for(const o of g.objects.slice(2))Object.assign(o,{tex,repeat:1,rough:.65,metal:0,alpha:1,glow:0})
+  }
   idx=0
  }
  g.runtime19=c;build();world()
