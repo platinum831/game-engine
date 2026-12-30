@@ -268,5 +268,66 @@ function plume(f,count,smoke=false){
  })
 }
 add('gpu','GPU particles','',f=>plume(f,2048))
+function staticMeshes(f,visit){
+ for(const [i,root] of f.meshes.entries()){
+  const o=f.g.objects[i]
+  if(o.rig||o.shape==='Truck'||o.role==='Player'||o.role==='Building')continue
+  root.traverse(m=>{
+   const g=m.geometry
+   if(m.isMesh&&!m.isSkinnedMesh&&!m.isInstancedMesh&&!Array.isArray(m.material)&&g?.attributes.position?.count>120&&!Object.keys(g.morphAttributes).length)visit(m,g)
+  })
+ }
+}
+add('pages','Virtualized geometry','',f=>{
+ const pages=[],sources=[]
+ staticMeshes(f,(m,g)=>{
+  const pos=g.attributes.position,idx=g.index?.array||Array.from({length:pos.count},(_,i)=>i)
+  const triangles=[]
+  for(let i=0;i<idx.length;i+=3)triangles.push(i)
+  function split(ids){
+   const bounds=new T.Box3(),v=new V()
+   for(const i of ids)for(let j=0;j<3;j++)bounds.expandByPoint(v.fromBufferAttribute(pos,idx[i+j]))
+   if(ids.length<=192){
+    pages.push({m,g,bounds,indices:ids.flatMap(i=>[idx[i],idx[i+1],idx[i+2]])});return
+   }
+   const d=bounds.getSize(new V()),axis=d.x>d.y&&d.x>d.z?'getX':d.y>d.z?'getY':'getZ'
+   ids.sort((a,b)=>pos[axis](idx[a])-pos[axis](idx[b]))
+   const n=ids.length>>1;split(ids.slice(0,n));split(ids.slice(n))
+  }
+  split(triangles)
+  sources.push({m,original:m.material})
+  m.material=m.material.clone();m.material.visible=false
+ })
+ function drop(p){
+  if(!p.mesh)return
+  p.mesh.removeFromParent();p.mesh.geometry.dispose();p.mesh=null
+ }
+ const frustum=new T.Frustum(),tmp=new T.Box3(),vp=new T.Matrix4()
+ f.pre.push(()=>{
+  f.camera.updateMatrixWorld()
+  frustum.setFromProjectionMatrix(vp.multiplyMatrices(f.camera.projectionMatrix,f.camera.matrixWorldInverse))
+  let resident=0
+  for(const p of pages){
+   p.m.updateWorldMatrix(true,false)
+   tmp.copy(p.bounds).applyMatrix4(p.m.matrixWorld)
+   if(!frustum.intersectsBox(tmp)||tmp.distanceToPoint(f.camera.position)>350){drop(p);continue}
+   if(!p.mesh){
+    const geo=new T.BufferGeometry()
+    for(const [name,attr] of Object.entries(p.g.attributes)){
+     const a=new attr.array.constructor(p.indices.length*attr.itemSize)
+     let i=0
+     for(const index of p.indices)for(let j=0;j<attr.itemSize;j++)a[i++]=attr.isInterleavedBufferAttribute?attr.array[index*attr.data.stride+attr.offset+j]:attr.array[index*attr.itemSize+j]
+     geo.setAttribute(name,new T.BufferAttribute(a,attr.itemSize,attr.normalized))
+    }
+    p.mesh=new T.Mesh(geo,sources.find(q=>q.m===p.m).original)
+    p.mesh.castShadow=p.m.castShadow;p.mesh.receiveShadow=p.m.receiveShadow
+    p.m.add(p.mesh)
+   }
+   resident++
+  }
+  f.stats.pages='Resident pages '+resident+' / '+pages.length
+ })
+ f.clean.push(()=>{pages.forEach(drop);for(const {m,original} of sources){m.material.dispose();m.material=original}})
+})
 // passes
 
