@@ -382,6 +382,47 @@ layers.push(w=>{
   }
  }
 })
+layers.push(w=>{
+ const debris=[]
+ w.onBreak.push(e=>{
+  if(debris.length>=96)return
+  const m=w.mesh(new T.BoxGeometry(1,1,1),e.color)
+  m.scale.set(.44,.28,.44)
+  m.position.lerpVectors(e.a.p,e.b.p,.5)
+  const v=e.a.v.clone().lerp(e.b.v,.5).clampLength(0,6)
+  v.x+=(e.id%5-2)*.6;v.z+=(e.id%3-1)*.75
+  debris.push({m,v})
+ })
+ w.debris=debris
+ w.updates.push(dt=>{
+  let still=0
+  for(const [i,q] of debris.entries()){
+   const p=q.m.position
+   q.v.y-=9.81*dt;p.addScaledVector(q.v,dt)
+   let ground=w.api.height(p.x,p.z)
+   if(!Number.isFinite(ground))ground=w.y
+   for(let j=0;j<i;j++){
+    const b=debris[j].m.position
+    if(Math.abs(b.x-p.x)<.4&&Math.abs(b.z-p.z)<.4&&b.y<=p.y+.08)ground=Math.max(ground,b.y+.14)
+   }
+   if(p.y<=ground+.14){
+    p.y=ground+.14;q.v.y=0;q.v.multiplyScalar(Math.exp(-dt*6));still++
+   }
+   q.body??=w.api.box(q.m,(v,mass,d)=>q.v.addScaledVector(d,Math.min(7,v*.65)))
+   q.body?.sync()
+  }
+  w.stats.debris='Debris '+debris.length+' · settled '+still
+ })
+ w.rubbleContact=(u,r,h,resolve)=>{
+  for(const b of debris){
+   const normal=u.p.clone().sub(b.m.position),length=normal.length()
+   if(length>0&&length<r+.2){
+    normal.divideScalar(length)
+    b.v.addScaledVector(u.v,.025);resolve(u,normal,r+.2-length,h,false,'Rock')
+   }
+  }
+ }
+})
 // stage
 export function simulate(c,api){
  if(!c)return
@@ -512,6 +553,7 @@ export function simulate(c,api){
    }
   },
   contact(u,r,h,resolve){
+   w.rubbleContact?.(u,r,h,resolve)
    w.skinContact?.(u,r,h,resolve)
    w.deckContact?.(u,r,h,resolve)
    for(const e of edges){
