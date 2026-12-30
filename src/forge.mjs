@@ -2,12 +2,20 @@ import * as T from 'three'
 import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
 const V=T.Vector3
 const modes=['Solid']
+modes.push("Sketch")
 const specs={
  width:[1,.08,6],height:[.25,.08,6],depth:[.45,.08,6],x:[0,-6,6],y:[1.2,-3,6],z:[-1,-8,8],
  pitch:[0,-180,180],yaw:[0,-180,180],roll:[0,-180,180],
 }
+function profile(d){
+ const pts=d.outline.trim().split(/\s+/).map(s=>s.split(',').map(Number))
+ if(pts.length<3||pts.length>40||pts.some(p=>p.length!==2||p.some(n=>!Number.isFinite(n))))throw Error('Draw 3 to 40 points')
+ const shape=new T.Shape(pts.map(([x,y])=>new T.Vector2(x*d.width/2,y*d.height/2)))
+ return shape
+}
 function geometry(d){
  switch(d.mode){
+ case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
  throw Error('Unknown part')
@@ -66,6 +74,7 @@ export function forge(plan,point,link,check,commit){
  <label>Primitive<select name="shape"><option>Box</option><option>Cylinder</option></select></label>
  <label>Finish<input name="color" type="color" value="#30cdb7"></label>
  ${Object.entries(specs).map(([k,[v,a,b]])=>'<label>'+k+'<input name="'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+v+'"></label>').join('')}
+ <label>Profile X,Y<input name="outline" value="-1,-1 1,-1 1,0 0,1 -1,1"></label><small>Closed XY outline · pairs separated by spaces. Click grid to draw a new profile.</small><canvas id="sketch15" width="240" height="120"></canvas>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -114,6 +123,19 @@ export function forge(plan,point,link,check,commit){
   }catch(e){out.textContent=e.message}
   render()
  }
+ const pad=$('#sketch15'),ctx=pad.getContext('2d'),path=[]
+ ctx.fillStyle='#0b1822';ctx.fillRect(0,0,240,120);ctx.strokeStyle='#395263'
+ for(let i=0;i<240;i+=12){ctx.strokeRect(i,0,12,120);ctx.strokeRect(0,i,240,12)}
+ pad.onclick=e=>{
+  if(path.length>=40)path.length=0
+  path.push([Math.round(e.offsetX/12)*12,Math.round(e.offsetY/12)*12])
+  ctx.clearRect(0,0,240,120);ctx.strokeStyle='#78e2c8';ctx.beginPath()
+  for(const [x,y] of path){ctx.lineTo(x,y);ctx.fillStyle='#fff';ctx.fillRect(x-2,y-2,4,4)}
+  ctx.closePath();ctx.stroke()
+  $('[name=outline]').value=path.map(([x,y])=>[(x-120)/120,(60-y)/60].join(',')).join(' ')
+  $('#fMode').value='Sketch';preview()
+ }
+ pad.ondblclick=()=>{path.length=0}
  box.oninput=preview;$('#forgeClose').onclick=()=>box.close()
  add.onclick=()=>{if(next){commit(next);box.close()}}
  box.onclose=()=>{resize.disconnect();orbit.dispose();clear(scene);renderer.dispose();renderer.forceContextLoss();box.remove()}
