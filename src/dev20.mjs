@@ -253,6 +253,7 @@ function paint(api,key,init){
  api.player.traverse(m=>{
   if(!m.isMesh||Array.isArray(m.material)||!m.material?.isMeshStandardMaterial)return
   const old=m.material,mat=old.clone()
+  mat.onBeforeCompile=old.onBeforeCompile;mat.customProgramCacheKey=old.customProgramCacheKey
   m.material=mat
   list.push({m,old,mat,update:init(mat,spec)})
  })
@@ -285,6 +286,16 @@ live.push(api=>paint(api,'shader20',(mat,spec)=>{
  return ()=>{
   const r=api.read()
   u.value=r.time;uniforms.relaySpeed.value=r.speed/30;uniforms.relayRPM.value=r.rpm/8000;uniforms.relayDamage.value=r.damage
+ }
+}))
+tool('Material graph',ctx=>graph(ctx,'material20',['Roughness','Metalness','Hue'],[['Speed'],['Invert',0],['Constant',0,0,.32]]))
+live.push(api=>paint(api,'material20',(mat,{ends})=>{
+ const base=mat.color.clone()
+ return values=>{
+  const pin=k=>T.MathUtils.clamp(values[ends[k]],0,1)
+  mat.roughness=pin('Roughness');mat.metalness=pin('Metalness')
+  mat.color.setHSL(pin('Hue'),.8,.6).multiply(base)
+  document.body.dataset.material20=[mat.roughness,mat.metalness,mat.color.getHexString()].join(',')
  }
 }))
 // tools
