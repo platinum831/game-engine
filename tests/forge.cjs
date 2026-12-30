@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950}}),errors=[]
+ p.setDefaultTimeout(10000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('dialog',d=>d.accept())
+ await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click(),mode=s=>el('#fMode').selectOption(s),fill=(k,v)=>el('#forge [name='+k+']').fill(String(v)),read=()=>el('#forge output').textContent()
+ const cases=[
+ async()=>{await el('#forge [name=shape]').selectOption('Cylinder');await fill('yaw',30);assert.match(await read(),/nodes/)},
+ ]
+ for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
+  await click('fresh');await click('openLab');const before=await el('#counts').textContent()
+  await click('fabricate');await test()
+  if(await el('#forgeAdd').isDisabled())throw Error(await read())
+  await click('forgeAdd');assert.notEqual(await el('#counts').textContent(),before)
+  await click('applyRig');await click('play');await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
+  await p.keyboard.up('w');await click('play');assert.deepEqual(errors,[])
+  console.log('Construction',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()
+

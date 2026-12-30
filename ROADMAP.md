@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **230** ・ 🟡 Partial **6** ・ 🔵 Planned **222** ・ ⚪ Later **3**
+🟢 Available **231** ・ 🟡 Partial **6** ・ 🔵 Planned **221** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -391,7 +391,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| In-engine 3D modeling | Advanced vehicle construction | 🔵 Planned |
+| In-engine 3D modeling | Advanced vehicle construction | 🟢 Available |
 | Sketch-based part creation | Advanced vehicle construction | 🔵 Planned |
 | Tube chassis designer | Advanced vehicle construction | 🔵 Planned |
 | Automatic tube bending | Advanced vehicle construction | 🔵 Planned |

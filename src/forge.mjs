@@ -1,0 +1,122 @@
+import * as T from 'three'
+import {OrbitControls} from './package/examples/jsm/controls/OrbitControls.js'
+const V=T.Vector3
+const modes=['Solid']
+const specs={
+ width:[1,.08,6],height:[.25,.08,6],depth:[.45,.08,6],x:[0,-6,6],y:[1.2,-3,6],z:[-1,-8,8],
+ pitch:[0,-180,180],yaw:[0,-180,180],roll:[0,-180,180],
+}
+function geometry(d){
+ switch(d.mode){
+ case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
+ }
+ throw Error('Unknown part')
+}
+function bake(r,d,g,point,link){
+ const id=1+Math.max(0,...r.nodes.map(n=>n.part15||0)),start=r.nodes.length
+ const pos=g.attributes.position,indices=g.index?.array||Array.from({length:pos.count},(_,i)=>i)
+ const pins=r.nodes.map((n,i)=>({n,i})).filter(q=>!q.n.hub)
+ if(pins.length<3)throw Error('Build a base with three frame anchors first')
+ const edges=new Set(),seen=new Set(),map=new Map()
+ function tie(a,b,type='Frame'){
+  const key=[Math.min(a,b),Math.max(a,b)].join('/')
+  if(a!==b&&!edges.has(key)){edges.add(key);r.beams.push({...link(a,b,type),part15:id})}
+ }
+ function vertex(i){
+  if(map.has(i))return map.get(i)
+  const v=new V().fromBufferAttribute(pos,i)
+  if(!Number.isFinite(v.length()))throw Error('Invalid coordinates')
+  let j=r.nodes.findIndex((n,k)=>k>=start&&v.distanceTo(n)<.016)
+  if(j<0){
+   if(r.nodes.length>=350)throw Error('Over 350 nodes. Reduce detail or remove a part.')
+   j=r.nodes.push({...point(...v.toArray(),1),part15:id})-1
+  }
+  map.set(i,j);return j
+ }
+ for(let i=0;i<indices.length;i+=3){
+  const [a,b,c]=[0,1,2].map(j=>vertex(indices[i+j])),key=[a,b,c].sort().join()
+  if(a===b||b===c||a===c||seen.has(key))continue
+  seen.add(key);tie(a,b);tie(b,c);tie(c,a)
+  r.faces.push({a,b,c,color:d.color,part15:id})
+ }
+ if(!seen.size)throw Error('Part is too small')
+ for(let i=start;i<r.nodes.length;i++){
+  const v=new V().copy(r.nodes[i])
+  const anchors=pins.filter(q=>v.distanceTo(q.n)>.02).sort((a,b)=>v.distanceTo(a.n)-v.distanceTo(b.n))
+  for(const q of anchors.slice(0,2))tie(i,q.i,'Brace')
+ }
+ return id
+}
+export function forge(plan,point,link,check,commit){
+ const box=document.createElement('dialog')
+ box.id='forge'
+ box.innerHTML=`<style>
+ #forge{width:min(1100px,94vw);height:min(760px,92vh);padding:0;color:#d6e7ef;background:#101c27;border:1px solid #395263;border-radius:12px}
+ #forge[open]{display:grid;grid-template-columns:min(310px,41%) 1fr;grid-template-rows:1fr auto}
+ #forge section{overflow:auto;padding:16px;background:#182936}
+ #forge label{display:flex;justify-content:space-between;align-items:center;margin:5px 0;font:13px system-ui}
+ #forge input,#forge select{width:50%;min-width:0;padding:5px;background:#0f1c25;color:#f2fbff;border:1px solid #405767}
+ #forge main{position:relative;overflow:hidden;min-height:0}
+ #forge canvas{display:block}
+ #forge footer{grid-column:1/-1;padding:12px;display:flex;align-items:center;gap:10px}
+ #forge output{flex:1;white-space:pre-line;font:13px/1.5 system-ui}
+ #forge button{padding:7px 10px}#forgeAdd{background:#78e2c8;color:#142830}
+ </style><section><b>FABRICATION / 15</b><p>Metres · degrees · drag to orbit</p>
+ <label>Tool<select id="fMode">${modes.map(s=>'<option>'+s+'</option>').join('')}</select></label>
+ <label>Primitive<select name="shape"><option>Box</option><option>Cylinder</option></select></label>
+ <label>Finish<input name="color" type="color" value="#30cdb7"></label>
+ ${Object.entries(specs).map(([k,[v,a,b]])=>'<label>'+k+'<input name="'+k+'" type="number" step="any" min="'+a+'" max="'+b+'" value="'+v+'"></label>').join('')}
+ <!-- extras -->
+ </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
+ document.body.append(box);box.showModal()
+ const $=s=>box.querySelector(s),out=$('output'),main=$('main'),add=$('#forgeAdd')
+ const renderer=new T.WebGLRenderer({antialias:true}),camera=new T.PerspectiveCamera(42,1,.02,100),scene=new T.Scene()
+ main.append(renderer.domElement);renderer.setClearColor(0x101c27)
+ camera.position.set(4,3,5)
+ const orbit=new OrbitControls(camera,renderer.domElement)
+ orbit.target.y=.8;orbit.update()
+ const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(3,6,4)
+ scene.add(new T.GridHelper(12,24,0x61868f,0x273c4a),sun,new T.HemisphereLight(0xffffff,0x819bb8,2))
+ const group=new T.Group();scene.add(group)
+ const render=()=>renderer.render(scene,camera)
+ orbit.addEventListener('change',render)
+ const resize=new ResizeObserver(()=>{camera.aspect=main.clientWidth/main.clientHeight;camera.updateProjectionMatrix();renderer.setSize(main.clientWidth,main.clientHeight);render()})
+ resize.observe(main)
+ function clear(root){root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root.clear()}
+ let next
+ function preview(){
+  add.disabled=true;next=null;clear(group)
+  try{
+   const d={mode:$('#fMode').value}
+   for(const e of box.querySelectorAll('[name]')){
+    if(e.type==='number'&&(!e.value||!e.validity.valid))throw Error(e.name+' requires '+e.min+' to '+e.max)
+    d[e.name]=e.type==='number'?+e.value:e.value
+   }
+   const r=structuredClone(plan)
+   let info=''
+   const g=geometry(d)
+   g.center().rotateX(d.pitch*Math.PI/180).rotateY(d.yaw*Math.PI/180).rotateZ(d.roll*Math.PI/180).translate(d.x,d.y,d.z)
+   bake(r,d,g,point,link)
+   g.dispose()
+   check(r,false)
+   const lines=new T.BufferGeometry().setFromPoints(r.beams.flatMap(e=>[r.nodes[e.a],r.nodes[e.b]]))
+   group.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0x7d9aaf,transparent:true,opacity:.52})))
+   const surface=new T.BufferGeometry().setFromPoints(r.faces.flatMap(f=>[r.nodes[f.a],r.nodes[f.b],r.nodes[f.c]]))
+   surface.setAttribute('color',new T.Float32BufferAttribute(r.faces.flatMap(f=>Array(3).fill(new T.Color(f.color).toArray()).flat()),3))
+   surface.computeVertexNormals()
+   group.add(new T.Mesh(surface,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})))
+   for(const n of r.nodes.filter(n=>n.hub)){
+    const wheel=new T.Mesh(new T.CylinderGeometry(n.r,n.r,n.width,24),new T.MeshStandardMaterial({color:0x374657}))
+    wheel.rotation.z=Math.PI/2;wheel.position.copy(n);group.add(wheel)
+   }
+   out.textContent=r.nodes.length+' nodes · '+r.beams.length+' beams · '+r.faces.length+' panels'+info
+   next=r;add.disabled=false
+  }catch(e){out.textContent=e.message}
+  render()
+ }
+ box.oninput=preview;$('#forgeClose').onclick=()=>box.close()
+ add.onclick=()=>{if(next){commit(next);box.close()}}
+ box.onclose=()=>{resize.disconnect();orbit.dispose();clear(scene);renderer.dispose();renderer.forceContextLoss();box.remove()}
+ preview()
+}
+

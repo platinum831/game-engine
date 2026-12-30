@@ -2367,6 +2367,10 @@ function showMass(){
 click('scaleRig',()=>{showMass();$('weigh').showModal()})
 click('tareRig',()=>{referenceMass=workshop.massOf(plan.nodes);showMass()})
 $('unitMass').onchange=showMass
+import {forge} from './forge.mjs'
+const fab=document.createElement('button');fab.id='fabricate';fab.textContent='Fabricate'
+$('applyRig').before(fab)
+fab.onclick=()=>forge(plan,point,link,rigCheck,draft=>{saveLab();plan=draft;resetLab()})
 click('openLab',beginLab)
 workshop.connect({
  draft:()=>plan,load:loadBoundMesh,
@@ -2418,7 +2422,7 @@ let old=g.objects[j],oldY=old?.p[1]??0
 let o={...item('Rig','Player',old?.p[0]||0,0,old?.p[2]||0,[1,1,1],'#ee7835',plan.name),rig:structuredClone(plan)}
 o.r[1]=old?.r[1]||0
 o.p[1]=original>=0?oldY+Math.min(...old.rig.nodes.map(n=>n.y-n.r))-Math.min(...plan.nodes.map(n=>n.y-n.r)):Math.max(0,oldY-1)-Math.min(...plan.nodes.map(q=>q.y-q.r))+.055
-if(old){if(keepRole)o.role='Decor';o.launch=old.launch||0;o.behavior=old.behavior||'Coast';o.script=old.script;o.rules=old.rules;g.objects[j]=o;idx=j}else idx=g.objects.push(o)-1
+if(old){for(const key of Object.keys(old))if(!(key in o))o[key]=old[key];if(keepRole)o.role='Decor';o.launch=old.launch||0;o.behavior=old.behavior||'Coast';o.script=old.script;o.rules=old.rules;g.objects[j]=o;idx=j}else idx=g.objects.push(o)-1
 lab.close();build();world();$('focus').click()
 }catch(err){labNotice(err.message)}})
 lab.onkeydown=e=>{e.stopPropagation();if(e.target.matches('input,select'))return;if(e.key==='Delete')eraseEntity();if(e.ctrlKey&&e.key==='z'){e.preventDefault();rewindLab(backups,ahead)}}
