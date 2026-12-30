@@ -16,6 +16,7 @@ export function editor(old,save){
  #runtime19 button:last-child{background:#79d8c3;color:#163343}
  </style><h2>Simulation runtime</h2><p>Apply to keep your scene or start a new vehicle test range. The range replaces the scene. Undo restores it. Enable features here and press Play.</p>
  <article>${features.map(t=>'<label><input type="checkbox" name="'+t.id+'">'+t.title+'</label>').join('')}
+ <label>Physics Hz<select name="hz"><option>120</option><option>60</option><option>240</option></select></label><label>Render cap<select name="cap"><option>60</option><option>30</option><option>90</option><option>144</option></select></label>
  <!-- fields --></article><footer><button id="cancel19">Cancel</button><button id="clear19">Clear options</button><button id="range19">New test range</button><button id="apply19">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -252,6 +253,17 @@ add('adaptive','Adaptive physics substeps',w=>{
   return steps
  }
  w.draw.push(()=>w.stats.sub='Substeps '+steps+' · peak '+peak)
+})
+add('rates','Independent simulation rates',w=>{
+ const hz=[60,120,240].includes(+w.c.hz)?+w.c.hz:120
+ w.dt=1/hz
+ let next=0
+ w.skip=now=>{
+  if(now+.25<next)return true
+  next=Math.max(next,now-10)+1000/(+w.c.cap||60)
+  return false
+ }
+ w.draw.push(()=>w.stats.rate=hz+' Hz · '+w.steps+' ticks / '+w.frames+' draws')
 })
 // modules
 
