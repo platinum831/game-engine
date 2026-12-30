@@ -586,6 +586,43 @@ tool('Compare',({g,panel,q,say})=>{
   try{compare20(JSON.parse(await e.target.files[0].text()),g,panel.lastChild)}catch(err){say(err.message)}
  }
 })
+function dependencies(g){
+ const entries=new Map()
+ function add(type,value,owner){
+  if(value==null)return
+  const str=typeof value==='string'?value:JSON.stringify(value),key=type+' '+str
+  if(!entries.has(key))entries.set(key,{type,bytes:new TextEncoder().encode(str).length,owners:[]})
+  entries.get(key).owners.push(owner)
+ }
+ for(const [i,scene] of [g,...(g.levels||[])].entries()){
+  const prefix=i+' '+scene.title
+  scene.objects.forEach((o,j)=>{
+   const name=prefix+' → '+j+' '+o.name
+   for(const key of ['model','skin','tex','script'])add(key,o[key],name)
+   if(o.rig){
+    const {binding,...rig}=o.rig
+    add('vehicle rig',rig,name);add('mesh binding',binding?.src,name+' → rig')
+   }
+  })
+  for(const k of ['extension','land','capture20','bones20','material20','shader20','plugins20','states20','ik20'])add(k,scene[k],prefix)
+ }
+ return [...entries.values()]
+}
+tool('Dependencies',({panel,q,g})=>{
+ const items=dependencies(g)
+ panel.innerHTML='<input id="filter20" placeholder="Filter by asset or owner"><div></div>'
+ const filter=q('#filter20'),list=panel.lastChild
+ filter.oninput=()=>{
+  list.replaceChildren()
+  for(const {type,bytes,owners} of items){
+   if(!(type+' '+owners.join(' ')).toLowerCase().includes(filter.value.toLowerCase()))continue
+   const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('pre')
+   summary.textContent=type+' · '+bytes+' bytes · '+owners.length+' uses'
+   body.textContent=owners.join('\n');details.append(summary,body);list.append(details)
+  }
+ }
+ filter.oninput()
+})
 // tools
 export function start(api){
  const cleanup=[]
