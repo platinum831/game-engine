@@ -1,0 +1,117 @@
+import * as T from 'three'
+const types=new Map(),models=new WeakMap(),V=T.Vector3,clamp=T.MathUtils.clamp
+const dark=0x202932,metal=0x677682,glass=0x315469,amber=0xf2a62c,white=0xe1ebed
+function register(id,name,make,opts={}){types.set(id,{id,name,make,...opts})}
+export function choose(current,save){
+ const d=document.createElement('dialog')
+ d.id='fleet22'
+ d.innerHTML=`<style>
+ #fleet22{background:#102330;color:#e4f3fa;padding:20px;width:min(650px,94vw);max-height:85vh;overflow:auto;border-radius:12px;border:1px solid #527081}
+ #fleet22 select,#fleet22 input{margin:6px;width:auto}
+ #fleet22 button{margin:4px;padding:8px}
+ #range22{background:#74dfbf;color:#122832}
+ </style><h2>Vehicle garage</h2><select id="type22"></select><label>Paint <input type="color" value="#e99932"></label>
+ <p></p><small>Replace player retains your map. New course replaces the scene and supplies matching terrain and props. Save first.</small>
+ <!-- fields --><div><button id="cancel22">Cancel</button><button id="swap22">Replace player</button><button id="range22">New course</button></div>`
+ const sel=d.querySelector('select'),paint=d.querySelector('input')
+ for(const [id,t] of types)sel.add(new Option(t.name,id))
+ if(types.has(current?.vehicle22)){sel.value=current.vehicle22;paint.value=current.color}
+ sel.onchange=()=>d.querySelector('p').textContent=types.get(sel.value).help||'W/S drive · A/D steer · Space brake'
+ sel.onchange()
+ d.onclick=e=>{
+  if(!['range22','swap22','cancel22'].includes(e.target.id))return
+  if(e.target.id!=='cancel22')save(types.get(sel.value),paint.value,e.target.id==='range22')
+  d.close()
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+function group(parent,x=0,y=0,z=0){
+ const m=new T.Group();parent.add(m);m.position.set(x,y,z);return m
+}
+function mesh(parent,geo,color,x,y,z){
+ const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.65}))
+ parent.add(m);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m
+}
+function box(parent,color,x,y,z,a,b,c){return mesh(parent,new T.BoxGeometry(a,b,c),color,x,y,z)}
+function wheel(parent,x,y,z,r,width=.31){
+ const hub=group(parent,x,y,z)
+ for(const [size,len,c] of [[r,width,dark],[r*.6,width+.025,metal],[r*.26,width+.04,white]]){
+  mesh(hub,new T.CylinderGeometry(size,size,len,20),c,0,0,0).rotation.z=Math.PI/2
+ }
+ box(hub,dark,0,0,0,width+.06,r*.14,r*.97)
+ return hub
+}
+function cab(p,color,y=1,z=0,width=1.4){
+ box(p,glass,0,y+.5,z,width,1,1.32)
+ for(const i of [-1,1])for(const j of [-1,1])box(p,color,i*width*.49,y+.5,z+j*.63,.07,1,.08)
+ box(p,color,0,y+1.05,z,width+.15,.12,1.44)
+}
+export function model(o){
+ const root=new T.Group(),type=types.get(o.vehicle22)
+ if(!type)throw Error('Unknown vehicle type')
+ const state={root,type,color:o.color,o,axles:[],speed:0,yaw:0,time:0,vz:0,updates:[],setup:[],info:'',span:1,top:11,accel:4,turn:1.2}
+ type.make(state);models.set(root,state);return root
+}
+export function release(m){
+ if(models.has(m))m.traverse(n=>{n.geometry?.dispose();n.material?.dispose()})
+}
+function land(s,dt){
+ const {gas,steer,brake}=s
+ const drag=brake?9:gas?.14:1.1
+ s.speed=clamp((s.speed+gas*s.accel*dt)*Math.exp(-drag*dt),-s.top*.45,s.top)
+ s.yaw+=steer*s.turn*(s.skid?1:clamp(s.speed/3,-1,1))*dt
+ s.move(s.speed*dt)
+ s.p.y=s.floor(s.p.x,s.p.z)
+ const a=s.sample(0,1),b=s.sample(0,-1),l=s.sample(-.7,0),r=s.sample(.7,0)
+ s.pitch=Math.atan2(b-a,2);s.roll=Math.atan2(r-l,1.4)
+}
+export function start(api){
+ const s=models.get(api.player)
+ if(!s)return
+ const hud=document.createElement('section')
+ hud.id='drive22';hud.style.cssText='position:fixed;right:15px;top:85px;background:#102331f2;padding:12px 16px;border:1px solid #557182;border-radius:8px;white-space:pre-line;color:#bdeede;z-index:46;font:13px/1.6 system-ui;max-width:290px'
+ document.body.append(hud)
+ const p=s.root.position,extras=group(api.scene)
+ Object.assign(s,api,{p,start:p.clone(),extras,yaw:s.root.rotation.y,speed:0,time:0,pitch:0,roll:0,vz:0})
+ s.floor=(x,z)=>{const y=api.ground(x,z);return Number.isFinite(y)?y:0}
+ s.at=(x,z)=>new V(x,0,z).applyAxisAngle(new V(0,1,0),s.yaw).add(p)
+ s.sample=(x,z)=>{const v=s.at(x,z);return s.floor(v.x,v.z)}
+ s.move=d=>{p.x-=Math.sin(s.yaw)*d;p.z-=Math.cos(s.yaw)*d}
+ s.axis=(a,b)=>Number(!!s.k[a])-Number(!!s.k[b])
+ for(const init of s.setup)init()
+ const before=new V(),bounds=new T.Box3()
+ let next=0
+ return {step(dt){
+  s.time+=dt;s.k=api.keys();before.copy(p)
+  s.gas=clamp(s.axis('KeyW','KeyS')+s.axis('ArrowUp','ArrowDown')+api.pad().power,-1,1)
+  s.steer=clamp(s.axis('KeyA','KeyD')+s.axis('ArrowLeft','ArrowRight')-api.pad().turn,-1,1);s.brake=s.k.Space||api.pad().brake
+  ;(s.integrate||land)(s,dt)
+  bounds.min.set(p.x-s.span,p.y+.1,p.z-s.span);bounds.max.set(p.x+s.span,p.y+1.4,p.z+s.span)
+  if(s.g.objects.some((o,i)=>o.role==='Solid'&&api.boxes[i].intersectsBox(bounds))){p.copy(before);s.speed*=-.16}
+  for(const update of s.updates)update(dt)
+  for(const wheel of s.axles)wheel.rotation.x-=dt*s.speed/(s.radius||.4)
+  s.root.rotation.set(s.pitch,s.yaw,s.roll,'YXZ')
+  if(s.time>=next){
+   hud.textContent=s.type.name+' · '+(Math.abs(s.speed)*3.6).toFixed(1)+' km/h\n'+s.info+'\n'+(s.type.help||'W/S drive · A/D steer · Space brake')
+   hud.dataset.travel=p.distanceTo(s.start).toFixed(2);hud.dataset.heading=s.yaw.toFixed(3);next=s.time+.08
+  }
+  return s
+ },close(){hud.remove();releaseExtras(extras)}}
+}
+function releaseExtras(m){m.removeFromParent();m.traverse(n=>{n.geometry?.dispose();n.material?.dispose()})}
+function tracked(s){
+ const {root:p,color}=s
+ s.skid=true;s.top=8;s.turn=1.1
+ box(p,color,0,.83,0,2.05,.64,3.6);cab(p,color,1.1,.38)
+ for(const side of [-1,1]){
+  box(p,dark,side*1.02,.45,0,.52,.8,3.95)
+  const hubs=Array.from({length:5},(_,i)=>wheel(p,side*1.02,.45,(i-2)*.78,.37,.55))
+  s.updates.push(dt=>{
+   const belt=s.speed+side*s.steer*s.turn
+   for(const m of hubs)m.rotation.x-=belt*dt/.37
+   if(side===1)s.info='Belts '+(s.speed-s.steer*s.turn).toFixed(1)+' / '+belt.toFixed(1)+' m/s'
+  })
+ }
+}
+register('crawler','Tracked carrier',tracked)
+// tools

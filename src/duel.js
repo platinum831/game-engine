@@ -38,9 +38,9 @@ liveReflection?.dispose();liveReflection=null
 fill(g,options);if(g.extent==="Endless"&&!g.land)g.land=Array(4225).fill(0)
 settings()
 if(brush){brush=false;painting=false;marker.visible=false;$('brushes').hidden=true;$('terrain').classList.remove('active')}landMesh()
-for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();for(const child of root.children)if(child.name==='Structure preview')child.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});graphics.release(root);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
+for(const o of g.objects)if(o.parentId&&!g.objects.some(a=>a.nodeId===o.parentId))delete o.parentId;gizmo.detach();for(const child of root.children)if(child.name==='Structure preview')child.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});graphics.release(root);for(const m of meshes)vehicles22.release(m);root.clear();for(let m of meshes)if(m.isMesh){m.material.dispose()}else if(m.userData.draw){m.traverse(n=>{n.geometry?.dispose();n.material?.dispose();if(n.isInstancedMesh)n.dispose()})}else if(m.userData.wheels){m.traverse(n=>Array.isArray(n.material)?n.material.forEach(t=>t.dispose()):n.material?.dispose());m.userData.panels?.forEach(p=>p.m.geometry.dispose())}
 meshes=g.objects.map((o,i)=>{
-let m=o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
+let m=o.vehicle22?vehicles22.model(o):o.rig?vehicleMesh(o.rig):o.shape==='Truck'?truck(o):o.model?cache.get(o.model).clone():new T.Mesh(geo[o.shape],new T.MeshStandardMaterial({color:o.color,roughness:.68,emissive:o.color,emissiveIntensity:['Goal','Pickup','Hazard'].includes(o.role)?.42:0}))
 surfaceMaterial(m,o);if(o.kind==='Glass'){m.material.transparent=true;m.material.opacity=.42;m.material.depthWrite=false}m.traverse(n=>{n.castShadow=n.receiveShadow=true;n.userData.index=i});apply(m,o);worlds.restoreDamage(m,o,i);root.add(m);return m})
 previewStructure()
 liveReflection=graphics.reflections(T,g.objects,meshes)
@@ -182,7 +182,7 @@ live17?.tick(dt)
 if(falling.length)rockslide(dt);earthTools(dt);elapsed+=dt
 let p=player.position,b=rig?rigBounds():new B().setFromObject(player)
 actorsTick(dt,b);if(execute(dt,b)||won||going)return
-if(rig){solveRig(dt);b=rigBounds()}else if(car){drive(dt);b.setFromObject(player)}else{
+if(mobile22){const v=mobile22.step(dt);heading=v.yaw;velocity=v.speed;b.setFromObject(player)}else if(rig){solveRig(dt);b=rigBounds()}else if(car){drive(dt);b.setFromObject(player)}else{
 let dir=new V((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),0,(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)).normalize().applyAxisAngle(new V(0,1,0),yaw).multiplyScalar(g.speed*dt)
 dir.add(new V(pad.turn,0,-pad.power).applyAxisAngle(new V(0,1,0),yaw).multiplyScalar(g.speed*dt)).clampLength(0,g.speed*dt);if((keys.Space||pad.jump)&&grounded)velocity=g.jump
 grounded=false;velocity=Math.max(-35,velocity-g.gravity*dt);dir.y=velocity*dt
@@ -216,12 +216,12 @@ if(goal&&!remaining){if(stage+1<sceneList.length)going=true;else won=true}
 function follow(){
 groundHUD();crashView()
 let target=player.position.clone();target.y+=player.scale.y*.28
-let theta=yaw+((rig||car)?heading:0)
+let theta=yaw+((rig||car||mobile22)?heading:0)
 raceHud();if(rig){target.y+=.22}else if(car)target.y+=.65
 let offset=new V(Math.sin(theta)*Math.cos(pitch),Math.sin(pitch),Math.cos(theta)*Math.cos(pitch))
 if(rig&&matchCam)sideCamera();else if(inspectCar){target.y-=.7;camera.position.copy(target).addScaledVector(offset,5.7);camera.lookAt(target)}else if(g.cam==='First person'){camera.position.copy(target);camera.lookAt(target.sub(offset))}
-else{camera.position.copy(target).add(g.cam==='Overhead'?new V(0,16,3):offset.multiplyScalar(car?9:7));camera.lookAt(target)}
-$('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'  ·  ':'')+(won?'Level complete!   ·   R to replay':(remaining?remaining+(remaining===1?' pickup left   ·   ':' pickups left   ·   '):'')+(rig?Math.round(rig.speed*3.6)+' km/h · WASD drive · Space brake · R reset':car?Math.round(body.velocity.length()*3.6)+' km/h  ·  WASD drive  ·  Space brake  ·  R reset':'WASD move   ·   Space jump   ·   Drag to look   ·   R reset')))
+else{camera.position.copy(target).add(g.cam==='Overhead'?new V(0,16,3):offset.multiplyScalar(mobile22?9:car?9:7));camera.lookAt(target)}
+$('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'  ·  ':'')+(won?'Level complete!   ·   R to replay':(remaining?remaining+(remaining===1?' pickup left   ·   ':' pickups left   ·   '):'')+(mobile22?'Vehicles · R reset':rig?Math.round(rig.speed*3.6)+' km/h · WASD drive · Space brake · R reset':car?Math.round(body.velocity.length()*3.6)+' km/h  ·  WASD drive  ·  Space brake  ·  R reset':'WASD move   ·   Space jump   ·   Drag to look   ·   R reset')))
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
@@ -411,7 +411,7 @@ lastWheel[i]={x,z}
 function earthTools(dt){
 if(!canDig())return
 if(g.dig==='Enabled'&&!live16?.deformed){
-let theta=yaw+((rig||car)?heading:0),dist=car?4:2.4,p=player.position
+let theta=yaw+((rig||car||mobile22)?heading:0),dist=car?4:2.4,p=player.position
 let x=p.x-Math.sin(theta)*dist,z=p.z-Math.cos(theta)*dist
 if(keys.KeyJ||keys.KeyK)stamp(x,z,1.7,(keys.KeyJ?-1:1)*dt*1.35)
 }
@@ -1043,6 +1043,8 @@ function tools20(){
  dev20.openDev({g,start,library,prepare,async restore(data){const next=structuredClone(data);await prepare(next);checkpoint();g=next;idx=0;home();build();world()},read:()=>({speed:0,rpm:0,damage:0,score:0,time:0,objects:g.objects.length}),selected:idx,compile,commit(fn){checkpoint();fn();if(!running){build();world()}},running})
 }
 import * as living21 from './living21.mjs'
+import * as vehicles22 from './vehicles22.mjs'
+let mobile22
 let district21
 const perfButton=document.createElement('button')
 perfButton.id='perf19';perfButton.textContent='Runtime';visual18.after(perfButton)
@@ -1050,6 +1052,21 @@ const devButton=document.createElement('button')
 devButton.id='tools20';devButton.textContent='Developer';devButton.onclick=tools20;perfButton.after(devButton)
 const townButton=document.createElement('button')
 townButton.id='world21';townButton.textContent='Living world';devButton.after(townButton)
+const garage22=document.createElement('button')
+garage22.id='garage22';garage22.textContent='Vehicles';townButton.after(garage22)
+garage22.onclick=()=>vehicles22.choose(g.objects.find(o=>o.role==='Player'),(type,color,course)=>{
+ checkpoint()
+ if(course){
+  g=project();g.title=type.name+' course';g.land=Array(4225).fill(0);g.soil='Rigid';g.objects=[]
+  for(const x of [-10,10])for(let i=0;i<7;i++)g.objects.push(item('Box','Decor',x,.55,19-i*7,[.4,1.1,.4],i%2?'#f88838':'#e7f6fe','Marker'))
+  type.course?.(g,item)
+ }
+ const index=g.objects.findIndex(o=>o.role==='Player'),old=g.objects[index]
+ const obj=item('Box','Player',...(old?.p||[0,0,14]),[1,1,1],color,type.name)
+ obj.vehicle22=type.id;obj.r[1]=old?.r?.[1]||0
+ if(index>=0)g.objects[index]=obj;else g.objects.unshift(obj)
+ idx=Math.max(0,index);build();world()
+})
 townButton.onclick=()=>living21.edit(g.living21,(c,town)=>{
  checkpoint()
  if(town){
@@ -1087,6 +1104,7 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
+ mobile22=vehicles22.start({g,scene,player,meshes,boxes,keys:()=>keys,pad:()=>pad,ground:groundSample,stamp,water:()=>waterLine})
  district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
   reset,controls:()=>keys,
@@ -1174,7 +1192,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
-district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
+mobile22?.close();mobile22=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
 live16?.close();live16=null

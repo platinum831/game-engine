@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950},deviceScaleFactor:.6}),errors=[]
+ p.on('dialog',d=>d.accept());p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.setDefaultTimeout(12000)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click(),down=k=>p.keyboard.down(k),up=k=>p.keyboard.up(k)
+ const wait=async re=>{try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#drive22')?.textContent),re.source)}catch(e){console.log(await el('#drive22').textContent({timeout:800}));throw e}}
+ async function drive(id,setup){
+  await click('fresh');await click('garage22');await el('#type22').selectOption(id)
+  if(setup)await setup()
+  await click('range22');await click('play');await down('w')
+  await p.waitForFunction(()=>+document.querySelector('#drive22')?.dataset.travel>.45)
+ }
+ const cases=[]
+cases.push(async()=>{await drive('crawler');await down('a');await wait(/Belts/);await p.waitForFunction(()=>+document.querySelector('#drive22').dataset.heading>.25)})
+// cases
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+ for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
+  await test();for(const k of ['w','a','d','i','k','j','l','u','o','e','q'])await up(k)
+  await click('play');assert.equal(await el('#drive22').count(),0);assert.deepEqual(errors,[])
+  console.log('Vehicles',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()
