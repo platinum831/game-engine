@@ -408,4 +408,34 @@ register('dump','Articulated dump truck',s=>{
   s.info='Joint '+Math.round(back.rotation.y*57)+'° · '+(gravel.visible?'Loaded':'Unloaded')
  }
 },{course:field,help:'WASD articulated steering · E tip · Q lower'})
+register('trainroad','Road train',s=>{
+ const p=s.root
+ box(p,metal,0,.69,0,1.95,.38,4.25);cab(p,s.color,.88,-1.22,1.9)
+ axles(s,.98,[-1.28,1.38],.49)
+ s.top=12;s.accel=2.6;s.turn=.54
+ const trailers=[]
+ s.setup.push(()=>{
+  for(let i=0;i<3;i++){
+   const draw=group(s.extras),v=s.at(0,2.15+i*4.5)
+   draw.position.copy(v);draw.rotation.y=s.yaw
+   box(draw,dark,0,.6,2.28,.27,.22,4.5)
+   box(draw,i%2?white:s.color,0,1.44,2.37,1.95,1.54,3.85)
+   for(const x of [-1,1])for(const z of [2.95,3.73])s.axles.push(wheel(draw,x,.49,z,.49))
+   trailers.push({draw,axle:s.at(0,5.5+i*4.5)})
+  }
+ })
+ s.updates.push(()=>{
+  let pin=s.at(0,2.15),last=s.yaw,peak=0
+  for(const t of trailers){
+   const theta=Math.atan2(t.axle.x-pin.x,t.axle.z-pin.z)
+   const bend=clamp(Math.atan2(Math.sin(theta-last),Math.cos(theta-last)),-1.27,1.27)
+   last+=bend;peak=Math.max(peak,Math.abs(bend))
+   const dir=new V(Math.sin(last),0,Math.cos(last))
+   t.draw.position.copy(pin);t.draw.rotation.y=last
+   t.axle.copy(pin).addScaledVector(dir,3.35)
+   pin.addScaledVector(dir,4.5);pin.y=s.floor(pin.x,pin.z)
+  }
+  s.info='3 trailers · peak bend '+Math.round(peak*57.3)+'°'
+ })
+},{help:'WASD drive · Space brake · overhead camera recommended'})
 // tools
