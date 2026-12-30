@@ -67,7 +67,8 @@ export function start(api){
    let mode
    const choose=name=>()=>{mode=name;return true}
    tree({any:[{all:[()=>w.stop||gap<1.1,choose('Hold')]},{all:[()=>s.speed>speed+.3,choose('Brake')]},{all:[()=>s.speed<speed-.15,choose('Drive')]},choose('Coast')]})
-   s.ai21={gas:mode==='Drive'?clamp((speed-s.speed)*.5,.18,1):0,brake:mode==='Hold'||mode==='Brake',turn:clamp(-dir.dot(s.side)*2,-1,1)}
+   const reverse=dir.dot(s.forward)<-.2?-1:1
+   s.ai21={gas:mode==='Drive'?reverse*clamp((speed-s.speed)*.5,.18,1):0,brake:mode==='Hold'||mode==='Brake',turn:clamp(-dir.dot(s.side)*2,-1,1)}
    if(!i&&c.tree)stats.tree=mode+' · travel '+distance(a,starts[i]).toFixed(1)+' m'
   })
   if(w.time>=next){next=w.time+.1;hud.lastChild;hud.querySelector('div').textContent=Object.values(stats).join('\n')+(!car?'\nAdd a second rig for traffic':'')}
@@ -148,6 +149,28 @@ feature('rescue','Emergency vehicles',w=>{
   else w.emergency=false
   if(arrived)w.stop=true
   w.stats.rescue=(arrived?'On site':active?'Emergency response':'Returning')+' · '+distance(w.car.mesh.position,target).toFixed(1)+' m'
+ })
+})
+feature('police','Police pursuits',w=>{
+ if(!w.car)return
+ const light=beacon(w,w.car)
+ let chase=false,stopped=0,cooldown=0
+ w.ticks.push(dt=>{
+  const speed=w.driver()?.speed||0,gap=distance(w.car.mesh.position,w.p)
+  const seen=!w.c.sense||w.time-(w.lastSeen?.at??-10)<2
+  if(!chase&&seen&&w.time>cooldown&&(speed>(w.law||3)||w.violation))chase=true
+  let label='Patrol'
+  if(chase){
+   const target=seen?w.p.clone().addScaledVector(w.driver()?.vel||new V(),.35):w.lastSeen.pos
+   w.aim(target,55);w.limit=12;w.emergency=true
+   stopped=speed<.7&&gap<6?stopped+dt:0
+   label=seen?'Pursuit':'Search'
+   if(gap<3.8)w.stop=true
+   if(stopped>1.2||gap>38||!seen&&w.time-w.lastSeen.at>8){
+    chase=false;cooldown=w.time+5;label=stopped?'Detained':'Escaped';w.stats.outcome=label;stopped=0
+   }
+  }
+  light(chase);w.stats.police=label+' · gap '+gap.toFixed(1)+' m'
  })
 })
 // tools
