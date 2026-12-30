@@ -21,6 +21,7 @@ const fields=[
  ['fusepump','Pump fuse A',10,0,50],['fuseecu','ECU fuse A',5,0,50],['fusestarter','Starter fuse A',200,0,300],
  ['ignition','Initial ignition','Running',['Running','Off']],
  ['low','ECU below 2k %',100,0,160],['mid','ECU 2k–4.5k %',100,0,160],['high','ECU above 4.5k %',100,0,160],['limit','ECU limiter rpm',7200,800,14000],
+ ['hydraulic','Transmission pressure %',100,0,100],
  // fields
 ]
 function settings(o){
@@ -96,6 +97,8 @@ export function machine(state,o){
  m.fuses=Object.fromEntries(['pump','ecu','starter'].map(k=>[k,c['fuse'+k]]))
  if(c.ignition==='Off')m.running=false
  m.map=[c.low,c.mid,c.high].map(v=>v/100);m.limit=c.limit
+ m.hydraulic=c.hydraulic/100
+ m.automatic=o.rig?!!o.rig.auto:o.gearbox==='Automatic'
  // init
  return m
 }
@@ -116,6 +119,8 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.timingLife=Math.max(0,m.timingLife-dt*Math.pow(rpm/6000,3)/(m.chain?180000:90000))
  if(!m.timingLife)m.snapped=true
  m.fuel=state.fuel??m.fuel
+ m.selectedGear=o.rig?state.gear:Math.max(0,state.gear-1)
+ m.selectedRatio=state.ratios[m.selectedGear]||1
  // inputs
  m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
  let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
@@ -128,6 +133,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  }
  m.scale=rpm>m.limit?0:m.map[rpm<2000?0:rpm<4500?1:2]
  factor*=m.scale
+ m.transmission=m.automatic?m.pack:1
  // output
  m.factor=factor
  if(active){
@@ -146,8 +152,9 @@ export function engine(state,o,dt,gas,speed,brake,active){
   lines.push('Fuses · '+Object.entries(m.fuses).map(([k,a])=>k+' '+(a?a+' A':'BLOWN')).join(' / '))
   lines.push('Ignition · '+(m.running?'running':m.start?'cranking':'stopped'))
   lines.push('ECU '+Math.round(m.scale*100)+'% · limit '+m.limit+' rpm')
+  lines.push((m.automatic?'Auto':'Manual')+' '+(m.gear+1)+' · clutch pack '+Math.round(m.transmission*100)+'%')
  // readout
   show(m,lines)
  }
- return factor
+ return factor*m.transmission
 }

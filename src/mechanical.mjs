@@ -59,11 +59,11 @@ export class Machine {
  this.torque=200*gas*output*map[rpm<2000?0:rpm<4500?1:2]
  this.gear??=0
  if(!(this.shift>0)){
- const next=Math.max(0,Math.min(3,this.gear+(rpm>3500+gas*2000?1:rpm<1500?-1:0)))
+ const next=this.selectedGear??Math.max(0,Math.min(3,this.gear+(rpm>3500+gas*2000?1:rpm<1500?-1:0)))
  if(next!==this.gear){this.gear=next;this.shift=.3}
  }
  this.shift=wear(this.shift||0,1)
- this.ratio=[3,1.8,1,.75][this.gear]
+ this.ratio=this.selectedRatio??[3,1.8,1,.75][this.gear]
  this.pack=Math.min(1-this.shift/.3,this.hydraulic??1)
  this.slip=Math.max(0,1-speed*30*this.ratio/Math.max(1,rpm))
  this.locked=this.gear>=2&&this.slip<.1

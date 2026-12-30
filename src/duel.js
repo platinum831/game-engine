@@ -1319,7 +1319,7 @@ if(e.code==='KeyL')tune.low=!tune.low
 if(driver.gearbox==='Manual'&&['KeyQ','KeyE'].includes(e.code))tune.gear=clamp(tune.gear+(e.code==='KeyE'?1:-1),0,tune.ratios.length)
 }
 function engineDrive(dt,gas){
-let t=tune,d=driver,speed=body.velocity.length(),rpm=speed*60/(2*Math.PI*d.radius),ratio=d.final*(t.low?2.2:1)
+let t=tune,d=driver,speed=Math.hypot(body.velocity.x,body.velocity.z),rpm=speed*60/(2*Math.PI*d.radius),ratio=d.final*(t.low?2.2:1)
 t.reverse=gas<0
 if(!t.reverse&&d.gearbox==='Automatic'&&elapsed>(t.shift||0)){
 let prev=t.gear
@@ -1595,7 +1595,7 @@ const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
 earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
 s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
-torque*=drive14.engine(s,s.obj,dt,s.gas,s.speed,s.braking,s===rig)
+torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
