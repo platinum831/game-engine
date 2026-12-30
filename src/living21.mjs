@@ -173,4 +173,27 @@ feature('police','Police pursuits',w=>{
   light(chase);w.stats.police=label+' · gap '+gap.toFixed(1)+' m'
  })
 })
+feature('laws','Dynamic traffic laws',w=>{
+ const signal=w.point(-4,-9)
+ w.place(w.box(.12,3,.12,0x394253),w.point(-6,-9),1.5)
+ const lamp=w.place(w.box(.55,.8,.4,0),w.point(-6,-9),3)
+ let override=null,last=w.p.z
+ w.action('Switch signal',()=>override=!(override??w.red))
+ w.ticks.push(()=>{
+  w.red=override??w.time%9<4
+  lamp.material.color.setHex(w.red?0xe22b26:0x2ecc80);lamp.material.emissive.copy(lamp.material.color)
+  w.law=w.workZone?3:w.time%30<15?5:8
+  if(!w.emergency){
+   w.limit=Math.min(w.limit,w.law)
+   if(w.car&&w.red){
+    const dz=w.car.mesh.position.z-signal.z
+    if(dz>0&&dz<10){w.limit=Math.min(w.limit,Math.max(0,dz-3));if(dz<3.6)w.stop=true}
+   }
+  }
+  if(last>=signal.z&&w.p.z<signal.z&&w.red)w.stats.citation='Red light violation'
+  last=w.p.z
+  w.violation=!!w.stats.citation||w.driver()?.speed>w.law
+  w.stats.laws=(w.red?'Red':'Green')+' · limit '+w.law+' m/s'+(w.violation?' · violation':'')
+ })
+})
 // tools
