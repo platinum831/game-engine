@@ -623,6 +623,41 @@ tool('Dependencies',({panel,q,g})=>{
  }
  filter.oninput()
 })
+async function missing(g,prepare){
+ const errors=[],validated=new Map()
+ for(const [i,scene] of [g,...(g.levels||[])].entries()){
+  for(const [j,o] of scene.objects.entries()){
+   const owner=i+' / '+j+' '+o.name
+   for(const [key,src,required] of [['model',o.model,o.shape==='Model'],['skin',o.skin,false],['texture',o.tex,false],['binding',o.rig?.binding?.src,!!o.rig?.binding]]){
+    if(!required&&src==null)continue
+    if(!src||typeof src!=='string'){errors.push(owner+' · missing '+key);continue}
+    try{
+     if(key==='texture'){
+      if(!/^data:image\/(png|jpeg|webp);base64,/.test(src))throw Error('Missing embedded image')
+      if(!validated.has(src))validated.set(src,fetch(src).then(r=>r.blob()).then(createImageBitmap.bind(window)).then(b=>b.close()))
+      await validated.get(src)
+     }else{
+      if(!src.startsWith('data:model/gltf-binary;base64,'))throw Error('Missing embedded GLB')
+      await prepare({objects:[{...o,tex:undefined}],speed:1,jump:1,gravity:1})
+     }
+    }catch(err){errors.push(owner+' · '+key+' · '+err.message)}
+   }
+  }
+ }
+ return errors
+}
+tool('Asset check',({g,prepare,panel,q,say})=>{
+ panel.innerHTML='<p>Check this project or inspect another JSON file before loading it.</p><button id="scan20">Check current</button><input type="file" accept=".json" id="scanFile"><pre></pre>'
+ const report=q('pre')
+ async function inspect(file){
+  try{
+   const errors=await missing(file?JSON.parse(await file.text()):g,prepare)
+   report.textContent=errors.join('\n');say(errors.length+' asset errors')
+  }catch(err){say(err.message)}
+ }
+ q('#scan20').onclick=()=>inspect()
+ q('#scanFile').onchange=e=>inspect(e.target.files[0])
+})
 // tools
 export function start(api){
  const cleanup=[]
