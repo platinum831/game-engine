@@ -302,4 +302,29 @@ feature('operator','AI equipment operators',w=>{
   w.stats.operator=w.stock>=3?'Crane full · delivered '+cycles:'Crane '+(safe?['lift','swing','lower','return'][phase]:'safety stop')+' · delivered '+cycles
  })
 })
+feature('crew','Construction crews',w=>{
+ const draw=walker(w,0xffad17),start=w.point(9,-8),site=w.point(6,-8),v=start.clone()
+ let count=0,returning=false,carrying=false
+ if(w.stock==null)w.stock=6
+ const cargo=w.box(.45,.33,.6,0xd2a575)
+ w.ticks.push(dt=>{
+  w.workZone=count<6
+  const safe=!near(w,v,3),target=returning?start:site
+  if(!returning&&!carrying&&w.stock>0&&count<6){w.stock--;carrying=true}
+  const walking=safe&&(carrying||returning)
+  if(walking)v.x+=Math.sign(target.x-v.x)*Math.min(dt*2,Math.abs(target.x-v.x))
+  if(walking&&distance(v,target)<.05){
+   if(carrying){
+    const m=w.box(.38,.44,1.35,0xf0823c)
+    w.place(m,site.clone().add(new V(0,0,-1.42*(count%3))),.22+.44*Math.floor(count/3))
+    carrying=false;count++
+   }
+   returning=!returning
+  }
+  draw(v,returning?Math.PI/2:-Math.PI/2,walking)
+  cargo.visible=carrying;w.place(cargo,v,1)
+  if(w.car&&distance(w.car.mesh.position,v)<4)w.stop=true
+  w.stats.crew='Crew '+(safe?(carrying?'hauling':returning?'returning':'idle'):'yielding')+' · built '+count+'/6'
+ })
+})
 // tools
