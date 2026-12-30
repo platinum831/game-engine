@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeGeometries} from './package/examples/jsm/utils/BufferGeometryUtils.js'
 import {wasm} from './kernel19.mjs'
 const V=T.Vector3,clamp=T.MathUtils.clamp,features=[]
 function add(id,title,start){features.push({id,title,start})}
@@ -429,6 +430,25 @@ add('textures','Texture streaming',w=>{
   w.stats.textures='Resident '+near+' full · '+low+' preview'
  })
  w.clean.push(()=>entries.forEach(release))
+})
+add('batch','Automatic mesh batching',w=>{
+ let count=0,calls=0
+ for(const group of groupStatic(w,'batch')){
+  const parts=group.map(({m})=>{m.updateWorldMatrix(true,false);return m.geometry.clone().applyMatrix4(m.matrixWorld)})
+  const geometry=mergeGeometries(parts)
+  parts.forEach(p=>p.dispose())
+  if(!geometry)continue
+  const first=group[0].m,batch=new T.Mesh(geometry,first.material)
+  batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow
+  w.scene.add(batch);count+=group.length;calls++
+  w.draw.push(()=>{
+   batch.visible=group.every(({m})=>m.visible)
+   if(batch.visible)for(const {m} of group)m.visible=false
+  })
+  w.after.unshift(()=>{if(batch.visible)for(const {m} of group)m.visible=true})
+  w.clean.push(()=>{batch.removeFromParent();geometry.dispose()})
+ }
+ w.stats.batch='Batched '+count+' meshes · '+calls+' draws'
 })
 // modules
 
