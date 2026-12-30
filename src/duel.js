@@ -1839,7 +1839,7 @@ if(u.own.rock16)for(const {box} of u.own.rock16){
  const n=new V().subVectors(p,box.clampPoint(p,new V())),d=n.length()
  if(d>0&&d<r)contact(u,n.divideScalar(d),r-d,h,false,'Rock')
 }
-for(let a of u.own.colliders){
+for(let a of perf?.candidates?.(u,r)??u.own.colliders){
 if(actors[a.i]?.dormant||actors[a.i]?.broken)continue
 let b=a.box
 if(a.m.shape==='Box'&&u.old.distanceToSquared(p)>r*r&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){

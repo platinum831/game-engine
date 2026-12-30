@@ -212,5 +212,32 @@ add('sleep','Sleep idle vehicles',w=>{
  }
  w.draw.push(()=>{w.stats.sleep='Sleeping '+w.fleet.filter(s=>s.asleep19).length+' · wakes '+woke})
 })
+add('grid','Spatial partitioning',w=>{
+ const groups=new Map()
+ let checked=0,culled=0
+ const cell=x=>Math.floor(x/6)
+ for(const s of w.fleet){
+  const bins=new Map(),big=[]
+  for(const a of s.colliders){
+   const {min,max}=a.box
+   if(!Number.isFinite(min.x)||a.m.range||a.m.parentId||a.m.spin||a.m.script||a.m.role!=='Solid'||(cell(max.x)-cell(min.x)+1)*(cell(max.z)-cell(min.z)+1)>128){big.push(a);continue}
+   for(let x=cell(min.x-3);x<=cell(max.x+3);x++)for(let z=cell(min.z-3);z<=cell(max.z+3);z++){
+    const key=x+','+z
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(a)
+   }
+  }
+  for(const [key,list] of bins)bins.set(key,list.concat(big).sort((a,b)=>a.i-b.i))
+  groups.set(s,{bins,big})
+ }
+ w.candidates=(u,r)=>{
+  const s=u.own,q=groups.get(s)
+  if(!q||u.old.distanceTo(u.p)+r>3)return s.colliders
+  const list=q.bins.get(cell(u.p.x)+','+cell(u.p.z))||q.big
+  checked+=s.colliders.length;culled+=s.colliders.length-list.length
+  return list
+ }
+ w.draw.push(()=>w.stats.grid='Collider grid · '+culled+' / '+checked+' tests avoided')
+})
 // modules
 
