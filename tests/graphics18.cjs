@@ -13,6 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const act=name=>el('#fx18').getByText(name,{exact:true}).click()
  const cases=[
  ['gi',async()=>wait(/Global illumination/)],
+ ['ssr',async()=>{await wait(/Screen-space reflections/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')

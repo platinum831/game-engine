@@ -129,5 +129,22 @@ add('gi','Global illumination',`
   }
   col+=min(col,vec3(1.))*energy*(2./12.);
  }`)
+add('ssr','Screen-space reflections',`
+ if(dist<85.){
+  vec3 rd=reflect(ray,normal),origin=p+normal*.055;
+  for(int i=1;i<=22;i++){
+   float t=float(i);vec3 probe=origin+rd*(.025*t*t+.05);
+   vec4 projected=vp*vec4(probe,1.);
+   if(projected.w<=0.)break;
+   vec2 q=projected.xy/projected.w*.5+.5;
+   if(!inside(q))break;
+   float gap=distance(eye,probe)-distance(eye,world(q));
+   if(gap>0.&&gap<.13+.035*t){
+    vec2 edge=min(q,1.-q);
+    float fresnel=.12+.48*pow(1.-clamp(dot(-ray,normal),0.,1.),4.);
+    col=mix(col,texture2D(colorTex,q).rgb,fresnel*smoothstep(0.,.08,min(edge.x,edge.y)));break;
+   }
+  }
+ }`)
 // passes
 
