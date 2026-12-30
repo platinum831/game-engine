@@ -148,7 +148,7 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-bindFamily();physics();initRuntime();begin16();begin17();begin18();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();begin16();begin17();begin18();begin19();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
@@ -161,7 +161,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){simulateTick(dt);if(attachments.length)followFamily()}
+function step(dt){perf?.tick(dt);simulateTick(dt);perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -218,7 +218,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
-if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
+if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -1012,6 +1012,24 @@ const visual18=document.createElement('button')
 visual18.id='visual18';visual18.textContent='Driving FX'
 structureButton.after(visual18)
 visual18.onclick=()=>graphics18.editor(g.graphics18,c=>{checkpoint();g.graphics18=c;queueSave()})
+import * as runtime19 from './runtime19.mjs'
+let perf
+const perfButton=document.createElement('button')
+perfButton.id='perf19';perfButton.textContent='Runtime';visual18.after(perfButton)
+perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
+ checkpoint()
+ if(range){
+  g=project();g.title='Runtime test range';g.soil='Rigid';g.land=Array(4225).fill(0)
+  const make=(x,z,role)=>({...item('Rig',role,x,.16,z,[1,1,1],'#db6a33','Ridgeback'),rig:demoRig()})
+  g.objects=[make(0,12,'Player'),make(6,0,'Decor')]
+  for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Solid',side*4,.5,13-i*3,[.5,1,2.7],'#547887','Barrier'))
+  idx=0
+ }
+ g.runtime19=c;build();world()
+})
+function begin19(){
+ perf=runtime19.start(g.runtime19,{g,scene,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample})
+}
 function begin18(){
  fx18=graphics18.play(g.graphics18,{r:renderer,scene,camera,sun,g,meshes,terrainMesh,worldGroup,player:()=>player,rig:()=>rig,
   state:()=>({speed:rig?rig.speed:car?body.velocity.length():0,rpm:rig?.rpm||tune.rpm||0,brake:keys.Space,slip:rig?Math.max(0,...rig.hubs.map(u=>Math.abs(u.slip||0))):car?.wheelInfos.some(w=>w.sliding)?.85:0,weather:lastClimate})})
@@ -1091,6 +1109,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
+perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
 live16?.close();live16=null
@@ -1867,7 +1886,7 @@ u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(
 u.p.addScaledVector(u.v,h)}
 for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.PageUp)-Number(!!keys.PageDown):0,h)
 b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
-for(let iter=0;iter<4;iter++)for(let b of s.beams){
+if(!perf?.solve?.(s,h))for(let iter=0;iter<4;iter++)for(let b of s.beams){
 if(b.broken)continue
 let {a,b:v,e}=b;diff.subVectors(v.p,a.p);let length=diff.length();if(length<.000001)continue
 diff.divideScalar(length)

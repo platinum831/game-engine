@@ -1,0 +1,31 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:.5}),errors=[]
+ p.setDefaultTimeout(10000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('dialog',d=>d.accept())
+ await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click()
+ p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,1000));console.log(errors.at(-1))}})
+ const wait=async pattern=>{
+  try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#live19 div')?.textContent||''),pattern.source,{timeout:20000})}
+  catch(e){console.log(await el('#live19').textContent({timeout:900}));throw e}
+ }
+ const act=title=>el('#live19').getByText(title,{exact:true}).click()
+ const cases=[
+ ['native',async()=>wait(/C\+\+ \/ Wasm · [1-9]\d+ constraints · 0 fallback/)],
+ ]
+ for(const [i,[keys,check,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
+  await click('fresh');await click('perf19')
+  for(const name of keys.split(' '))await el('#runtime19 [name='+name+']').check()
+  if(setup)await setup()
+  await click('range19');await click('play');await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent),null,{timeout:16000})
+  await check();await p.keyboard.up('w');await click('play')
+  assert.equal(await el('#live19').count(),0);assert.deepEqual(errors,[])
+  console.log('Runtime',i+1,keys,'passed')
+ }
+ }finally{await browser.close()}
+})()
