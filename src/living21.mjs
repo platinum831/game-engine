@@ -269,4 +269,37 @@ feature('trail','Off-road navigation',w=>{
   w.stats.grade='Route peak '+Math.max(0,...path.map(v=>v.y)).toFixed(2)+' m · grade '+(grade*100).toFixed(1)+'%'
  })
 })
+feature('operator','AI equipment operators',w=>{
+ const base=w.point(9,-5),crane=new T.Group(),arm=new T.Group()
+ w.root.add(crane);w.place(crane,base)
+ w.box(2,.64,2.4,0x404550,crane).position.y=.35
+ w.box(1.4,1.5,1.4,0xfab831,crane).position.y=1.42
+ w.box(1.3,.8,.16,0x23566e,crane).position.set(0,1.65,.72)
+ crane.add(arm);arm.position.y=2.4
+ w.box(.24,.24,3.4,0xfab831,arm).position.z=1.35
+ const line=w.box(.045,1,.045,0x27283a,arm),load=w.box(.94,.64,.94,0xb77e50)
+ const pickup=w.point(9,-2),drop=w.point(9,-8)
+ const stacks=Array.from({length:3},(_,i)=>{const m=w.place(w.box(.95,.6,.95,0xc7986d),drop,.3+i*.61);m.visible=false;return m})
+ let phase=0,t=0,cycles=0
+ w.stock=0
+ w.ticks.push(dt=>{
+  const safe=!near(w,base,3.2)
+  if(safe&&w.stock<3)t+=dt
+  if(t>=1){
+   phase=(phase+1)%4;t=0
+   if(phase===3){
+    cycles++;w.stock++
+    
+   }
+  }
+  const u=t*t*(3-2*t)
+  arm.rotation.y=Math.PI*(phase===1?u:phase===2?1:phase===3?1-u:0)
+  const depth=phase===0?1.75-1.4*u:phase===2?.35+1.4*u:.35
+  line.position.set(0,-depth/2,3);line.scale.y=depth
+  if(phase===3)w.place(load,pickup,.33)
+  else arm.localToWorld(load.position.set(0,-depth-.32,3))
+  stacks.forEach((m,i)=>m.visible=w.stock>i)
+  w.stats.operator=w.stock>=3?'Crane full · delivered '+cycles:'Crane '+(safe?['lift','swing','lower','return'][phase]:'safety stop')+' · delivered '+cycles
+ })
+})
 // tools
