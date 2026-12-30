@@ -24,6 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await el('#forge [name=collision]').selectOption('Convex');assert.match(await read(),/12 collision triangles/)},
  async()=>{const png=await el('#sketch15').screenshot();await el('#fPrint').setInputFiles({name:'front.png',mimeType:'image/png',buffer:png});await el('#fAxis').selectOption('Front');await p.waitForFunction(()=>document.querySelector('#forge main img').naturalWidth>0)},
  async()=>{await el('#fExplode').fill('65');assert.match(await read(),/exploded preview/)},
+ async()=>{await fill('x',5);assert.match(await read(),/Incompatible/);await fill('x',0);assert.match(await read(),/fit check passed/)},
  ]
  for(const [i,test] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('openLab');const before=await el('#counts').textContent()

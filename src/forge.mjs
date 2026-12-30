@@ -108,6 +108,21 @@ export function collisionFaces(r){
  }
  return faces
 }
+function fitCheck(r,d){
+ const hubs=r.nodes.filter(n=>n.hub)
+ for(const h of hubs){
+  for(const n of r.nodes){
+   if(n===h||(!n.part15&&!n.hub))continue
+   if(Math.abs(h.x-n.x)<h.width/2+(n.hub?n.width/2:n.r)&&Math.hypot(h.z-n.z,h.y-n.y)<h.r+n.r)throw Error('Incompatible · tire clearance at hub '+r.nodes.indexOf(h))
+  }
+ }
+ const id=r.nodes.at(-1)?.part15
+ if(id){
+  const pins=r.beams.filter(b=>b.part15===id&&r.nodes[b.b]?.part15!==id)
+  if(pins.length&&pins.every(b=>new V().copy(r.nodes[b.a]).distanceTo(r.nodes[b.b])>2))throw Error('Incompatible · no frame mount within 2 m')
+ }
+ if(d.mode==='Wheel'&&hubs.some(n=>n.width>n.r*1.5))throw Error('Incompatible · tire too wide for rim')
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -305,6 +320,7 @@ export function forge(plan,point,link,check,commit){
    g.dispose()
    }
    check(r,false)
+   fitCheck(r,d);info+=' · fit check passed'
    next=structuredClone(r)
    const gap=+$('#fExplode').value/100
    if(gap){
