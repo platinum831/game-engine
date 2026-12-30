@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  async function drive(id,setup){
   await click('fresh');await click('garage22');await el('#type22').selectOption(id)
   if(setup)await setup()
-  await click('range22');await click('play');await down('w')
+  await click('range22');await click('play');if(['heli','drone'].includes(id))await down('e');await down('w')
   await p.waitForFunction(()=>+document.querySelector('#drive22')?.dataset.travel>.45)
  }
  const cases=[]
@@ -30,6 +30,7 @@ cases.push(async()=>{await drive('trainroad');await down('d');await wait(/3 trai
 cases.push(async()=>{await drive('rail');await wait(/Red · rail 10\.0/);await down('f');await wait(/Green · rail 1[1-9]/)})
 cases.push(async()=>{await drive('boat');await wait(/Afloat · depth 3\.0/);await down('a');await p.waitForFunction(()=>+document.querySelector('#drive22').dataset.heading>.18)})
 cases.push(async()=>{await drive('plane');await down('e');await wait(/Flight · AGL [1-9]/)})
+cases.push(async()=>{await drive('heli',()=>{});await wait(/AGL [1-9]/);await down('a');await p.waitForFunction(()=>+document.querySelector('#drive22').dataset.heading>.2)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

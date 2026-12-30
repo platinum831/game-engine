@@ -544,4 +544,42 @@ register('plane','Light aircraft',s=>{
   s.info=(ground?'Runway':s.speed<11?'Stall':'Flight')+' · AGL '+h.toFixed(1)+' m'+(s.hard?' · hard landing':'')
  }
 },{course:flightField,help:'W/S thrust · E/Q pitch · A/D bank · Space brake'})
+function rotary(s,drone=false){
+ let spin=0,side=0
+ s.integrate=(s,dt)=>{
+  const lift=s.axis('KeyE','KeyQ')
+  spin=T.MathUtils.damp(spin,1,drone?8:2,dt)
+  const tilt=s.axis('KeyZ','KeyX')
+  s.pitch=T.MathUtils.damp(s.pitch,-s.gas*.35,drone?6:3,dt)
+  s.roll=T.MathUtils.damp(s.roll,tilt*.4,drone?6:3,dt)
+  s.yaw+=s.steer*dt*(drone?2:1.15)
+  const vertical=9.81*(spin-1)+lift*(drone?8:5)*spin-s.vz*(drone?2:1)
+  const h=altitude(s,dt,vertical)
+  s.speed+=dt*(-Math.sin(s.pitch)*12*spin-s.speed*(s.brake?4:drone?.65:.29))
+  side+=dt*(-Math.sin(s.roll)*10*spin-side*(s.brake?4:.65))
+  if(h>.02){
+   s.move(s.speed*dt)
+   s.p.x+=side*Math.cos(s.yaw)*dt;s.p.z-=side*Math.sin(s.yaw)*dt
+  }else s.speed=side=0
+  s.spin=spin;s.side=side
+  s.info='AGL '+h.toFixed(1)+' m · climb '+s.vz.toFixed(1)+' m/s'+(s.hard?' · hard landing':'')
+ }
+}
+const pilot='E/Q rise/descend · W/S pitch · A/D yaw · Z/X slide · Space slow'
+register('heli','Helicopter',s=>{
+ const p=s.root
+ box(p,s.color,0,1,0,1.5,1.3,2.8)
+ box(p,glass,0,1,-1.44,1.45,1.18,.68)
+ box(p,s.color,0,1.23,2.91,.28,.35,3.3)
+ box(p,white,0,1.51,4.48,.12,1.24,.53)
+ for(const i of [-1,1]){
+  box(p,dark,.89*i,.1,0,.12,.15,3.75)
+  for(const z of [-.83,.83])rod(p,metal,[i*.89,.1,z],[i*.6,.57,z])
+ }
+ box(p,dark,0,1.87,0,.14,.65,.14)
+ const main=propeller(p,0,2.17,0,7.6),tail=propeller(p,.22,1.61,4.48,1.25,false)
+ tail.rotation.y=Math.PI/2
+ rotary(s)
+ s.updates.push(dt=>{main.rotation.y+=dt*28*s.spin;tail.rotateZ(dt*45*s.spin)})
+},{course:flightField,help:pilot})
 // tools
