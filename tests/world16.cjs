@@ -1,0 +1,33 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950}}),errors=[]
+ p.setDefaultTimeout(10000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('dialog',d=>d.accept())
+ await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click()
+ const wait=async re=>{
+  try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#world16 div')?.textContent||''),re.source,{timeout:16000})}
+  catch(e){console.log(await el('#world16').textContent({timeout:600}));throw e}
+ }
+ const act=title=>el('#world16').getByText(title,{exact:true}).click()
+ const cases=[
+ ['mesh',async()=>{await p.keyboard.down('j');await wait(/Mesh moved (?!0\.000)\d/);await p.keyboard.up('j')}],
+ ]
+ for(const [i,[keys,test,setup]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
+  await click('fresh');await click('worldLab')
+  for(const key of keys.split(' '))await el('#env_'+key).check()
+  if(setup)await setup()
+  await click(i%2?'rig16':'range16');await click('play')
+  await test()
+  await p.keyboard.down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent),null,{timeout:14000})
+  await p.keyboard.up('w');await click('play')
+  assert.equal(await el('#world16').count(),0);assert.deepEqual(errors,[])
+  console.log('World',i+1,keys,'passed')
+ }
+ }finally{await browser.close()}
+})()
+

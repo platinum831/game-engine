@@ -147,7 +147,7 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-bindFamily();physics();initRuntime();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();begin16();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
@@ -168,6 +168,7 @@ if(liquid){
  waterLine=earth.flood(g,waterLine,lastClimate,dt)
  if(iceSheet)iceSheet.position.y=waterLine-g.sea
 }
+live16?.tick(dt,player.position,keys)
 if(falling.length)rockslide(dt);earthTools(dt);elapsed+=dt
 let p=player.position,b=rig?rigBounds():new B().setFromObject(player)
 actorsTick(dt,b);if(execute(dt,b)||won||going)return
@@ -349,6 +350,7 @@ if(earth.layer(g,-old)==='Rigid'&&delta<0)continue
 if(rut){delta*=1-.8*(packing[k]||0);let floor=(g.edits?.[k]||0)-g.depth;delta*=T.MathUtils.clamp((old-floor)/g.depth,0,1);delta=Math.max(Math.min(0,floor-old),delta)}
 let d=T.MathUtils.clamp(old+delta,-6,6)
 if(Math.abs(d-old)<.0000001)continue
+live16?.deformed?.(k,d-old)
 removed+=Math.max(0,old-d)
 diffs[k]=d;writeVertex(k,d);peak=Math.max(peak,Math.abs(d-(g.edits?.[k]||0)));changed=true
 }
@@ -389,7 +391,7 @@ lastWheel[i]={x,z}
 }
 function earthTools(dt){
 if(!canDig())return
-if(g.dig==='Enabled'){
+if(g.dig==='Enabled'&&!live16?.deformed){
 let theta=yaw+((rig||car)?heading:0),dist=car?4:2.4,p=player.position
 let x=p.x-Math.sin(theta)*dist,z=p.z-Math.cos(theta)*dist
 if(keys.KeyJ||keys.KeyK)stamp(x,z,1.7,(keys.KeyJ?-1:1)*dt*1.35)
@@ -954,7 +956,40 @@ tiles.set(id,{m,rb})}
 for(let [id,t] of tiles)if(!want.has(id)){if(t.rb)sim.removeBody(t.rb);release(t.m);tiles.delete(id)}
 }
 function release(m){m.removeFromParent();if(!Object.values(geo).includes(m.geometry))m.geometry?.dispose();m.material?.dispose()}
+import {configure,startWorld} from './world16.mjs'
+let live16
+const envButton=document.createElement('button')
+envButton.id='worldLab';envButton.textContent='World Lab'
+$('soilSettings').after(envButton)
+envButton.onclick=()=>configure(g.environment16,(c,choice)=>{
+ checkpoint()
+ if(choice!=='apply16'){
+  g=project();g.title='World Lab range';g.soil='Loam'
+  const truck=vehicle(c.originX,1.25,c.originZ+5)
+  if(choice==='rig16')Object.assign(truck,{shape:'Rig',rig:demoRig(),s:[1,1,1],p:[c.originX,.12,c.originZ+5]})
+  g.objects=[truck];idx=0
+ }
+ g.environment16=c
+ g.land??=Array(4225).fill(0)
+ build();world()
+})
+function begin16(){
+ live16=startWorld(g.environment16,{
+  group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
+  index:(x,z)=>earth.index(x,z,scaleLand),
+  set(k,d){if(!Number.isFinite(d)||k<0||k>=N*N)return 0
+   const old=diffs[k]||0,next=clamp(old+d,-6,6)
+   diffs[k]=next;writeVertex(k,next);changed=true;peak=Math.max(peak,Math.abs(next));return next-old
+  },upload,sculpt:stamp,
+  ahead(d){const a=heading+yaw;return new V(player.position.x-d*Math.sin(a),player.position.y,player.position.z-d*Math.cos(a))},
+  push(x,y,z,dt){
+   if(car){body.velocity.x+=x*dt;body.velocity.y+=y*dt;body.velocity.z+=z*dt}
+   if(rig)for(const u of rig.nodes)u.v.addScaledVector(new V(x,y,z),dt)
+  }
+ })
+}
 function clearRuntime(){
+live16?.close();live16=null
 drive14.closeMechanics()
 for(const a of actors){
  if(a.dormant)a.home?.add(a.m)

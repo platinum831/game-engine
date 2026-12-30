@@ -1,0 +1,73 @@
+import * as T from 'three'
+const V=T.Vector3,limit=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
+const tools=[]
+function feature(key,title,start){tools.push({key,title,start})}
+export function configure(old,save){
+ const box=document.createElement('dialog')
+ box.id='lab16'
+ box.innerHTML=`<style>
+ #lab16{background:#12232e;color:#deedf3;padding:20px;border:1px solid #486071;border-radius:12px;width:min(680px,90vw);max-height:88vh;overflow:auto}
+ #lab16 section{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #lab16 label{display:flex;align-items:center;gap:8px;background:#1c3443;padding:7px;border-radius:5px}
+ #lab16 input{width:17px;accent-color:#63e7bf}
+ #lab16 input[type=number]{width:76px}
+ #lab16 p{line-height:1.5;color:#b6cfdd}
+ #lab16 footer{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+ #lab16 button:last-child{background:#75e4c4;color:#10282f}
+ </style><h2>World Lab</h2><p>Enable simulation layers for Play. Use a terrain scene or start a new test range with a drivable vehicle. J digs and K builds ahead. Reset restores the starting world.</p>
+ <section>${tools.map(t=>'<label><input type="checkbox" id="env_'+t.key+'">'+t.title+'</label>').join('')}</section>
+ <p>World origin in metres · X across, Z along the track</p>
+ <section><label>X<input id="originX" type="number" value="0" min="-240" max="240"></label><label>Z<input id="originZ" type="number" value="0" min="-240" max="240"></label>
+ <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
+ document.body.append(box)
+ const inputs=[...box.querySelectorAll('input')]
+ for(const e of inputs)if(old?.[e.id]!=null){if(e.type==='checkbox')e.checked=old[e.id];else e.value=old[e.id]}
+ box.onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return
+  if(e.target.id!=='cancel16'){
+   if(inputs.some(i=>!i.reportValidity()))return
+   save(Object.fromEntries(inputs.map(i=>[i.id,i.type==='checkbox'?i.checked:+i.value])),e.target.id)
+  }
+  box.close()
+ }
+ box.onclose=()=>box.remove();box.showModal()
+}
+export function startWorld(c,api){
+ if(!c||!tools.some(t=>c['env_'+t.key]))return
+ const hud=document.createElement('details')
+ hud.id='world16';hud.open=true
+ hud.style.cssText='position:fixed;left:14px;top:72px;z-index:42;background:#081924df;color:#cfebe9;padding:10px 14px;border-left:3px solid #63dfbb;border-radius:6px;font:12px/1.6 system-ui;max-height:44vh;max-width:340px;overflow:auto'
+ hud.innerHTML='<summary style="cursor:pointer">WORLD · LIVE</summary><div style="white-space:pre-line"></div>'
+ document.body.append(hud)
+ const ticks=[],stats={},root=api.group
+ const w={...api,c,x:c.originX||0,z:c.originZ||0,time:0,temp:15,grip:1,soft:1,wind:new V(),stats,
+  close(){hud.remove()},
+  action(title,fn){
+   const b=document.createElement('button');b.textContent=title;b.onclick=()=>{fn();b.blur()};hud.append(b)
+  },
+  mesh(geometry,color,x,y,z,opacity=1){
+   const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,transparent:opacity<1,opacity,side:T.DoubleSide}))
+   m.position.set(x,y,z);root.add(m);return m
+  },
+  tick(dt,p,keys){
+   w.time+=dt;w.p=p;w.keys=keys;w.grip=1;w.soft=1;w.wind.set(0,0,0)
+   for(const fn of ticks)fn(dt)
+   if(!w.next||w.time>=w.next){
+    hud.querySelector('div').textContent=Object.values(stats).join('\n');w.next=w.time+.1}
+  }
+ }
+ for(const t of tools)if(c['env_'+t.key]){const fn=t.start(w);if(fn)ticks.push(fn)}
+ return w
+}
+feature('mesh','Deformable terrain',w=>{
+ let total=0
+ w.deformed=(k,delta)=>{total+=Math.abs(delta)*w.cell**2}
+ return dt=>{
+  if(w.keys.KeyJ||w.keys.KeyK){
+   const q=w.ahead(3)
+   w.sculpt(q.x,q.z,1.3,(w.keys.KeyJ?-1:1)*dt*1.7)
+  }
+  w.stats.mesh='Mesh moved '+total.toFixed(3)+' m³ · J / K'
+ }
+})
+
