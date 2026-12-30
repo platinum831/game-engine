@@ -1014,7 +1014,7 @@ structureButton.after(visual18)
 visual18.onclick=()=>graphics18.editor(g.graphics18,c=>{checkpoint();g.graphics18=c;queueSave()})
 function begin18(){
  fx18=graphics18.play(g.graphics18,{r:renderer,scene,camera,sun,g,meshes,terrainMesh,worldGroup,player:()=>player,rig:()=>rig,
-  state:()=>({speed:rig?rig.speed:car?body.velocity.length():0,rpm:rig?.rpm||tune.rpm||0,brake:keys.Space,weather:lastClimate})})
+  state:()=>({speed:rig?rig.speed:car?body.velocity.length():0,rpm:rig?.rpm||tune.rpm||0,brake:keys.Space,slip:rig?Math.max(0,...rig.hubs.map(u=>Math.abs(u.slip||0))):car?.wheelInfos.some(w=>w.sliding)?.85:0,weather:lastClimate})})
 }
 function begin17(){
  for(const child of [...root.children])if(child.name==='Structure preview'){

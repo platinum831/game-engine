@@ -610,5 +610,16 @@ add('wet','Dynamic wet roads',`
   f.stats.wet='Road film '+Math.round(water*100)+'%'
  })
 },'uniform float wet18;uniform vec3 light18;')
+add('smoke','Tire smoke','',f=>{
+ f.smoke=0
+ f.pre.push(dt=>{
+  const s=f.state()
+  const skid=Math.max(s.slip,s.brake?.67:0)
+  const power=clamp((skid-.12)*Math.abs(s.speed)*.32,0,1)
+  f.smoke=Math.max(power,f.smoke*Math.exp(-dt*1.8))
+  f.stats.smoke='Tire smoke '+Math.round(f.smoke*100)+'%'
+ })
+ plume(f,480,true)
+})
 // passes
 
