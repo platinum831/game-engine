@@ -10,6 +10,7 @@ modes.push("Boolean")
 modes.push("Bolt circle")
 modes.push("Wheel")
 modes.push("Suspension")
+modes.push("Mesh")
 const specs={
  track:[2,1,4],wheelbase:[2.72,1,6],rideOffset:[0,-.2,.2],bump:[.16,.03,.4],droop:[.12,.03,.4],gain:[4,-30,30],springRate:[48000,5000,180000],
  tireRadius:[.38,.18,.9],tireWidth:[.29,.1,.65],spokes:[8,3,24],rimMass:[32,5,160],
@@ -69,6 +70,25 @@ export function detailMeshes(r,group){
  }
  return (...args)=>updates.forEach(fn=>fn(...args))
 }
+function readObj(text){
+ const vs=[],tri=[]
+ for(const line of text.split(/\r?\n/)){
+  const [op,...values]=line.split('#')[0].trim().split(/\s+/)
+  if(op==='v')vs.push(values.slice(0,3).map(Number))
+  if(op==='f'){
+   const p=values.map(s=>+s.split('/')[0]).map(i=>vs[i<0?vs.length+i:i-1])
+   for(let j=2;j<p.length;j++)tri.push(...p[0],...p[j-1],...p[j])
+  }
+ }
+ return tri
+}
+function fitMesh(d){
+ if(!d.tri?.length)throw Error('Load a triangle file first')
+ const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(d.tri,3))
+ g.center();g.computeBoundingBox()
+ const size=g.boundingBox.getSize(new V())
+ return g.scale(d.width/(size.x||1),d.height/(size.y||1),d.depth/(size.z||1))
+}
 function geometry(d){
  switch(d.mode){
  case 'Sketch':return new T.ExtrudeGeometry(profile(d),{depth:d.depth,bevelEnabled:false})
@@ -98,6 +118,7 @@ function geometry(d){
   }
   return new T.ExtrudeGeometry(s,{depth:d.depth,bevelEnabled:false,curveSegments:5})
  }
+ case 'Mesh':return fitMesh(d)
  case 'Solid':return d.shape==='Cylinder'?new T.CylinderGeometry(d.width/2,d.width/2,d.height,10).scale(1,1,d.depth/d.width):new T.BoxGeometry(d.width,d.height,d.depth)
  }
  throw Error('Unknown part')
@@ -161,6 +182,7 @@ export function forge(plan,point,link,check,commit){
  <label>Rails XYZ<input name="rails" value="-.7,0,0 -.55,.9,0 .55,.9,0 .7,0,0"></label><small>Separate rails with | and points with spaces. Coordinates in metres relative to rail bounds.</small>
  <label>Combine<select name="operation"><option>Cut</option><option>Weld</option></select></label>
  <label>Edit<select id="fEdit"><option value="0">New part</option></select></label>
+ <label>Triangle mesh<input id="fObj" type="file" accept=".obj"></label><small>Load an OBJ, then choose Mesh. Dimensions set fit size.</small>
  <!-- extras -->
  </section><main></main><footer><output></output><button id="forgeClose">Cancel</button><button id="forgeAdd">Fit to vehicle</button></footer>`
  document.body.append(box);box.showModal()
@@ -178,7 +200,7 @@ export function forge(plan,point,link,check,commit){
  const resize=new ResizeObserver(()=>{camera.aspect=main.clientWidth/main.clientHeight;camera.updateProjectionMatrix();renderer.setSize(main.clientWidth,main.clientHeight);render()})
  resize.observe(main)
  function clear(root){root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});root.clear()}
- let next
+ let next,tri
  function preview(){
   add.disabled=true;next=null;clear(group)
   try{
@@ -187,6 +209,7 @@ export function forge(plan,point,link,check,commit){
     if(e.type==='number'&&(!e.value||!e.validity.valid))throw Error(e.name+' requires '+e.min+' to '+e.max)
     d[e.name]=e.type==='number'?+e.value:e.value
    }
+   if(d.mode==='Mesh')d.tri=tri
    const r=structuredClone(plan)
    const edit=+$('#fEdit').value
    if(edit){
@@ -267,11 +290,19 @@ export function forge(plan,point,link,check,commit){
  const edit=$('#fEdit'),id=plan.nodes.at(-1)?.part15
  if(id&&plan.params15?.[id])edit.add(new Option('Resize '+plan.params15[id].mode,id))
  function load(d){
+  if(d.tri)tri=d.tri
   $('#fMode').value=d.mode
   for(const e of box.querySelectorAll('[name]'))if(d[e.name]!=null)e.value=d[e.name]
   preview()
  }
  edit.onchange=()=>{if(+edit.value)load(plan.params15[edit.value]);else preview()}
+ $('#fObj').onchange=async e=>{
+  try{
+   const file=e.target.files[0];if(!file)return
+   tri=readObj(await file.text())
+   $('#fMode').value='Mesh';preview()
+  }catch(e){out.textContent=e.message;add.disabled=true}
+ }
  box.oninput=preview;$('#forgeClose').onclick=()=>box.close()
  add.onclick=()=>{if(next){commit(next);box.close()}}
  box.onclose=()=>{resize.disconnect();orbit.dispose();clear(scene);renderer.dispose();renderer.forceContextLoss();box.remove()}
