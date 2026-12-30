@@ -621,5 +621,25 @@ add('smoke','Tire smoke','',f=>{
  })
  plume(f,480,true)
 })
+add('heat','Engine heat distortion',`
+ if(heat18.z>0.){
+  vec2 d=(uv-heat18.xy)*vec2(2.6,1.);
+  float mask=(1.-smoothstep(.01,.18,length(d)))*heat18.z;
+  vec2 wobble=vec2(sin(uv.y*147.+clock*5.),cos(uv.x*184.-clock*7.));
+  col=mix(col,texture2D(colorTex,uv+.006*wobble*mask).rgb,mask);
+ }`,f=>{
+ const point=new V()
+ f.uniform('heat18',point)
+ f.pre.push(()=>{
+  const player=f.player()
+  f.camera.updateMatrixWorld()
+  point.set(.58,-.08,2).applyQuaternion(f.rig()?.rotation||player.quaternion).add(player.position)
+  point.y+=.48
+  point.project(f.camera)
+  const heat=clamp(f.state().rpm/4700,0,1)
+  point.set(.5+.5*point.x,.5+.5*point.y,point.z<1&&point.z>0?heat:0)
+  f.stats.heat='Exhaust shimmer '+Math.round(100*heat)+'%'
+ })
+},'uniform vec3 heat18;')
 // passes
 
