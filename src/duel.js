@@ -1327,6 +1327,7 @@ if(t.rpm>5300&&t.gear<t.ratios.length)t.gear++
 else if(t.rpm<2000&&t.gear>1)t.gear--
 if(prev!==t.gear)t.shift=elapsed+.36}
 ratio*=t.reverse?3.2:t.ratios[t.gear-1]||0
+t.inputRPM=rpm*ratio
 t.rpm=Math.max(850+Math.abs(gas)*450,rpm*ratio)
 let table=t.curve,q=table.findIndex(a=>a[0]>=t.rpm),right=table[q<0?table.length-1:q],left=table[Math.max(0,q-1)]
 let torque=q<0?0:T.MathUtils.lerp(left[1],right[1],clamp((t.rpm-left[0])/(right[0]-left[0]||1),0,1))
@@ -1595,6 +1596,7 @@ const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
 earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
 s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
+s.inputRPM=rpm*ratio
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque

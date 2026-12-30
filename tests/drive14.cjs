@@ -47,6 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async()=>{await drive({ignition:'Off'},async()=>{await observe(/Ignition · stopped/);await p.getByText('Start engine',{exact:true}).click();await observe(/Ignition · running/);await p.getByText('Stop engine',{exact:true}).click();await observe(/Combustion 0.0%[\s\S]*Ignition · stopped/)})},
  async()=>{await drive({low:60,mid:60,high:60},()=>observe(/Combustion 60.0%[\s\S]*ECU 60%/));await drive({limit:800},()=>observe(/Combustion 0.0%[\s\S]*ECU 0%/))},
  async()=>{await drive({hydraulic:0},async()=>{await observe(/Auto 1 · clutch pack 0%/);await p.waitForTimeout(600);assert.match(await p.locator('#drive14 summary').innerText(),/· 0 km\/h/)})},
+ async()=>{await drive({stall:2},()=>observe(/Converter slip [6-9]?\d+% · ×[12]\./))},
  // cases
  ]
  for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}
