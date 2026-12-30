@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 cases.push(async()=>{await el('#source20').fill('if then');await click('check20');await status('near');await el('#source20').fill('message="RPM "..rpm');await click('write20');await status('Script saved');await drive();await el('#lua20').filter({hasText:'RPM'}).waitFor()})
 cases.push(async()=>{await tab('API');await el('#lookup20').fill('deform');assert.match(await el('#dev20 pre').textContent(),/radius/);await click('example20');await click('write20');await drive();await el('#lua20').filter({hasText:'Rev counter'}).waitFor()})
 cases.push(async()=>{await tab('Plugin SDK');await click('install20');await status('Installed');await drive();await el('#lua20').filter({hasText:'Drive assist'}).waitFor()})
+cases.push(async()=>{await tab('Windows');await click('float20');await el('.floating20').waitFor();await click('keep20');await drive();await p.waitForFunction(()=>/rpm  [1-9]/.test(document.querySelector('.floating20').textContent))})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

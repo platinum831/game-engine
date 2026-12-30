@@ -143,6 +143,45 @@ tool('Plugin SDK',({g,panel,q,commit,compile,say})=>{
   }catch(err){say(err.message)}
  }
 })
+function window20(config,read,host){
+ const box=document.createElement('section')
+ box.className='floating20'
+ box.style.cssText='position:fixed;z-index:48;background:#142c40;color:#cff7ef;border:1px solid #6995a8;padding:10px;resize:both;overflow:auto;min-width:140px;min-height:65px;border-radius:8px'
+ Object.assign(box.style,{left:Math.max(0,Math.min(innerWidth-150,config.x))+'px',top:Math.max(0,Math.min(innerHeight-70,config.y))+'px',width:config.w+'px',height:config.h+'px'})
+ box.innerHTML='<b style="cursor:move;touch-action:none;display:block"></b><div style="white-space:pre-line"></div>'
+ const h=box.firstChild;h.textContent=config.title
+ h.onpointerdown=e=>{
+  h.setPointerCapture(e.pointerId)
+  const x=e.clientX-box.offsetLeft,y=e.clientY-box.offsetTop
+  h.onpointermove=v=>{box.style.left=Math.max(0,v.clientX-x)+'px';box.style.top=Math.max(0,v.clientY-y)+'px'}
+  h.onlostpointercapture=()=>h.onpointermove=null
+ }
+ const update=()=>{const r=read();box.lastChild.textContent=config.fields.map(k=>k+'  '+Number(r[k]||0).toFixed(1)).join('\n')}
+ host.append(box);update()
+ const timer=setInterval(update,125)
+ return {box,close(){clearInterval(timer);box.remove()}}
+}
+tool('Windows',({g,read,panel,q,say,commit,d})=>{
+ const fields=Object.keys(read())
+ panel.innerHTML='<input id="title20" value="Dashboard">'+fields.map(k=>'<label><input checked type="checkbox" value="'+k+'">'+k+'</label>').join('')+'<button id="float20">Preview window</button><button id="keep20">Save layout</button><button id="clearWindows">Clear windows</button>'
+ let floating
+ const close=()=>floating?.close()
+ d.addEventListener('close',close)
+ q('nav').addEventListener('click',close,{once:true})
+ const config=()=>({title:q('#title20').value,fields:[...panel.querySelectorAll(':checked')].map(e=>e.value),x:50,y:130,w:190,h:175})
+ q('#float20').onclick=()=>{close();floating=window20(config(),read,d)}
+ q('#keep20').onclick=()=>{
+  const c=config(),b=floating?.box
+  if(b)Object.assign(c,{x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth,h:b.offsetHeight})
+  commit(()=>g.windows20=[...(g.windows20||[]).filter(w=>w.title!==c.title),c])
+  close();say('Saved '+g.windows20.map(w=>w.title).join(', '))
+ }
+ q('#clearWindows').onclick=()=>{close();commit(()=>g.windows20=[]);say('Cleared')}
+})
+live.push(({g,read})=>{
+ const list=(g.windows20||[]).map(c=>window20(c,read,document.body))
+ return ()=>list.forEach(w=>w.close())
+})
 // tools
 export function start(api){
  const cleanup=[]

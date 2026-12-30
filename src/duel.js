@@ -148,7 +148,7 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-bindFamily();physics();initRuntime();begin16();begin17();begin18();begin19();scriptReset();close20=dev20.start({g,scene,meshes,player,driver:()=>rig,read:()=>({speed:rig?.speed||Math.abs(velocity),rpm:rig?.rpm||0,damage:rig?.damage||0,score,notice,time:elapsed})});bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();begin16();begin17();begin18();begin19();scriptReset();close20=dev20.start({g,scene,meshes,player,driver:()=>rig,read:()=>({objects:g.objects.length,speed:rig?.speed||Math.abs(velocity),rpm:rig?.rpm||0,damage:rig?.damage||0,score,notice,time:elapsed})});bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
@@ -1030,7 +1030,7 @@ let perf
 import * as dev20 from './dev20.mjs'
 let close20
 function tools20(){
- dev20.openDev({g,selected:idx,compile,commit(fn){checkpoint();fn();if(!running){build();world()}},running})
+ dev20.openDev({g,read:()=>({speed:0,rpm:0,damage:0,score:0,time:0,objects:g.objects.length}),selected:idx,compile,commit(fn){checkpoint();fn();if(!running){build();world()}},running})
 }
 const perfButton=document.createElement('button')
 perfButton.id='perf19';perfButton.textContent='Runtime';visual18.after(perfButton)
