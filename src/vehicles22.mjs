@@ -386,4 +386,26 @@ register('fork','Forklift',s=>{
   s.info=(carried?'Pallet loaded':'Pallet free')+' · forks '+lift.position.y.toFixed(2)+' m'
  })
 },{help:'Drive into pallet · Q/E forks · F release when low'})
+register('dump','Articulated dump truck',s=>{
+ const p=s.root
+ s.top=9;s.accel=3
+ box(p,s.color,0,.93,-1,2.16,.91,2.4);cab(p,white,1.31,-1)
+ axles(s,1,[-1.37],.65)
+ const back=group(p,0,0,.25),bed=group(back,0,1.25,3.85)
+ box(back,dark,0,.8,1.87,1.55,.45,3.8)
+ for(const i of [-1,1])for(const z of [1.84,3.1])s.axles.push(wheel(back,i,.65,z,.65,.48))
+ box(bed,s.color,0,0,-1.71,2.41,.19,3.5)
+ for(const i of [-1,1])box(bed,s.color,i*1.18,.55,-1.71,.13,1.1,3.5)
+ box(bed,s.color,0,.57,-3.42,2.46,1.3,.14)
+ const gravel=box(bed,0x805940,0,.39,-1.71,2.24,.58,3.25)
+ s.integrate=(s,dt)=>{
+  back.rotation.y=T.MathUtils.damp(back.rotation.y,-.56*s.steer,4,dt)
+  const steer=s.steer;s.steer=-back.rotation.y/.56;s.turn=.73;land(s,dt);s.steer=steer
+  bed.rotation.x=clamp(bed.rotation.x+s.axis('KeyE','KeyQ')*dt*.67,0,1.02)
+  if(gravel.visible&&bed.rotation.x>.63){
+   const v=bed.getWorldPosition(new V());s.stamp(v.x,v.z,2,1.2);gravel.visible=false
+  }
+  s.info='Joint '+Math.round(back.rotation.y*57)+'° · '+(gravel.visible?'Loaded':'Unloaded')
+ }
+},{course:field,help:'WASD articulated steering · E tip · Q lower'})
 // tools
