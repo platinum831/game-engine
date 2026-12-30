@@ -233,4 +233,32 @@ register('combine','Combine harvester',s=>{
   s.info='Harvest '+harvest+' / '+crop.length+' · header '+header.position.y.toFixed(1)
  })
 },{course:field,help:'WASD harvest · Q/E lower/raise header'})
+function edge(s,key,fn){
+ let held=false
+ s.updates.push(()=>{if(s.k[key]&&!held)fn();held=s.k[key]})
+}
+register('tractor','Tractor and plow',s=>{
+ const p=s.root
+ box(p,s.color,0,.98,-.48,1.4,.9,3.2);cab(p,dark,1.32,.54)
+ box(p,dark,.52,1.87,-1.2,.12,1.14,.12)
+ axles(s,.92,[-1.46],.47);axles(s,1,[.91],.78)
+ const tool=group(p,0,.52,2.32)
+ box(tool,0xb43925,0,0,0,3,.16,.18);box(tool,dark,0,0,-.6,.12,.16,1.3)
+ for(let i=-2;i<=2;i++)box(tool,metal,.58*i,-.28,0,.19,.52,.31).rotation.x=.4
+ let attached=true,work=0,next=0
+ edge(s,'KeyF',()=>{
+  if(attached){s.extras.attach(tool);attached=false}
+  else if(tool.position.distanceTo(s.at(0,2.32))<2){p.attach(tool);tool.position.set(0,.52,2.32);tool.rotation.set(0,0,0);attached=true}
+ })
+ s.updates.push(dt=>{
+  if(attached){
+   tool.position.y=clamp(tool.position.y+dt*s.axis('KeyE','KeyQ'),.4,1.36)
+   if(tool.position.y<.6&&s.time>=next&&s.speed>.25){
+    next=s.time+.1
+    for(let i=-2;i<=2;i++)work+=cut(s,i*.58,2.32,.35,.13)
+   }
+  }
+  s.info=(attached?'Hitched':'Detached')+' · tilled '+work.toFixed(2)+' m³ est.'
+ })
+},{course:field,help:'WASD drive · F hitch/release · Q/E plow height'})
 // tools
