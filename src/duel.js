@@ -22,7 +22,7 @@ scene.add(root,grid,gizmo,sun,new T.HemisphereLight(0xe7f3ff,0xffdbc8,1.7));gizm
 function home(){camera.position.set(12,11,17);orbit.target.set(0,1,0);orbit.update()}home()
 new ResizeObserver(()=>{let w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(view)
 function item(shape,role,x,y,z,s=[1,1,1],color='#65b5e9',name=role==='Solid'?shape:role){return {shape,role,name,p:[x,y,z],s,r:[0,0,0],color,spin:role==='Pickup'?85:0,range:0}}
-function project(){return {title:'Skyline',sky:'#adcbe3',speed:6,jump:9,gravity:23,cam:'Third person',objects:[item('Box','Solid',0,-.5,0,[14,1,18],'#537179','Courtyard'),item('Capsule','Player',0,.92,5,[.9,1.8,.9],'#ff814b')]}}
+function project(){return {relaySchema:2,title:'Skyline',sky:'#adcbe3',speed:6,jump:9,gravity:23,cam:'Third person',objects:[item('Box','Solid',0,-.5,0,[14,1,18],'#537179','Courtyard'),item('Capsule','Player',0,.92,5,[.9,1.8,.9],'#ff814b')]}}
 let g=project(),idx=1,running=false,past=[],future=[],meshes=[],cache=new Map(),keys={},snap=false,pressed,dragging=false
 const a=g.objects
 for(let side of [-1,1])for(let i=0;i<4;i++){
@@ -263,6 +263,7 @@ async function loadBoundMesh(src){
  workshop.checkMesh(cache.get(src))
 }
 async function prepare(data){
+dev20.migrate(data)
 if(data.edits&&Object.entries(data.edits).some(([k,d])=>!Number.isInteger(+k)||+k<0||+k>=N*N||!Number.isFinite(d)||Math.abs(d)>6))throw Error('Invalid ground edits')
 if(!Array.isArray(data.objects)||!['speed','jump','gravity'].every(k=>Number.isFinite(data[k]))||!data.objects.every(o=>typeof o.name==='string'&&(o.rig||o.model||o.shape==='Truck'||Object.hasOwn(geo,o.shape))&&[o.p,o.r,o.s].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))))throw Error('Select a Relay 3D project')
 if(data.land&&(!Array.isArray(data.land)||data.land.length!==4225||!data.land.every(Number.isFinite)))throw Error('Invalid terrain')

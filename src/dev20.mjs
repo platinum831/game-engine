@@ -658,6 +658,29 @@ tool('Asset check',({g,prepare,panel,q,say})=>{
  q('#scan20').onclick=()=>inspect()
  q('#scanFile').onchange=e=>inspect(e.target.files[0])
 })
+export function migrate(scene){
+ if(!Array.isArray(scene?.objects))throw Error('Missing scene objects')
+ let version=scene.relaySchema??0
+ if(!Number.isInteger(version)||version<0||version>2)throw Error('Unsupported Relay schema '+version)
+ if(version===0){
+  scene.speed??=6;scene.jump??=9;scene.gravity??=23;scene.cam??='Third person'
+  for(const o of scene.objects){
+   o.p??=o.position;o.r??=o.rotation??[0,0,0];o.s??=o.scale??[1,1,1]
+   o.name??=o.shape
+  }
+  version=1
+ }
+ if(version===1){
+  for(const o of scene.objects){
+   o.spin??=0;o.range??=0
+   if(o.script==null&&typeof o.lua==='string')o.script=o.lua
+  }
+  scene.relaySchema=2
+ }
+}
+tool('Migration',({panel,g})=>{
+ panel.textContent='Current project schema '+(g.relaySchema??'unversioned')+' · Relay upgrades legacy transforms, scene defaults and Lua fields when opening projects. Save a new copy to persist the upgrade. The original file stays unchanged.'
+})
 // tools
 export function start(api){
  const cleanup=[]
