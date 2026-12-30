@@ -1,0 +1,133 @@
+import * as T from 'three'
+const V=T.Vector3,clamp=T.MathUtils.clamp
+const tools=[]
+function add(key,title,code='',setup=null,header=''){tools.push({key,title,code,setup,header})}
+export function editor(old,save){
+ const d=document.createElement('dialog')
+ d.id='graphics18'
+ d.innerHTML=`<style>
+ #graphics18{background:#10202d;color:#e3eef6;width:min(720px,94vw);padding:20px;border:1px solid #436074;border-radius:12px;max-height:90vh;overflow:auto}
+ #graphics18 h2{margin:0}#graphics18 p{color:#b0c6d9;line-height:1.5}
+ #graphics18 article{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:5px}
+ #graphics18 label{display:flex;align-items:center;gap:9px;padding:8px;margin:0;background:#203649;color:#e2ebef;border-radius:5px}
+ #graphics18 input{width:90px;margin-left:auto}
+ #graphics18 input[type=checkbox]{width:16px;margin:0;accent-color:#70dbc5}
+ #graphics18 footer{position:sticky;bottom:-20px;background:#10202d;padding:12px 0;display:flex;gap:8px}
+ #graphics18 button:last-child{background:#71d9ba;color:#142127;margin-left:auto}
+ </style><h2>Driving graphics</h2><p>Enable effects for Play. Save the project to keep these settings. Start with a few effects and check frame time on your device.</p>
+ <article>${tools.map(t=>'<label><input type="checkbox" name="'+t.key+'">'+t.title+'</label>').join('')}
+ <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
+ const inputs=[...d.querySelectorAll('[name]')]
+ for(const e of inputs)if(old?.[e.name]!=null){
+  if(e.type==='checkbox')e.checked=old[e.name]
+  else e.value=old[e.name]
+ }
+ d.querySelector('#off18').onclick=()=>inputs.forEach(e=>{if(e.type==='checkbox')e.checked=false})
+ d.querySelector('#cancel18').onclick=()=>d.close()
+ d.querySelector('#apply18').onclick=()=>{
+  if(inputs.some(e=>!e.reportValidity()))return
+  save(Object.fromEntries(inputs.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value])))
+  d.close()
+ }
+ document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+}
+const common=`
+varying vec2 uv18;
+uniform sampler2D colorTex,depthTex,history;
+uniform mat4 vp,invVP,previous;
+uniform vec3 eye;
+uniform vec2 pixel;
+uniform float clock,frame;
+vec3 world(vec2 uv){
+ vec4 p=invVP*vec4(uv*2.-1.,texture2D(depthTex,uv).x*2.-1.,1.);
+ return p.xyz/p.w;
+}
+float rand18(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+bool inside(vec2 p){return min(p.x,p.y)>0.&&max(p.x,p.y)<1.;}
+`
+export function play(c,api){
+ const active=tools.filter(t=>c?.[t.key])
+ if(!active.length)return
+ const {r,camera}=api,targets=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false}))
+ const hud=document.createElement('details')
+ hud.id='fx18';hud.open=true
+ hud.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:12px;max-height:33vh;max-width:54vw;overflow:auto;background:#071924ed;border-radius:8px;padding:7px 12px;color:#bdede6;z-index:44;font:12px/1.55 system-ui'
+ hud.innerHTML='<summary style="cursor:pointer">RENDER · LIVE</summary><div></div>'
+ document.body.append(hud)
+ const uniforms={},pre=[],post=[],clean=[],stats={},previous=new T.Matrix4()
+ function uniform(k,value){uniforms[k]={value}}
+ for(const name of ['colorTex','depthTex','history','vp','invVP','previous','eye','pixel','clock','frame'])uniform(name,null)
+ const f={...api,c,hud,pre,post,clean,stats,uniform,uniforms,frame:0,time:0,scale:1,
+  action(title,fn){
+   const b=document.createElement('button');b.textContent=title;b.style.margin='3px'
+   b.onclick=()=>{b.blur();fn(b)};hud.append(b);return b
+  }}
+ for(const t of active)t.setup?.(f)
+ const material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
+  vertexShader:'varying vec2 uv18;void main(){uv18=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:common+active.map(t=>t.header).join('\n')+`
+ void main(){
+  vec2 uv=uv18;
+  vec3 col=texture2D(colorTex,uv).rgb;
+  vec3 p=world(uv),ray=normalize(p-eye);
+  float dist=distance(p,eye);
+  vec3 normal=normalize(cross(dFdx(p),dFdy(p))+vec3(1e-10));
+  if(dot(normal,ray)>0.)normal=-normal;
+  ${active.map(t=>'{'+t.code+'}').join('\n')}
+  gl_FragColor=vec4(col,texture2D(depthTex,uv).x);
+ }`})
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),material),screen=new T.Camera()
+ quad.frustumCulled=false
+ return {
+  before(ms){
+   const dt=clamp(ms/1000,0,.1)
+   f.time+=dt
+   for(const fn of pre)fn(dt,ms)
+  },
+  pass(input,matrix){
+   const out=targets[f.frame%2],last=targets[1-f.frame%2]
+   const {width,height}=input
+   const valid=last.width===width&&last.height===height
+   out.setSize(width,height)
+   const data={colorTex:input.texture,depthTex:input.depthTexture,history:last.texture,vp:matrix,invVP:matrix.clone().invert(),previous,eye:camera.position,pixel:new T.Vector2(1/width,1/height),clock:f.time,frame:valid?f.frame:0}
+   for(const k in data)uniforms[k].value=data[k]
+   r.setRenderTarget(out);r.render(quad,screen);r.setRenderTarget(null)
+   previous.copy(matrix);f.frame++
+   return out.texture
+  },
+  after(){
+   for(const fn of post)fn()
+   const canvas=r.domElement
+   canvas.dataset.fx18=active.map(t=>t.key).join(',')
+   canvas.dataset.frames18=f.frame
+   if(f.frame%4===1||f.frame<3){
+    hud.querySelector('div').textContent=[canvas.width+' × '+canvas.height,...active.map(t=>stats[t.key]||t.title)].join(' · ')
+   }
+  },
+  close(){
+   for(const fn of clean)fn()
+   for(const t of targets)t.dispose()
+   material.dispose();quad.geometry.dispose();hud.remove()
+   delete r.domElement.dataset.fx18;delete r.domElement.dataset.frames18
+  }
+ }
+}
+// Diffuse single-bounce irradiance from visible surfaces. Each tap samples a projected patch.
+add('gi','Global illumination',`
+ if(dist<90.){
+  vec3 energy=vec3(0.);
+  for(int i=0;i<12;i++){
+   float a=float(i)*2.39996;
+   vec2 q=uv+vec2(cos(a),sin(a))*pixel*(5.+float(i)*3.5);
+   if(!inside(q))continue;
+   vec3 s=world(q),L=s-p;
+   vec3 n=normalize(cross(world(q+vec2(pixel.x,0.))-s,world(q+vec2(0.,pixel.y))-s)+vec3(1e-9));
+   float d2=dot(L,L);
+   L*=inversesqrt(.0001+d2);
+   float form=max(0.,dot(normal,L))*max(0.,dot(n,-L))/(1.+d2*.35);
+   energy+=texture2D(colorTex,q).rgb*form;
+  }
+  col+=min(col,vec3(1.))*energy*(2./12.);
+ }`)
+// passes
+

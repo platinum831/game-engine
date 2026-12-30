@@ -113,9 +113,9 @@ function create(){
  quad.frustumCulled=false
  return {target,uniforms,quad,cam:new T.Camera()}
 }
-export function render(r,scene,camera,sun,g){
+export function render(r,scene,camera,sun,g,fx){
  const enabled=switches.filter(k=>g[k]==='On')
- if(!enabled.length){r.render(scene,camera);return}
+ if(!enabled.length&&!fx){r.render(scene,camera);return}
  const p=pass??=create()
  const size=r.getDrawingBufferSize(new T.Vector2())
  p.target.setSize(size.x,size.y)
@@ -123,7 +123,7 @@ export function render(r,scene,camera,sun,g){
  const vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
  const u=p.uniforms
  for(const k of switches)u[k].value=enabled.includes(k)
- const props={vpNow:vp,colorTex:p.target.texture,depthTex:p.target.depthTexture,eye:camera.position,
+ const props={vpNow:vp,colorTex:fx?fx.pass(p.target,vp):p.target.texture,depthTex:p.target.depthTexture,eye:camera.position,
   invVP:vp.clone().invert(),oldVP:p.previous||vp,pixel:new T.Vector2(1/size.x,1/size.y),
   sunDir:sun.position.clone().normalize(),clock:performance.now()/1000,light:sun.intensity}
  for(const k in props)u[k].value=props[k]

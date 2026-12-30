@@ -148,7 +148,7 @@ cleanCrash();slow=inspectCar=showBeams=false;
 settings();if(g.land)refreshLand();changed=false;peak=0
 velocity=elapsed=yaw=0;pitch=.36;grounded=won=false;keys={};remaining=0
 boxes=meshes.map((m,i)=>{let o=g.objects[i];apply(m,o);m.visible=true;if(o.role==='Pickup')remaining++;return new B().setFromObject(m)})
-bindFamily();physics();initRuntime();begin16();begin17();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
+bindFamily();physics();initRuntime();begin16();begin17();begin18();scriptReset();bag={...entryBag};score=entryPoints;player.visible=g.cam!=='First person'
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
@@ -218,7 +218,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running)playTools.tick();if(running&&!playTools.paused){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);while(acc>=1/120){step(1/120);acc-=1/120}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
-stage7.quality(renderer,g.detailPreset,delta);const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
+stage7.quality(renderer,g.detailPreset,delta);frame18=delta;const t1=performance.now();renderViews();sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -1006,6 +1006,16 @@ function previewStructure(){
  simulateStructure(g.structure17,{group,preview:true,height:groundSample,box:()=>null})
  root.add(group)
 }
+import * as graphics18 from './graphics18.mjs'
+let fx18,frame18=0
+const visual18=document.createElement('button')
+visual18.id='visual18';visual18.textContent='Graphics'
+structureButton.after(visual18)
+visual18.onclick=()=>graphics18.editor(g.graphics18,c=>{checkpoint();g.graphics18=c;queueSave()})
+function begin18(){
+ fx18=graphics18.play(g.graphics18,{r:renderer,scene,camera,sun,g,meshes,terrainMesh,worldGroup,player:()=>player,rig:()=>rig,
+  state:()=>({speed:rig?rig.speed:car?body.velocity.length():0,rpm:rig?.rpm||tune.rpm||0,brake:keys.Space,weather:lastClimate})})
+}
 function begin17(){
  for(const child of [...root.children])if(child.name==='Structure preview'){
   child.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});root.remove(child)
@@ -1081,6 +1091,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
+fx18?.close();fx18=null
 live17?.close();live17=null
 live16?.close();live16=null
 drive14.closeMechanics()
@@ -3291,7 +3302,9 @@ function renderViews(){
  liveReflection?.update(renderer,scene,camera,performance.now())
  renderer.info.autoReset=false
  renderer.info.reset()
- stage7.render(renderer,scene,camera,sun,g)
+ fx18?.before(frame18)
+ stage7.render(renderer,scene,camera,sun,g,fx18)
+ fx18?.after()
  const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*.31)
  if(running&&(rig||car)&&g.mirror==='On')stage7.mirror(renderer,scene,player,rig,w,h)
  else delete canvas.dataset.mirror
