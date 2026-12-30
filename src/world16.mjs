@@ -21,6 +21,7 @@ export function configure(old,save){
  <label>Air °C<input type="number" id="air16" value="-8" min="-50" max="55" required></label>
  <label>Seconds / season<input type="number" id="period16" value="60" min="2" max="3600" required></label>
  <label>Wind m/s<input type="number" id="wind16" value="38" min="0" max="95" required></label>
+ <label>Sea level m<input type="number" id="sea16" value="0.35" min="-10" max="10" step="0.05" required></label>
  <!-- fields --></section><footer><button id="cancel16">Cancel</button><button id="range16">New truck range</button><button id="rig16">New soft-body range</button><button id="apply16">Apply to scene</button></footer>`
  document.body.append(box)
  const inputs=[...box.querySelectorAll('input')]
@@ -290,6 +291,19 @@ feature('spray','Fire suppression',w=>{
    w.extinguish()
   }
   w.stats.hose='Hose '+(flow&&water>0?'on':'off')+' · '+water.toFixed(1)+' L'
+ }
+})
+feature('pressure','Water pressure',w=>{
+ return dt=>{
+  const p=w.p,level=w.wave(p.x,p.z)
+  const depth=Math.max(0,level-p.y+.92)
+  const kPa=depth*9.81
+  if(depth>0){
+   w.push(0,Math.min(3,kPa*.18),0,dt)
+   if(kPa>20)w.harm((kPa-20)*.002*dt)
+   w.grip*=limit(1-depth*.23,.35,1)
+  }
+  w.stats.pressure='Hydrostatic '+kPa.toFixed(2)+' kPa · '+depth.toFixed(2)+' m'
  }
 })
 // layers

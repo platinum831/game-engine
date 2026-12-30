@@ -973,13 +973,17 @@ envButton.onclick=()=>configure(g.environment16,(c,choice)=>{
   if(choice==='rig16')Object.assign(truck,{shape:'Rig',rig:demoRig(),s:[1,1,1],p:[c.originX,.12,c.originZ+5]})
   g.objects=[truck];idx=0
  }
+ if(['pressure','dam','ocean','under','debris'].some(k=>c['env_'+k])){
+  if(!g.water||g.water==='Off')g.water='Lake'
+  g.sea=c.sea16
+ }
  g.environment16=c
  g.land??=Array(4225).fill(0)
  build();world()
 })
 function begin16(){
  live16=startWorld(g.environment16,{
-  burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
+  wave,burst,group:worldGroup,cell:1/scaleLand,surface,game:g,height:groundSample,
   index:(x,z)=>earth.index(x,z,scaleLand),
   tint(k,color){const c=new T.Color(color);terrainMesh.geometry.attributes.color.setXYZ(k,c.r,c.g,c.b)},
   set(k,d){if(!Number.isFinite(d)||k<0||k>=N*N)return 0
@@ -1051,7 +1055,7 @@ function disturb(dt){
  }
 }
 function wave(x,z){
- const displacement=earth.displacement(x,z,immersed)+earth.wakeHeight(x,z,ripples);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return waterLine+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
+ const displacement=earth.displacement(x,z,immersed)+earth.wakeHeight(x,z,ripples);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return waterLine+(live16?.swell?.(x,z)??0)+(live16?.reservoir?.(x,z)??0)+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
 function weather(){
 let sky=live16?.sky??(g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather)
 if(lastClimate!==sky){
