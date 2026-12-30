@@ -174,4 +174,32 @@ register('dozer','Bulldozer',s=>{
   s.info='Blade '+blade.position.y.toFixed(2)+' m · pushed '+moved.toFixed(2)+' m³ est.'
  })
 },{course:field,help:'WASD tracks · Q/E lower/raise blade'})
+function axles(s,width,zs,r=.4){
+ s.radius=r
+ for(const z of zs)for(const side of [-1,1])s.axles.push(wheel(s.root,side*width,r,z,r))
+}
+register('skid','Skid steer',s=>{
+ s.skid=true;s.turn=1.8;s.top=6
+ box(s.root,s.color,0,.67,0,1.5,.65,2.4);cab(s.root,dark,1,0,1.3);axles(s,.78,[-.78,.78])
+ const lift=group(s.root,0,1,.7)
+ for(const side of [-1,1])box(lift,s.color,.83*side,0,-1.1,.13,.23,2.35)
+ const bucket=group(lift,0,0,-2.3)
+ box(bucket,metal,0,0,0,2,.57,.13);box(bucket,metal,0,-.24,-.34,2,.13,.8)
+ const soil=box(bucket,0x805234,0,-.12,-.4,1.8,.26,.6);soil.visible=false
+ let load=0,next=0
+ lift.rotation.x=-.29
+ s.updates.push(dt=>{
+  lift.rotation.x=clamp(lift.rotation.x+s.axis('KeyE','KeyQ')*dt,-.34,.65)
+  bucket.rotation.x=clamp(bucket.rotation.x+s.axis('KeyZ','KeyX')*dt*2,-1.3,.35)
+  s.axles.forEach((m,i)=>m.rotation.x+=(i%2?-1:1)*s.steer*dt*3)
+  if(s.time>=next){
+   next=s.time+.12
+   if(bucket.rotation.x<-.7&&load>0){
+    const v=s.at(0,-2.25);s.stamp(v.x,v.z,1,load);load=0
+   }else if(lift.rotation.x<-.24&&s.speed>.25&&load<.65)load+=cut(s,0,-2,.9,.12)
+  }
+  soil.visible=load>0
+  s.info='Bucket '+load.toFixed(2)+' m³ est. · lift '+lift.rotation.x.toFixed(2)
+ })
+},{course:field,help:'WASD skid · Q/E lift · Z/X curl/dump'})
 // tools

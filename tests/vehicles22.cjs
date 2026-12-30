@@ -17,6 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 cases.push(async()=>{await drive('crawler');await down('a');await wait(/Belts/);await p.waitForFunction(()=>+document.querySelector('#drive22').dataset.heading>.25)})
 cases.push(async()=>{await drive('crawler');await wait(/84 links · right contacts [1-9]/)})
 cases.push(async()=>{await drive('dozer');await down('q');await wait(/pushed (?!0\.00)/)})
+cases.push(async()=>{await drive('skid');await wait(/Bucket (?!0\.00)/);await down('x');await wait(/Bucket 0\.00/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
