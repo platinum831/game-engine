@@ -548,6 +548,7 @@ tool('History',({g,library,panel,q,say,restore,commit,d})=>{
    row.append(new Date(entry.time).toLocaleString()+' · '+entry.title+' ')
    const action=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>Promise.resolve().then(fn).catch(e=>say(e.message));row.append(b)}
    action('Restore',async()=>{await restore(entry.data);d.close()})
+   action('Compare',()=>compare20(entry.data,g,list))
    action('Download',()=>save('version.json',JSON.stringify(entry.data)))
    action('Delete',async()=>{if(confirm('Delete this local version?')){await library('delete',entry.id);await refresh()}})
    list.append(row)
@@ -561,6 +562,29 @@ tool('History',({g,library,panel,q,say,restore,commit,d})=>{
   }catch(e){say(e.message)}
  }
  refresh().catch(e=>say(e.message))
+})
+function compare20(before,after,host){
+ host.querySelector('pre')?.remove()
+ const diff=[],pre=document.createElement('pre')
+ function short(v){return (JSON.stringify(v)??'absent').slice(0,95)}
+ function walk(a,b,path){
+  if(Object.is(a,b))return
+  if(a&&b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)){
+   for(const k of new Set([...Object.keys(a),...Object.keys(b)]))walk(a[k],b[k],path+'.'+k)
+  }else{
+   const kind=a===undefined?'Added':b===undefined?'Removed':'Changed'
+   diff.push(kind+' '+path+'\n− '+short(a)+'\n+ '+short(b))
+  }
+ }
+ walk(before,after,'Scene')
+ pre.textContent=diff.length+' differences · loaded → current\n'+diff.join('\n')
+ host.prepend(pre)
+}
+tool('Compare',({g,panel,q,say})=>{
+ panel.innerHTML='<p>Compare a project file with the current scene by property path and object index. Local versions also offer Compare in History.</p><input id="diff20" type="file" accept=".json"><div></div>'
+ q('#diff20').onchange=async e=>{
+  try{compare20(JSON.parse(await e.target.files[0].text()),g,panel.lastChild)}catch(err){say(err.message)}
+ }
 })
 // tools
 export function start(api){
