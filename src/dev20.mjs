@@ -537,6 +537,31 @@ tool('Git',({g,panel,q,say,restore,d})=>{
   try{await restore(JSON.parse(await e.target.files[0].text()));d.close()}catch(err){say(err.message)}
  }
 })
+tool('History',({g,library,panel,q,say,restore,commit,d})=>{
+ panel.innerHTML='<input placeholder="Version notes" id="notes20"><button id="snapshot20">Save version</button><p>Local versions for this project</p><div id="versions20"></div>'
+ const list=q('#versions20')
+ async function refresh(){
+  const rows=(await library('getAll')).filter(e=>e.kind==='version20'&&e.project===g.project20).sort((a,b)=>b.time-a.time)
+  list.replaceChildren()
+  for(const entry of rows){
+   const row=document.createElement('div')
+   row.append(new Date(entry.time).toLocaleString()+' · '+entry.title+' ')
+   const action=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>Promise.resolve().then(fn).catch(e=>say(e.message));row.append(b)}
+   action('Restore',async()=>{await restore(entry.data);d.close()})
+   action('Download',()=>save('version.json',JSON.stringify(entry.data)))
+   action('Delete',async()=>{if(confirm('Delete this local version?')){await library('delete',entry.id);await refresh()}})
+   list.append(row)
+  }
+ }
+ q('#snapshot20').onclick=async()=>{
+  try{
+   if(!g.project20)commit(()=>g.project20=crypto.randomUUID())
+   await library('put',{kind:'version20',project:g.project20,id:crypto.randomUUID(),time:Date.now(),title:q('#notes20').value||g.title,data:structuredClone(g)})
+   await refresh();say('Version saved')
+  }catch(e){say(e.message)}
+ }
+ refresh().catch(e=>say(e.message))
+})
 // tools
 export function start(api){
  const cleanup=[]
