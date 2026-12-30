@@ -19,6 +19,7 @@ export function editor(old,save){
  <label>Target FPS<input type="number" name="fps" min="20" max="144" value="60" required></label>
  <label>LOD threshold (pixels)<input type="number" name="lodPixels" value="180" min="20" max="1200" required></label>
  <label>Paint tint<input type="color" name="tint" value="#eb6936"></label><label>Body roughness<input type="number" name="rough" min="0.06" max="1" step="0.01" value="0.22" required></label>
+ <label>Clear coat<input type="number" name="coat" min="0" max="1" value="0.9" step="0.05" required></label>
  <!-- settings --></article><footer><button id="off18">Clear effects</button><button id="cancel18">Cancel</button><button id="apply18">Apply</button></footer>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null){
@@ -454,7 +455,15 @@ function finish(f){
      shader.uniforms.tint18={value:mat.sheenColor}
      shader.fragmentShader='uniform vec3 tint18;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(diffuseColor.r>diffuseColor.b*1.25) diffuseColor.rgb=tint18;')
     }
-    // finish shader
+    if(f.c.flake){
+     shader.vertexShader='varying vec3 flakePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nflakePos='+(rig?'restPos':'position')+';')
+     shader.fragmentShader='varying vec3 flakePos;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      vec3 cell=floor(flakePos*175.);
+      float speckle=fract(sin(dot(cell,vec3(9.17,41.4,16.8)))*42752.);
+      float fleck18=smoothstep(.89,.995,speckle)*clamp(10./length(vViewPosition),0.,1.);
+      roughnessFactor=mix(roughnessFactor,.1,fleck18);
+      diffuseColor.rgb+=vec3(.28,.22,.13)*fleck18;`)
+    }
    }
    mat.customProgramCacheKey=()=>'relay18-'+rig+'-'+!!f.c.flake
    m.material=mat;painted.push(mat)
@@ -465,6 +474,11 @@ function finish(f){
 }
 add('paint','Automotive paint','',f=>{
  f.paint=finish(f);f.stats.paint='Physical paint · '+f.paint.length+' panels'
+})
+add('flake','Metallic flakes and clear coat','',f=>{
+ f.paint??=finish(f)
+ for(const mat of f.paint){mat.clearcoat=f.c.coat??.9;mat.clearcoatRoughness=.085;mat.needsUpdate=true}
+ f.stats.flake='Clear coat '+Math.round((f.c.coat??.9)*100)+'% · flakes on '+f.paint.length
 })
 // passes
 

@@ -23,6 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  ['pom',async()=>{await wait(/Parallax occlusion/)}],
  ['terrain',async()=>{await wait(/18432 near triangles/)},async()=>{await click('terrain');await click('terrain')}],
  ['paint',async()=>{await wait(/Physical paint · [1-9]/)}],
+ ['flake paint',async()=>{await wait(/Clear coat 90% · flakes on [1-9]/)}],
  ]
  for(const [i,[names,check,prepare]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh')
