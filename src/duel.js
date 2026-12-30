@@ -112,6 +112,7 @@ if(!o){panel.textContent='Select an object or add one below the viewport.';retur
 if(!brush)gizmo.attach(meshes[i]);field(panel,'Name',o,'name','text');parentField(panel,o);button(panel,'Save prefab',()=>savePrefab(o))
 for(let [key,label] of [['p','Position'],['r','Rotation °'],['s','Scale']]){
 if((o.rig||o.shape==='Truck')&&key==='s')continue;panel.append(label);let d=row(panel);for(let j=0;j<3;j++)field(d,'XYZ'[j],o[key],j,'number',key==='s'?.05:-1000,1000).id=key+j}
+if(o.rig||o.shape==='Truck')button(panel,'Mechanical setup',()=>drive14.configure(o,checkpoint))
 if(o.rig){button(panel,'Edit frame',beginLab);o.launch??=0;o.behavior??='Coast';field(panel,'Launch · km/h',o,'launch','number',0,140);field(panel,'When not driving',o,'behavior',['Coast','Accelerate','Brake'])}else if(!o.model)field(panel,'Material',o,'color','color')
 field(panel,'Behavior',o,'role',['Solid','Player','Decor','Pickup','Goal','Hazard','Bounce','Building','Spikes'])
 field(panel,'Spin °/s',o,'spin');if(['Hazard','Decor','Pickup'].includes(o.role))field(panel,'Travel along X ±',o,'range','number',0,100)
@@ -954,6 +955,7 @@ for(let [id,t] of tiles)if(!want.has(id)){if(t.rb)sim.removeBody(t.rb);release(t
 }
 function release(m){m.removeFromParent();if(!Object.values(geo).includes(m.geometry))m.geometry?.dispose();m.material?.dispose()}
 function clearRuntime(){
+drive14.closeMechanics()
 for(const a of actors){
  if(a.dormant)a.home?.add(a.m)
  if(a.cracks&&a.o.remainingHP==null)release(a.cracks)
@@ -1270,6 +1272,7 @@ if(tune.wheels)for(let w of tune.wheels){if(w.parent!==tune.parent)tune.parent.a
 for(let m of tune.brokenGlass||[])m.visible=true
 tune={}
 }
+import * as drive14 from './drive14.mjs'
 function initMotor(){
 fill(driver,config)
 tune={parent:player,wheels:player.userData.wheels,gear:1,rpm:900,radius:driver.radius,ratios:driver.ratios.split(',').map(Number),curve:driver.curve.split(',').map(x=>x.split(':').map(Number)).sort((a,b)=>a[0]-b[0]),fuel:driver.fuel,low:driver.rangeMode==='Low',flat:[false,false,false,false],lost:[false,false,false,false],engine:1,shaft:1,brokenGlass:[],fire:false,axles:[true,true]}
@@ -1334,6 +1337,7 @@ earth.ingress(t,driver,depth,crush?.damage||0,dt)
 body.velocity.y-=9.81*dt*(t.bilge+t.tank)/body.mass
 t.gas=gas
 torque*=earth.intake(t,g,wave(player.position.x,player.position.z)-player.position.y,dt)
+torque*=drive14.engine(t,d,dt,gas,speed,keys.Space||pad.brake,true)
 let brake=keys.Space||pad.brake,force=t.fuel>0&&!brake?gas*Math.min(d.force*(t.low?1.5:1),torque*ratio*.89/d.radius)*t.engine*t.shaft*(t.variant??1):0
 let axles=[d.drive!=='RWD',d.drive!=='FWD'],per=force/(axles.filter(Boolean).length||1)
 for(let i=0;i<4;i++){
@@ -1590,6 +1594,7 @@ const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
 earth.ingress(s,s.obj,hullDepth,s.damage||0,dt)
 s.buoyancy=earth.lift(s.obj,s.mass,hullDepth)
 torque*=earth.intake(s,g,hullDepth,dt)
+torque*=drive14.engine(s,s.obj,dt,s.gas,s.speed,s.braking,s===rig)
 torque=equipment.takeOff(s,torque)
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)

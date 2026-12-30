@@ -1,0 +1,40 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950}}),errors=[]
+ p.setDefaultTimeout(8000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('dialog',d=>d.accept())
+ await p.goto(require('url').pathToFileURL(require('path').resolve(__dirname,'../Relay-Collision-Range.html')).href)
+ const click=id=>p.locator('#'+id).click()
+ const observe=async pattern=>{
+  try{await p.waitForFunction(re=>new RegExp(re).test(document.querySelector('#drive14 pre')?.textContent||''),pattern.source)}
+  catch(e){console.log(await p.locator('#drive14').textContent({timeout:500}));throw e}
+ }
+ async function drive(values,check,rig=false){
+  await click('fresh')
+  if(rig){await click('openLab');await click('applyRig')}
+  else await click('truck')
+  await p.getByText('Mechanical setup',{exact:true}).click()
+  for(const [k,v] of Object.entries(values)){
+   const node=p.locator('[data-machine='+k+']')
+   if(await node.evaluate(e=>e.tagName==='SELECT'))await node.selectOption(String(v))
+   else await node.fill(String(v))
+  }
+  await p.getByText('Apply mechanics',{exact:true}).click()
+  await click('play')
+  await p.locator('#drive14 summary').click()
+  await p.keyboard.down('w')
+  try{await check()}finally{await p.keyboard.up('w')}
+  await click('play')
+  assert.equal(await p.locator('#drive14').count(),0)
+  assert.deepEqual(errors,[])
+ }
+ const cases=[
+ async()=>{for(const rig of [false,true])await drive({cylinders:6},async()=>{await observe(/6 (power|return)/);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary').textContent))},rig)},
+ // cases
+ ]
+ for(let i=0;i<cases.length;i++)if(!process.argv[2]||Number(process.argv[2])===i+1){await cases[i]();console.log('Drive check',i+1,'passed')}
+ }finally{await browser.close()}
+})()

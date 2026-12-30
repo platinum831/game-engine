@@ -1,0 +1,78 @@
+import {Machine} from './mechanical.mjs'
+
+// Project settings are copied into an independent simulation for each vehicle.
+const fields=[
+ ['cylinders','Cylinders',4,1,16,1],
+ // fields
+]
+function settings(o){
+ const data={}
+ for(const [key,,base,min,max,step] of fields){
+  const x=o.mechanics?.[key]??(key==='cylinders'?o.rig?.cylinders:null)??base
+  data[key]=Array.isArray(min)?(min.includes(x)?x:base):
+    Number.isFinite(+x)?Math.min(max,Math.max(min,step===1?Math.round(x):+x)):base
+ }
+ return data
+}
+export function configure(o,checkpoint){
+ const modal=document.createElement('dialog'),form=document.createElement('form')
+ modal.style.cssText='background:#14222d;color:#def;padding:20px;border:1px solid #466073;border-radius:12px;max-height:78vh;overflow:auto;width:min(450px,90vw)'
+ form.innerHTML='<h2>Mechanical setup</h2><p>Starting conditions for this vehicle. Reset play to restore them.</p>'
+ const data=settings(o)
+ for(const [key,title,base,min,max,step] of fields){
+  const row=document.createElement('label'),select=Array.isArray(min),input=document.createElement(select?'select':'input')
+  row.style.cssText='display:grid;grid-template-columns:1fr 120px;gap:8px;padding:4px;align-items:center'
+  row.textContent=title
+  if(select)for(const v of min)input.add(new Option(v,v))
+  else Object.assign(input,{type:'number',min,max,step:step||'any',required:true})
+  input.value=data[key];input.dataset.machine=key
+  input.oninput=()=>data[key]=select?input.value:Number(input.value)
+  row.append(input);form.append(row)
+ }
+ const save=document.createElement('button'),cancel=document.createElement('button')
+ save.textContent='Apply mechanics';cancel.textContent='Cancel';cancel.type='button'
+ cancel.onclick=()=>modal.close()
+ form.onsubmit=e=>{e.preventDefault();checkpoint();o.mechanics=data;modal.close()}
+ form.append(save,cancel);modal.append(form);document.body.append(modal)
+ modal.onclose=()=>modal.remove();modal.showModal()
+}
+let hud,current
+export function closeMechanics(){hud?.remove();hud=current=null}
+function show(m,lines){
+ if(!hud){
+  hud=document.createElement('details');hud.id='drive14'
+  hud.style.cssText='position:fixed;bottom:96px;right:14px;z-index:1001;max-height:54vh;overflow:auto;max-width:360px;background:#101e2bf5;color:#b6f3dc;padding:10px;border-radius:8px;font:12px/1.5 monospace;pointer-events:auto'
+  hud.innerHTML='<summary style="cursor:pointer">Mechanics</summary><pre style="white-space:pre-wrap"></pre>'
+  // controls
+  document.body.append(hud)
+ }
+ if(current===m&&performance.now()<(m.nextDraw||0))return
+ current=m;m.nextDraw=performance.now()+95
+ hud.firstChild.textContent='Mechanics · '+Math.round(m.rpm)+' rpm · '+Math.round(m.speed)+' km/h'
+ hud.querySelector('pre').textContent=lines.join('\n')
+}
+export function machine(state,o){
+ if(state.machine)return state.machine
+ const c=settings(o),m=state.machine=new Machine(c.cylinders)
+ m.c=c
+ // init
+ return m
+}
+export function engine(state,o,dt,gas,speed,brake,active){
+ const m=machine(state,o),c=m.c
+ const rpm=m.rpm=state.rpm
+ m.speed=Math.abs(speed)*3.6
+ let heat=state.coolant??90,oil=Math.min(1,(state.oilBar??3)/2),impact=0
+ // inputs
+ m.step(Math.min(1,dt),{rpm,gas:Math.abs(gas),speed:m.speed,brake:+!!brake,heat,oil,impact})
+ let factor=m.cylinders.reduce((v,x)=>v+x.bar,0)/(12*c.cylinders)
+ // output
+ m.factor=factor
+ if(active){
+  const lines=['Combustion '+(factor*100).toFixed(1)+'%','Cylinder · stroke · travel']
+  for(const [i,x] of m.cylinders.entries())lines.push((i+1)+' '+(x.powerStroke?'power':'return')+' '+Math.round(100*x.travel)+'%')
+  // readout
+  show(m,lines)
+ }
+ return factor
+}
