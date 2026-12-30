@@ -127,4 +127,27 @@ feature('ped','Pedestrian crossings',w=>{
   w.stats.ped='Crosswalk '+waiting+' waiting · X '+people[1].x.toFixed(1)
  })
 })
+function beacon(w,s){
+ const lamps=[-1,1].map(k=>w.box(.36,.16,.25,k<0?0xef3134:0x248aff))
+ return active=>lamps.forEach((m,i)=>{
+  m.visible=active
+  if(!active)return
+  m.position.set(i?.24:-.24,1.12,0).applyQuaternion(s.rotation).add(s.mesh.position)
+  m.material.emissive.copy(m.material.color).multiplyScalar(Math.floor(w.time*6)%2===i?3:0)
+ })
+}
+feature('rescue','Emergency vehicles',w=>{
+ if(!w.car)return
+ const light=beacon(w,w.car),station=w.car.mesh.position.clone(),destination=w.point(-4,-15)
+ let active=true
+ w.action('Recall / dispatch',()=>active=!active)
+ w.ticks.push(()=>{
+  const target=active?destination:station,arrived=distance(w.car.mesh.position,target)<2
+  w.aim(target,40);light(active&&!arrived)
+  if(active&&!arrived){w.limit=11;w.emergency=true}
+  else w.emergency=false
+  if(arrived)w.stop=true
+  w.stats.rescue=(arrived?'On site':active?'Emergency response':'Returning')+' · '+distance(w.car.mesh.position,target).toFixed(1)+' m'
+ })
+})
 // tools
