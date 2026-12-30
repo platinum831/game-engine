@@ -12,6 +12,7 @@ const fields=[
  ['cables','Suspension cables',['Off','On']],
  ['rating','Load limit (t)',8,.1,100],
  ['yieldPct','Steel yield %',.45,.05,6],
+ ['cascade','Failure transfer %',20,0,100],
  // controls
 ]
 export function editor(saved,apply){
@@ -238,6 +239,25 @@ layers.push(w=>{
   if(e)e.b.v.addScaledVector(e.b.p.clone().sub(e.a.p).normalize(),10)
  })
  w.updates.push(()=>{w.stats.metal='Yielded '+yielded.size+' · permanent set '+[...yielded].reduce((s,e)=>s+1000*Math.abs(e.rest-e.initial),0).toFixed(2)+' mm'})
+})
+layers.push(w=>{
+ const queue=[]
+ let secondary=0
+ w.onBreak.push(e=>{
+  const shared=new Set([...e.a.links,...e.b.links])
+  const live=[...shared].filter(b=>!b.broken)
+  for(const b of live)queue.push({b,at:w.time+.09,shock:(.18+Math.min(1.2,e.load/180000+(e.impact||0)/8500))*w.c.cascade/100})
+ })
+ w.updates.push(()=>{
+  while(queue.length&&queue[0].at<=w.time){
+   const {b,shock}=queue.shift()
+   if(b.broken)continue
+   b.damage=(b.damage||0)+shock
+   b.k*=Math.max(.25,1-shock*.45)
+   if(b.damage>=1||Math.abs(b.strain)>b.limit*(1-b.damage)){w.sever(b,'Progressive failure');secondary++}
+  }
+  w.stats.progress='Redistributed '+w.edges.filter(e=>e.damage).length+' · secondary failures '+secondary
+ })
 })
 // stage
 export function simulate(c,api){

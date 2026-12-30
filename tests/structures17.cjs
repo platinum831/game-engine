@@ -23,6 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  [{"kind":"Bridge","cables":"On"},async()=>{await wait(/Cables 38 · peak tension [1-9]/);await wait(/Deck load (?!0\.00)\d/)}],
  [{"kind":"Bridge","rating":0.15},async()=>{await wait(/Deck failed/)}],
  [{},async()=>{await act('Bend test');await wait(/Yielded [1-9].*permanent set (?!0\.00)/)}],
+ [{"cascade":100},async()=>{await act('Undercut base');await wait(/Redistributed [1-9]/)}],
  ]
  for(const [i,[values,test]] of cases.entries())if(!process.argv[2]||+process.argv[2]===i+1){
   await click('fresh');await click('structures17')
