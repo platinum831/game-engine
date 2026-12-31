@@ -32,6 +32,7 @@ cases.push(async()=>{await act('Bottom suspension');await check(/Bump stop peak 
 cases.push(async()=>{await act('Lock differential');await check(/Differential locked/);await act('Shock axle');await check(/Differential broken · torque 0/)})
 cases.push(async()=>{await act('Slip clutch');await check(/Clutch 4\d\d °C · grip [1-5]\d% · wear [1-9]/);await act('Replace clutch');await check(/grip 100% · wear 0%/)})
 cases.push(async()=>{await act('Sustained corner');await check(/% starved/);await check(/Oil pickup [89]\d% supplied/)})
+cases.push(async()=>{await p.keyboard.down('w');await check(/Mud carried [1-9]/);await p.keyboard.up('w');await act('Wash body');await check(/Mud carried 0\.0/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -39,6 +40,13 @@ cases.push(async()=>{await act('Sustained corner');await check(/% starved/);awai
   await click('physics27');await p.check('#setup27 input[type=checkbox]')
   // configure
   await p.locator('#setup27 button').first().click()
+  if(i===14||i===15){
+   const dl=p.waitForEvent('download');await click('save')
+   const data=JSON.parse(fs.readFileSync(await (await dl).path()))
+   data.title='Mud course';data.soil='Mud'
+   await p.setInputFiles('#file',{name:'mud.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+   await p.waitForFunction(()=>document.querySelector('#name').value==='Mud course')
+  }
   // scene
   await click('play');await p.keyboard.down('w')
   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))

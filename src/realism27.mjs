@@ -386,4 +386,26 @@ systems.push({
  load(d,x){d.scuff=x.scoring||0},
  read:d=>'Oil pickup '+Math.round(d.pressure*100)+'%'+(d.pressure<.38?' starved':' supplied')
 })
+function mudMass(d,kg){
+ const delta=kg-d.mud,nodes=d.s.c26.nodes
+ for(const u of nodes)u.w=1/(1/u.w+delta/nodes.length)
+ d.s.mass+=delta;d.mud=kg;d.s.grime=clamp(kg/35,0,1)
+}
+systems.push({
+ init(d){d.mud=d.clean=0},
+ actions:{'Wash body':d=>{d.clean=3;mudMass(d,0)}},
+ step(d,dt){
+  d.clean-=dt
+  if(d.clean>0)return
+  let gain=0
+  for(const u of d.s.hubs)if(u.load>10){
+   const ground=d.env.groundInfo(u.p.x,u.p.z)
+   if(ground.material==='Mud'||ground.mud>.02)gain+=Math.min(3,d.s.speed*.48+Math.abs(u.slip))
+  }
+  mudMass(d,clamp(d.mud+dt*(gain-d.mud*.0005*d.s.speed),0,55))
+ },
+ save(d,x){x.mud=d.mud},
+ load(d,x){mudMass(d,clamp(+x.mud||0,0,55))},
+ read:d=>'Mud carried '+d.mud.toFixed(1)+' kg'
+})
 // extensions

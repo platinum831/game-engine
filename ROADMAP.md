@@ -4,7 +4,7 @@
 
 Browse the 27 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **476** ・ 🟡 Partial **15** ・ 🔵 Planned **15** ・ ⚪ Later **3**
+🟢 Available **477** ・ 🟡 Partial **15** ・ 🔵 Planned **14** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 509 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -726,7 +726,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Differential locking and failure | Advanced vehicle realism | 🟢 Available |
 | Clutch wear and overheating | Advanced vehicle realism | 🟢 Available |
 | Oil starvation during hard cornering | Advanced vehicle realism | 🟢 Available |
-| Mud accumulation and weight | Advanced vehicle realism | 🔵 Planned |
+| Mud accumulation and weight | Advanced vehicle realism | 🟢 Available |
 | Dynamic tire tracks and terrain rutting | Advanced vehicle realism | 🔵 Planned |
 | Water resistance and engine flooding | Advanced vehicle realism | 🔵 Planned |
 | Vehicle fire propagation and extinguishing | Advanced vehicle realism | 🔵 Planned |
