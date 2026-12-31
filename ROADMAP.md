@@ -4,9 +4,9 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **570** ・ 🟡 Partial **16** ・ 🔵 Planned **133** ・ ⚪ Later **3**
+🟢 Available **570** ・ 🟡 Partial **16** ・ 🔵 Planned **380** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 722 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 969 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -1020,118 +1020,365 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 </details>
 
 <details>
-<summary><strong>38 · Advanced vehicle audio and procedural engine sounds</strong> — 1 entry</summary>
+<summary><strong>38 · Advanced vehicle audio and procedural engine sounds</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Advanced vehicle audio and procedural engine sounds | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Cylinder firing order sequencer | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| RPM and load sound layers | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Procedural intake resonance | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Exhaust pipe resonance | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Muffler and catalytic converter filtering | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Turbo spool and wastegate sounds | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Supercharger whine | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Gear mesh and differential noise | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Clutch chatter and shift transients | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Misfire and rev limiter sounds | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Tire slip and tread noise | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Road surface sound blending | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Suspension impacts and rattles | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Impact sounds by material and speed | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Loose panel and broken exhaust sounds | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Cabin insulation and open windows | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Doppler shift for passing vehicles | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Tunnel reverb and sound occlusion | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+| Engine sound audition and recording tools | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>39 · Professional force feedback and simulator hardware</strong> — 1 entry</summary>
+<summary><strong>39 · Professional force feedback and simulator hardware</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Professional force feedback and simulator hardware | Professional force feedback and simulator hardware | 🔵 Planned |
+| Wheel and pedal device discovery | Professional force feedback and simulator hardware | 🔵 Planned |
+| Per-device calibration profiles | Professional force feedback and simulator hardware | 🔵 Planned |
+| Independent pedal curves | Professional force feedback and simulator hardware | 🔵 Planned |
+| Steering lock synchronization | Professional force feedback and simulator hardware | 🔵 Planned |
+| Steering rack torque output | Professional force feedback and simulator hardware | 🔵 Planned |
+| Self-aligning tire torque | Professional force feedback and simulator hardware | 🔵 Planned |
+| Steering friction and damping | Professional force feedback and simulator hardware | 🔵 Planned |
+| Suspension kickback effects | Professional force feedback and simulator hardware | 🔵 Planned |
+| Road texture feedback | Professional force feedback and simulator hardware | 🔵 Planned |
+| ABS pedal vibration | Professional force feedback and simulator hardware | 🔵 Planned |
+| Clipping meter and gain adjustment | Professional force feedback and simulator hardware | 🔵 Planned |
+| H-pattern shifter mapping | Professional force feedback and simulator hardware | 🔵 Planned |
+| Sequential shifter support | Professional force feedback and simulator hardware | 🔵 Planned |
+| Analog handbrake calibration | Professional force feedback and simulator hardware | 🔵 Planned |
+| Button box bindings | Professional force feedback and simulator hardware | 🔵 Planned |
+| Motion platform telemetry | Professional force feedback and simulator hardware | 🔵 Planned |
+| Dashboard gauge and shift light output | Professional force feedback and simulator hardware | 🔵 Planned |
+| Device reconnect and profile restoration | Professional force feedback and simulator hardware | 🔵 Planned |
+| Force limits and emergency feedback cutoff | Professional force feedback and simulator hardware | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>40 · Advanced destruction and environmental physics</strong> — 1 entry</summary>
+<summary><strong>40 · Advanced destruction and environmental physics</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Advanced destruction and environmental physics | Advanced destruction and environmental physics | 🔵 Planned |
+| Structural load paths | Advanced destruction and environmental physics | 🔵 Planned |
+| Material strength presets | Advanced destruction and environmental physics | 🔵 Planned |
+| Stress visualization for structures | Advanced destruction and environmental physics | 🔵 Planned |
+| Progressive foundation failure | Advanced destruction and environmental physics | 🔵 Planned |
+| Breakable concrete with rebar | Advanced destruction and environmental physics | 🔵 Planned |
+| Timber splitting along grain | Advanced destruction and environmental physics | 🔵 Planned |
+| Glass fracture by impact point | Advanced destruction and environmental physics | 🔵 Planned |
+| Vehicle impacts on guardrails | Advanced destruction and environmental physics | 🔵 Planned |
+| Deformable road signs and poles | Advanced destruction and environmental physics | 🔵 Planned |
+| Bridge overload and collapse | Advanced destruction and environmental physics | 🔵 Planned |
+| Breakable utility connections | Advanced destruction and environmental physics | 🔵 Planned |
+| Tree bending and uprooting | Advanced destruction and environmental physics | 🔵 Planned |
+| Rockfall and landslide simulation | Advanced destruction and environmental physics | 🔵 Planned |
+| Debris impact damage | Advanced destruction and environmental physics | 🔵 Planned |
+| Debris settling and cleanup budgets | Advanced destruction and environmental physics | 🔵 Planned |
+| Water pressure on damaged structures | Advanced destruction and environmental physics | 🔵 Planned |
+| Soil erosion around foundations | Advanced destruction and environmental physics | 🔵 Planned |
+| Persistent destruction save states | Advanced destruction and environmental physics | 🔵 Planned |
+| Editor tools for rebuilding damaged areas | Advanced destruction and environmental physics | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>41 · Character creation and ragdoll physics</strong> — 1 entry</summary>
+<summary><strong>41 · Character creation and ragdoll physics</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Character creation and ragdoll physics | Character creation and ragdoll physics | 🔵 Planned |
+| Parametric character proportions | Character creation and ragdoll physics | 🔵 Planned |
+| Modular clothing and accessories | Character creation and ragdoll physics | 🔵 Planned |
+| Humanoid skeleton mapping | Character creation and ragdoll physics | 🔵 Planned |
+| Skin weight editing | Character creation and ragdoll physics | 🔵 Planned |
+| First and third person locomotion | Character creation and ragdoll physics | 🔵 Planned |
+| Slope and stair traversal | Character creation and ragdoll physics | 🔵 Planned |
+| Foot placement on uneven terrain | Character creation and ragdoll physics | 🔵 Planned |
+| Hand targets for steering wheels | Character creation and ragdoll physics | 🔵 Planned |
+| Pedal reach and seating adjustment | Character creation and ragdoll physics | 🔵 Planned |
+| Vehicle entry and exit animations | Character creation and ragdoll physics | 🔵 Planned |
+| Seat belt constraints | Character creation and ragdoll physics | 🔵 Planned |
+| Joint limits and muscle stiffness | Character creation and ragdoll physics | 🔵 Planned |
+| Active ragdoll balancing | Character creation and ragdoll physics | 🔵 Planned |
+| Impact transitions to ragdoll | Character creation and ragdoll physics | 🔵 Planned |
+| Recovery from falls | Character creation and ragdoll physics | 🔵 Planned |
+| Character collision with deforming cabins | Character creation and ragdoll physics | 🔵 Planned |
+| Grabbing and carrying objects | Character creation and ragdoll physics | 🔵 Planned |
+| Animation retargeting across body types | Character creation and ragdoll physics | 🔵 Planned |
+| Character and ragdoll test scene | Character creation and ragdoll physics | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>42 · Construction equipment and heavy machinery</strong> — 1 entry</summary>
+<summary><strong>42 · Construction equipment and heavy machinery</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Construction equipment and heavy machinery | Construction equipment and heavy machinery | 🔵 Planned |
+| Excavator boom and bucket controls | Construction equipment and heavy machinery | 🔵 Planned |
+| Hydraulic pump flow limits | Construction equipment and heavy machinery | 🔵 Planned |
+| Shared hydraulic circuit priorities | Construction equipment and heavy machinery | 🔵 Planned |
+| Cylinder leaks and pressure relief | Construction equipment and heavy machinery | 🔵 Planned |
+| Tracked vehicle contact patches | Construction equipment and heavy machinery | 🔵 Planned |
+| Track tension and derailment | Construction equipment and heavy machinery | 🔵 Planned |
+| Articulated loader steering | Construction equipment and heavy machinery | 🔵 Planned |
+| Bucket fill and spill simulation | Construction equipment and heavy machinery | 🔵 Planned |
+| Digging resistance by soil type | Construction equipment and heavy machinery | 🔵 Planned |
+| Bulldozer blade grading | Construction equipment and heavy machinery | 🔵 Planned |
+| Cranes with suspended loads | Construction equipment and heavy machinery | 🔵 Planned |
+| Outrigger stability and ground pressure | Construction equipment and heavy machinery | 🔵 Planned |
+| Forklift mast and pallet handling | Construction equipment and heavy machinery | 🔵 Planned |
+| Dump bed unloading | Construction equipment and heavy machinery | 🔵 Planned |
+| Quick couplers and attachment compatibility | Construction equipment and heavy machinery | 🔵 Planned |
+| Winch and cable tension | Construction equipment and heavy machinery | 🔵 Planned |
+| Equipment tipping warnings | Construction equipment and heavy machinery | 🔵 Planned |
+| Cab controls and joystick mapping | Construction equipment and heavy machinery | 🔵 Planned |
+| Earthmoving productivity benchmarks | Construction equipment and heavy machinery | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>43 · Farming and agricultural simulation</strong> — 1 entry</summary>
+<summary><strong>43 · Farming and agricultural simulation</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Farming and agricultural simulation | Farming and agricultural simulation | 🔵 Planned |
+| Field boundaries and crop maps | Farming and agricultural simulation | 🔵 Planned |
+| Soil moisture and drainage | Farming and agricultural simulation | 🔵 Planned |
+| Soil compaction from wheel traffic | Farming and agricultural simulation | 🔵 Planned |
+| Plowing and tillage depth | Farming and agricultural simulation | 🔵 Planned |
+| Seeder spacing and application rates | Farming and agricultural simulation | 🔵 Planned |
+| Crop growth stages | Farming and agricultural simulation | 🔵 Planned |
+| Fertilizer and nutrient simulation | Farming and agricultural simulation | 🔵 Planned |
+| Weed growth and spraying | Farming and agricultural simulation | 🔵 Planned |
+| Irrigation coverage | Farming and agricultural simulation | 🔵 Planned |
+| Weather effects on crop yield | Farming and agricultural simulation | 🔵 Planned |
+| Tractor three-point hitches | Farming and agricultural simulation | 🔵 Planned |
+| Power take-off shafts | Farming and agricultural simulation | 🔵 Planned |
+| Implement hydraulic connections | Farming and agricultural simulation | 🔵 Planned |
+| Combine harvesting and grain loss | Farming and agricultural simulation | 🔵 Planned |
+| Grain augers and trailer loading | Farming and agricultural simulation | 🔵 Planned |
+| Baling and bale handling | Farming and agricultural simulation | 🔵 Planned |
+| Crop storage and spoilage | Farming and agricultural simulation | 🔵 Planned |
+| GPS guidance and headland turns | Farming and agricultural simulation | 🔵 Planned |
+| Seasonal farm work planner | Farming and agricultural simulation | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>44 · Boats, aircraft and specialized vehicles</strong> — 1 entry</summary>
+<summary><strong>44 · Boats, aircraft and specialized vehicles</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Boats, aircraft and specialized vehicles | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Hull buoyancy by submerged volume | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Wave response and planing | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Propeller thrust and cavitation | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Rudders and marine steering | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Hull breaches and compartment flooding | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Anchors and mooring lines | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Wing lift and drag curves | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Control surface deflection | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Stall and spin behavior | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Aircraft engine thrust curves | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Landing gear compression and braking | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Runway crosswind handling | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Helicopter rotor and collective controls | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Drone stabilization and flight modes | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Hovercraft lift cushions | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Amphibious land and water transitions | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Rail wheel and track constraints | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Specialized vehicle instrument panels | Boats, aircraft and specialized vehicles | 🔵 Planned |
+| Flight and marine test courses | Boats, aircraft and specialized vehicles | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>45 · Professional animation and cinematic tools</strong> — 1 entry</summary>
+<summary><strong>45 · Professional animation and cinematic tools</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Professional animation and cinematic tools | Professional animation and cinematic tools | 🔵 Planned |
+| Keyframe timeline and curve editor | Professional animation and cinematic tools | 🔵 Planned |
+| Layered animation tracks | Professional animation and cinematic tools | 🔵 Planned |
+| Animation state machines | Professional animation and cinematic tools | 🔵 Planned |
+| Blend trees by speed and direction | Professional animation and cinematic tools | 🔵 Planned |
+| Root motion extraction | Professional animation and cinematic tools | 🔵 Planned |
+| Inverse kinematics constraints | Professional animation and cinematic tools | 🔵 Planned |
+| Facial blend shape animation | Professional animation and cinematic tools | 🔵 Planned |
+| Animation event markers | Professional animation and cinematic tools | 🔵 Planned |
+| Camera path splines | Professional animation and cinematic tools | 🔵 Planned |
+| Camera cuts and shot sequencing | Professional animation and cinematic tools | 🔵 Planned |
+| Vehicle tracking camera rigs | Professional animation and cinematic tools | 🔵 Planned |
+| Lens and depth of field controls | Professional animation and cinematic tools | 🔵 Planned |
+| Time remapping and slow motion | Professional animation and cinematic tools | 🔵 Planned |
+| Physics cache recording | Professional animation and cinematic tools | 🔵 Planned |
+| Frame-accurate replay scrubbing | Professional animation and cinematic tools | 🔵 Planned |
+| Synchronized sound and dialogue tracks | Professional animation and cinematic tools | 🔵 Planned |
+| Lighting and weather keyframes | Professional animation and cinematic tools | 🔵 Planned |
+| Offline image sequence export | Professional animation and cinematic tools | 🔵 Planned |
+| Shot presets and render queue | Professional animation and cinematic tools | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>46 · Advanced scripting and native plugin architecture</strong> — 1 entry</summary>
+<summary><strong>46 · Advanced scripting and native plugin architecture</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Advanced scripting and native plugin architecture | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Versioned scripting API | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Script component lifecycle callbacks | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Typed editor properties | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Script breakpoints and stepping | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Watch expressions and call stacks | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Hot reload with state migration | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Script unit test runner | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Physics tick event subscriptions | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Custom editor panel API | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Native plugin development kit | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Stable native interface version checks | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Plugin manifests and dependencies | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Per-project plugin permissions | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Plugin failure isolation | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Plugin performance profiling | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Project-local package management | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Generated API reference | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Example vehicle telemetry plugin | Advanced scripting and native plugin architecture | 🔵 Planned |
+| Plugin compatibility test suite | Advanced scripting and native plugin architecture | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>47 · Large-scale AI and autonomous traffic</strong> — 1 entry</summary>
+<summary><strong>47 · Large-scale AI and autonomous traffic</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Large-scale AI and autonomous traffic | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Lane-level road graph editing | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Traffic demand and spawn zones | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Intersection reservation logic | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Adaptive traffic signal timing | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Merge and zipper lane behavior | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Roundabout navigation | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Overtaking with visibility checks | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Heavy vehicle turning clearance | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Emergency vehicle right of way | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Pedestrian and cyclist awareness | Large-scale AI and autonomous traffic | 🔵 Planned |
+| AI detours around road damage | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Parking lot route planning | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Driver reaction and distraction profiles | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Fleet dispatch and route scheduling | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Distance-based traffic simulation detail | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Autonomous sensor simulation | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Automated parking scenarios | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Traffic congestion heatmaps | Large-scale AI and autonomous traffic | 🔵 Planned |
+| Repeatable traffic stress tests | Large-scale AI and autonomous traffic | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>48 · Advanced game creation and gameplay frameworks</strong> — 1 entry</summary>
+<summary><strong>48 · Advanced game creation and gameplay frameworks</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Advanced game creation and gameplay frameworks | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Visual game rules editor | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Reusable game mode templates | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Quest and objective chains | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Branching dialogue editor | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Inventory and equipment components | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Crafting recipe definitions | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Shop and currency systems | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Progression and unlock conditions | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Checkpoint and respawn rules | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Save slot and profile management | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Scene transition loading screens | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| HUD and menu layout editor | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Configurable interaction prompts | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Input action maps and rebinding | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Localization tables and fallback languages | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Accessibility settings templates | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Tutorial triggers and hints | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Scenario victory and failure conditions | Advanced game creation and gameplay frameworks | 🔵 Planned |
+| Playable sample game project | Advanced game creation and gameplay frameworks | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>49 · Professional game packaging and distribution</strong> — 1 entry</summary>
+<summary><strong>49 · Professional game packaging and distribution</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Professional game packaging and distribution | Professional game packaging and distribution | 🔵 Planned |
+| Build profiles for development and release | Professional game packaging and distribution | 🔵 Planned |
+| Asset dependency scanning | Professional game packaging and distribution | 🔵 Planned |
+| Unused asset removal | Professional game packaging and distribution | 🔵 Planned |
+| Texture and mesh compression presets | Professional game packaging and distribution | 🔵 Planned |
+| Incremental game builds | Professional game packaging and distribution | 🔵 Planned |
+| Windows executable icons and metadata | Professional game packaging and distribution | 🔵 Planned |
+| Windows installer generation | Professional game packaging and distribution | 🔵 Planned |
+| Portable Windows builds | Professional game packaging and distribution | 🔵 Planned |
+| Linux desktop packaging | Professional game packaging and distribution | 🔵 Planned |
+| Browser deployment bundles | Professional game packaging and distribution | 🔵 Planned |
+| Controller and runtime prerequisite checks | Professional game packaging and distribution | 🔵 Planned |
+| Release version and build numbering | Professional game packaging and distribution | 🔵 Planned |
+| Signing integration for publisher-owned certificates | Professional game packaging and distribution | 🔵 Planned |
+| Patch and differential update generation | Professional game packaging and distribution | 🔵 Planned |
+| Optional downloadable content packs | Professional game packaging and distribution | 🔵 Planned |
+| Save migration between releases | Professional game packaging and distribution | 🔵 Planned |
+| Third-party license report | Professional game packaging and distribution | 🔵 Planned |
+| Clean-machine launch verification | Professional game packaging and distribution | 🔵 Planned |
+| Release notes and distribution checklist | Professional game packaging and distribution | 🔵 Planned |
 
 </details>
 
 <details>
-<summary><strong>50 · Engine optimization, stability and release preparation</strong> — 1 entry</summary>
+<summary><strong>50 · Engine optimization, stability and release preparation</strong> — 20 entries</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
 | Engine optimization, stability and release preparation | Engine optimization, stability and release preparation | 🔵 Planned |
+| CPU and GPU frame timing breakdown | Engine optimization, stability and release preparation | 🔵 Planned |
+| Physics cost per vehicle | Engine optimization, stability and release preparation | 🔵 Planned |
+| Memory allocation and leak tracking | Engine optimization, stability and release preparation | 🔵 Planned |
+| Asset streaming bandwidth budgets | Engine optimization, stability and release preparation | 🔵 Planned |
+| Shader warmup and cache reporting | Engine optimization, stability and release preparation | 🔵 Planned |
+| Scene loading time benchmarks | Engine optimization, stability and release preparation | 🔵 Planned |
+| Frame pacing and stutter diagnostics | Engine optimization, stability and release preparation | 🔵 Planned |
+| Automatic quality scaling by hardware | Engine optimization, stability and release preparation | 🔵 Planned |
+| Large project editor responsiveness tests | Engine optimization, stability and release preparation | 🔵 Planned |
+| Long-running simulation soak tests | Engine optimization, stability and release preparation | 🔵 Planned |
+| Crash reproduction packages | Engine optimization, stability and release preparation | 🔵 Planned |
+| Save corruption recovery tests | Engine optimization, stability and release preparation | 🔵 Planned |
+| Cross-version project migration tests | Engine optimization, stability and release preparation | 🔵 Planned |
+| Deterministic regression recordings | Engine optimization, stability and release preparation | 🔵 Planned |
+| Hardware compatibility test matrix | Engine optimization, stability and release preparation | 🔵 Planned |
+| Automated export smoke tests | Engine optimization, stability and release preparation | 🔵 Planned |
+| Release candidate issue tracking | Engine optimization, stability and release preparation | 🔵 Planned |
+| Rollback to a previous stable build | Engine optimization, stability and release preparation | 🔵 Planned |
+| Versioned documentation and sample project review | Engine optimization, stability and release preparation | 🔵 Planned |
 
 </details>

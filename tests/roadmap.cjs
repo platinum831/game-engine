@@ -11,7 +11,11 @@ const path=require('node:path')
   p.setDefaultTimeout(5000)
   p.on('pageerror',console.error)
   await p.goto(pathToFileURL(path.resolve('roadmap.html')).href)
-  assert.equal(await p.locator('.feature').count(),722)
+  assert.equal(await p.locator('.feature').count(),969)
+  for(let n=38;n<=50;n++){
+   assert.equal(await p.locator('#p'+(n-1)+' .feature').count(),20)
+   assert.equal(await p.locator('#p'+(n-1)+' .feature .task').count(),20)
+  }
   const unfinished=require('fs').readFileSync('ROADMAP.md','utf8')
    .split(/\r?\n/).filter(line=>/\| (🟡 Partial|🔵 Planned) \|$/.test(line))
   assert.equal(await p.locator('.feature .task').count(),unfinished.length)
