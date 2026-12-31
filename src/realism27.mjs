@@ -266,4 +266,25 @@ systems.push({
  actions:{'Save damage':d=>d.env.save(snapshot)},
  read:d=>d.restored?'Damage restored':'Fresh build'
 })
+systems.push({
+ init(d){d.gust=0;d.yawMoment=0},
+ actions:{'Wind tunnel':d=>{d.gust=d.gust?0:20}},
+ step(d,dt){
+  const s=d.s
+  let moment=0
+  for(const p of d.panels)if(p.hinge&&!p.free){
+   const flow=new T.Vector3(d.gust+s.d25.wind,0,0).sub(s.vel)
+   const normal=(p.kind==='Door'?s.side:s.up).clone()
+   normal.applyAxisAngle(p.kind==='Door'?s.up:s.side,p.angle*(p.kind==='Hood'?1:-1))
+   const speed=flow.dot(normal)
+   const area=p.group.reduce((v,i)=>v+(s.skin[i]?.triangle.getArea()||0),0)
+   const force=normal.multiplyScalar(.6125*area*speed*Math.abs(speed))
+   for(const u of p.nodes)u.v.addScaledVector(force,dt*u.w/p.nodes.length)
+   moment+=center(p.nodes).sub(s.mesh.position).cross(force).dot(s.up)
+   if(p.open)p.rate+=clamp(speed*Math.abs(speed)*.015,-9,9)*dt
+  }
+  d.yawMoment=moment
+ },
+ read:d=>'Crosswind '+d.gust+' m/s · lateral '+Math.round(d.s.d25.side||0)+' N · hinge yaw '+Math.round(d.yawMoment)+' Nm'
+})
 // extensions

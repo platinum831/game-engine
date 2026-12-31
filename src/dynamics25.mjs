@@ -262,11 +262,15 @@ systems.push({
    const area=normal.length()*.5
    if(area<1e-6)continue
    normal.normalize()
-   flow.set(d.wind,0,0).addScaledVector(a.v,-1/3).addScaledVector(b.v,-1/3).addScaledVector(c.v,-1/3)
+   flow.set(d.wind+(s.r27?.gust||0),0,0).addScaledVector(a.v,-1/3).addScaledVector(b.v,-1/3).addScaledVector(c.v,-1/3)
    const vn=flow.dot(normal)
    // Two-sided pressure for user meshes with inconsistent winding.
    const pressure=(1-(s.c26?.wake||0))*.5*1.225*vn*Math.abs(vn)*area*clamp(s.def.drag||.35,.08,1.8)
    const force=normal.multiplyScalar(clamp(pressure,-12000,12000))
+   if(s.r27){
+    const tangential=flow.clone().addScaledVector(normal,-flow.dot(normal)/(normal.lengthSq()||1))
+    force.addScaledVector(tangential,.6125*.012*area*tangential.length())
+   }
    total.add(force)
    for(const u of [a,b,c])u.v.addScaledVector(force,u.w*dt/3)
   }

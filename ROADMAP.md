@@ -4,7 +4,7 @@
 
 Browse the 27 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **468** ・ 🟡 Partial **15** ・ 🔵 Planned **23** ・ ⚪ Later **3**
+🟢 Available **470** ・ 🟡 Partial **15** ・ 🔵 Planned **21** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 509 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -349,7 +349,7 @@ Partial means a narrower version exists. The 509 entries include overlapping goa
 | Steering linkage deformation | Advanced vehicle physics | 🟢 Available |
 | Brake fade and brake fluid boiling | Advanced vehicle physics | 🟢 Available |
 | Brake line rupture | Advanced vehicle physics | 🟢 Available |
-| Realistic vehicle aerodynamics | Advanced vehicle physics | 🔵 Planned |
+| Realistic vehicle aerodynamics | Advanced vehicle physics | 🟢 Available |
 | Ground effect and downforce | Advanced vehicle physics | 🟢 Available |
 | Vehicle drafting | Advanced vehicle physics | 🟢 Available |
 | Active aerodynamic components | Advanced vehicle physics | 🟢 Available |
@@ -719,7 +719,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Engine and transmission detachment | Advanced vehicle realism | 🟢 Available |
 | Repairable vehicle damage | Advanced vehicle realism | 🟢 Available |
 | Persistent vehicle damage | Advanced vehicle realism | 🟢 Available |
-| Advanced vehicle aerodynamics | Advanced vehicle realism | 🔵 Planned |
+| Advanced vehicle aerodynamics | Advanced vehicle realism | 🟢 Available |
 | Tire punctures and slow leaks | Advanced vehicle realism | 🔵 Planned |
 | Dynamic wheel alignment | Advanced vehicle realism | 🔵 Planned |
 | Suspension bottoming and bump stops | Advanced vehicle realism | 🔵 Planned |
