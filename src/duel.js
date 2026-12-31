@@ -293,7 +293,7 @@ for(let j=0;j<data.objects.length;j+=batch)await Promise.all(data.objects.slice(
 for(let level of data.levels||[])await prepare(level)
 }
 $('model').onchange=async e=>{try{let f=e.target.files[0],data=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)}),src='data:model/gltf-binary;base64,'+data.split(',')[1];await model(src);if(!running)add({...item('Model','Decor',orbit.target.x,1,orbit.target.z,[2,2,2],undefined,f.name),model:src})}catch(err){alert('GLB import failed. '+err.message)}finally{e.target.value=''}}
-$('file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());await prepare(data);if(running)return;checkpoint();g=data;idx=0;home();build();world()}catch(err){alert(err.message)}finally{e.target.value=''}}
+$('file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());await prepare(data);if(running)return;checkpoint();g=data;idx=0;home();build();world()}catch(err){dispatchEvent(new CustomEvent('issue30',{detail:err.message}));alert(err.message)}finally{e.target.value=''}}
 window.onkeydown=e=>{
 if($('arenaDlg').open||lab.open||e.target.matches('input,select,textarea')||$('dialog').open||setup.open)return
 if(playTools.paused||running&&$('tapeDialog').open)return;if(running){inputExtra(e);if(!e.repeat){fleetKey(e.code);toggleDamage(e.code)};keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR')reset();if(e.code==='Escape'&&!standalone)stop();return}
@@ -3417,7 +3417,7 @@ function library(action,...args){
   tx.onabort=()=>reject(tx.error)
  }))
 }
-function localError(e){$('libraryNote').textContent='Storage error: '+e.message+' · Use Save project to download JSON.'}
+function localError(e){dispatchEvent(new CustomEvent('issue30',{detail:e.message}));$('libraryNote').textContent='Storage error: '+e.message+' · Use Save project to download JSON.'}
 async function openEntry(entry){
  await prepare(entry.data)
  if(running)return

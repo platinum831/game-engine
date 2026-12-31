@@ -295,4 +295,17 @@ tools.push(({bar})=>{
  btn(d,'next30','Next lesson',()=>{step=(step+1)%lessons.length;render()})
  btn(bar,'learn30','Learn',()=>{render();d.showModal()})
 })
+tools.push(({bar,playing})=>{
+ const d=panel('errors30','Local error log','<p>Last 100 errors in this session. Review the log before sharing.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>')
+ const log=d.querySelector('pre'),entries=[]
+ const open=btn(bar,'issues30','Errors · 0',()=>d.showModal())
+ function render(){open.textContent='Errors · '+entries.length;log.textContent=entries.join('\n\n')||'No errors recorded'}
+ function report(msg){entries.unshift(new Date().toLocaleTimeString()+' · '+(playing()?'Simulation':'Editor')+' · '+String(msg).slice(0,2000));entries.length=Math.min(entries.length,100);render()}
+ addEventListener('error',e=>report(e.error?.stack||e.message))
+ addEventListener('unhandledrejection',e=>report(e.reason?.stack||e.reason))
+ addEventListener('issue30',e=>report(e.detail))
+ btn(d,'clear30','Clear',()=>{entries.length=0;render()})
+ btn(d,'log30','Download log',()=>{const a=node('a',d);a.download='Relay-errors.txt';a.href=URL.createObjectURL(new Blob([log.textContent]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);a.remove()})
+ render()
+})
 // extensions

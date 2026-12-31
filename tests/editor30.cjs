@@ -26,6 +26,7 @@ cases.push(async()=>{await click('simulate30');assert.match(await el('mode30').i
 cases.push(async()=>{await click('play');await click('tune30');await fill('live30steer','46');await el('live30steer').blur();await click('tune30');await click('tune30');assert.equal(await el('live30steer').inputValue(),'46');await click('play');await click('play');await click('tune30');assert.notEqual(await el('live30steer').inputValue(),'46');await el('live30steer').blur()})
 cases.push(async()=>{await click('play');await click('tune30');await fill('live30steer','42');await click('keepTune30');assert.match(await el('keepTune30').innerText(),/Kept/);await click('play');await click('play');await click('tune30');assert.equal(await el('live30steer').inputValue(),'42')})
 cases.push(async()=>{await click('learn30');await click('next30');await click('try30');assert.equal(await p.evaluate(()=>document.activeElement.id),'space30')})
+cases.push(async()=>{await el('file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{')});await p.waitForFunction(()=>document.querySelector('#issues30').textContent.endsWith('1'));await click('issues30');assert.match(await el('errors30').innerText(),/Editor/);await click('clear30');await p.keyboard.press('Escape')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue
