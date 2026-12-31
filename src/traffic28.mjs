@@ -157,4 +157,26 @@ systems.push({
   a.reason='Defending'
  }
 })
+function recover(w,a){
+ const spawn=[0,7,-7].map(z=>a.spawn.clone().add(new V(0,0,z).applyQuaternion(a.rotation)))
+  .find(p=>w.cars.every(b=>b===a||dist(b.p,p)>=5)&&!w.g.objects.some(o=>o.role==='Solid'&&Math.abs(p.x-o.p[0])<o.s[0]/2+2&&Math.abs(p.z-o.p[2])<o.s[2]/2+3))
+ if(!spawn)return false
+ const elevation=w.ground(spawn.x,spawn.z)
+ if(Number.isFinite(elevation))spawn.y=elevation+a.spawn.y-(w.ground(a.spawn.x,a.spawn.z)||0)
+ const s=a.s,q=a.rotation.clone().multiply(s.rotation.clone().invert())
+ for(const u of s.nodes)if(u.active){
+  u.p.sub(a.p).applyQuaternion(q).add(spawn);u.old.copy(u.p)
+  u.v.set(0,0,0);u.omega=0
+ }
+ s.vel.set(0,0,0);s.asleep19=false
+ a.last.copy(spawn);a.index=0;a.pass=a.defend=null;a.stalled=0
+ w.stats.recover='Recovered car '+(a.i+1);return true
+}
+systems.push({
+ init(w){w.action('Recover AI',()=>{const a=w.cars.find(a=>a.s!==w.driver()&&!a.parked);if(a&&!recover(w,a))w.stats.recover='Spawn blocked'})},
+ plan(w,a){
+  a.stalled=a.s.up.y<.15||a.s.speed<.25&&a.s.ai28?.gas>.25?(a.stalled||0)+w.dt:0
+  if(a.stalled>5)recover(w,a)
+ }
+})
 // extensions
