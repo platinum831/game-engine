@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **414** ・ 🟡 Partial **12** ・ 🔵 Planned **32** ・ ⚪ Later **3**
+🟢 Available **414** ・ 🟡 Partial **13** ・ 🔵 Planned **31** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -655,7 +655,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Steering wheel support | Professional publishing | 🟡 Partial |
 | Force feedback | Professional publishing | 🟡 Partial |
 | H-pattern shifter support | Professional publishing | 🟡 Partial |
-| Handbrake peripherals | Professional publishing | 🔵 Planned |
+| Handbrake peripherals | Professional publishing | 🟡 Partial |
 | VR support | Professional publishing | 🔵 Planned |
 | Multi-monitor rendering | Professional publishing | 🔵 Planned |
 

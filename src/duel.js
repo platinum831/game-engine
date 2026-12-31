@@ -1865,7 +1865,7 @@ player.position.copy(pos);rig.vel=vel;rig.speed=vel.length()
 function power(dt,s){
 let r=s.def
 s.gas=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+pad.power,-1,1)
-s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft
+s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft||pad.hand>.05
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
 if(s.ai21&&s!==rig){s.gas=s.ai21.gas;s.braking=s.ai21.brake;input=s.ai21.turn}
@@ -2002,7 +2002,7 @@ if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
-let brake=(s.braking?n.brake*(s===rig&&!keys.Space?(pad.pedal??1):1):0)+(s.lock&&!n.turn?1:0),powered=!!u.drive14&&u.active
+let brake=(s.braking?n.brake*(s===rig&&!keys.Space?(pad.pedal??1):1):0)+(s.lock&&!n.turn?(s===rig&&!keys.ShiftLeft?pad.hand??1:1):0),powered=!!u.drive14&&u.active
 u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
