@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><label>City speed limit <select name="limit"><option>20</option><option selected>35</option><option>50</option></select> km/h</label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -305,6 +305,21 @@ systems.push({
     lane(a,offset,a.shift)
    }
   }
+ }
+})
+systems.push({
+ init(w){
+  w.limit=Number(w.c.limit)||35
+  w.action('Change limit',()=>w.limit=w.limit===20?35:w.limit===35?50:20)
+ },
+ tick(w){
+  w.stats.limit=w.city?'Limit '+w.limit+' km/h · '+(w.driver().speed*3.6>w.limit+1?'Slow down':'OK'):''
+ },
+ plan(w,a){
+  if(!w.city)return
+  a.speed=Math.min(a.speed,w.limit/3.6)
+  if(a.s.speed*3.6>w.limit+2&&!a.stop)a.reason='Speed braking'
+  if(a===w.lead)w.stats.cap='Lead target '+Math.round(a.speed*3.6)+' km/h'
  }
 })
 // extensions
