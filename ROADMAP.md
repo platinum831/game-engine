@@ -4,7 +4,7 @@
 
 Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **430** ・ 🟡 Partial **15** ・ 🔵 Planned **41** ・ ⚪ Later **3**
+🟢 Available **432** ・ 🟡 Partial **15** ・ 🔵 Planned **39** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -337,7 +337,7 @@ Partial means a narrower version exists. The 489 entries include overlapping goa
 | Real-time chassis flex under load | Advanced vehicle physics | 🟢 Available |
 | Structural metal buckling | Advanced vehicle physics | 🟢 Available |
 | Material-specific deformation curves | Advanced vehicle physics | 🟢 Available |
-| Sheet metal thickness simulation | Advanced vehicle physics | 🔵 Planned |
+| Sheet metal thickness simulation | Advanced vehicle physics | 🟢 Available |
 | Structural stress propagation | Advanced vehicle physics | 🔵 Planned |
 | Dynamic center-of-gravity changes | Advanced vehicle physics | 🔵 Planned |
 | Vehicle body panel separation | Advanced vehicle physics | 🔵 Planned |
@@ -689,7 +689,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Real-time chassis flex under load | Advanced crash and mechanical simulation | 🟢 Available |
 | Structural metal buckling | Advanced crash and mechanical simulation | 🟢 Available |
 | Material-specific deformation curves | Advanced crash and mechanical simulation | 🟢 Available |
-| Sheet metal thickness simulation | Advanced crash and mechanical simulation | 🔵 Planned |
+| Sheet metal thickness simulation | Advanced crash and mechanical simulation | 🟢 Available |
 | Structural stress propagation | Advanced crash and mechanical simulation | 🔵 Planned |
 | Dynamic center-of-gravity changes | Advanced crash and mechanical simulation | 🔵 Planned |
 | Functional crumple zones | Advanced crash and mechanical simulation | 🔵 Planned |

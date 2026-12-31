@@ -11,7 +11,7 @@ export function configure(after,get,set){
  b.onclick=()=>{
   const dialog=document.createElement('dialog')
   dialog.id='setup26'
-  dialog.innerHTML='<h3>Crash and mechanical simulation</h3><label><input type="checkbox"> Enable Phase 26 with Dynamics 25</label><p>Use a soft-body rig. Open Crash telemetry while driving to apply test loads.</p><label>Frame material <select name="metal"><option>Steel</option><option>Aluminum</option><option>Titanium</option></select></label><!-- options --><button>Apply</button> <button>Cancel</button>'
+  dialog.innerHTML='<h3>Crash and mechanical simulation</h3><label><input type="checkbox"> Enable Phase 26 with Dynamics 25</label><p>Use a soft-body rig. Open Crash telemetry while driving to apply test loads.</p><label>Frame material <select name="metal"><option>Steel</option><option>Aluminum</option><option>Titanium</option></select></label><label>Panel thickness (mm) <input type="number" name="sheet" value="0.8" min="0.3" max="3" step="0.1"></label><!-- options --><button>Apply</button> <button>Cancel</button>'
   document.body.append(dialog)
   const config=get()||{}
   for(const input of dialog.querySelectorAll('[name]'))input.value=config[input.name]??input.value
@@ -117,4 +117,22 @@ modules.push({
  step(d){for(const b of d.beams)if(b.plastic25)material(b,curves[d.metal])},
  read:d=>'Material '+d.metal+' · stiffness '+(d.beams[0]?.modulus26||0).toFixed(2)+'×'
 })
+function addMass(u,kg){u.w=1/(1/u.w+kg);u.own.mass+=kg}
+modules.push({
+ init(d){
+  const mm=d.mm=clamp(+d.config.sheet||.8,.3,3)
+  d.sheetKg=0
+  const density={Steel:7850,Aluminum:2700,Titanium:4500}[d.metal]
+  const edges=new Set()
+  for(const {a,b,c,triangle} of d.s.skin){
+   const kg=triangle.getArea()*density*mm*.001
+   d.sheetKg+=kg
+   for(const u of [a,b,c])addMass(u,kg/3)
+   for(const [u,v] of [[a,b],[b,c],[c,a]])edges.add(edge(u,v))
+  }
+  for(const b of d.beams)if(edges.has(edge(b.a,b.b)))b.sheet26=1+.05*(mm/.8)**3
+ },
+ read:d=>'Sheet '+d.mm+' mm · panels '+d.sheetKg.toFixed(1)+' kg'
+})
+function edge(a,b){return Math.min(a.id,b.id)+':'+Math.max(a.id,b.id)}
 // extensions
