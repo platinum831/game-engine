@@ -14,6 +14,7 @@ export function edit(old,save){
  </style><h2>Simulation laboratories</h2><p>Apply to a Player rig or replace this scene with a dedicated test lane. Press Play and drive with WASD. R resets the trial. Values are simulation estimates.</p>
  <article>${labs.map(l=>'<label><input type="checkbox" name="'+l.id+'">'+l.title+'</label>').join('')}
  <label>Rotor start °C<input name="temp" type="number" min="20" max="900" required value="25"></label>
+<label>Battery Ah<input type="number" name="capacity" value="52" min="1" max="250" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -114,6 +115,19 @@ lab('brakes','Brake lab',w=>{
   const fade=clamp((temp-320)/520,0,.82)
   w.brake*=1-fade
   w.stats.brakes=temp.toFixed(1)+' °C · fade '+Math.round(fade*100)+'%\n'+(start!=null?'Braking '+(w.distance-start).toFixed(2)+' m':stopped!=null?'Stopped '+stopped.toFixed(2)+' m from '+(peak*3.6).toFixed(1)+' km/h':'Press Space above 3 km/h')
+ })
+})
+lab('electric','Electrical lab',w=>{
+ let soc=.85,fuse=true,wire=true,short=false,lights=false,alternator=true
+ for(const [name,fn] of [['Ignition wire',()=>wire=!wire],['Short circuit',()=>short=!short],['Alternator',()=>alternator=!alternator],['Headlights',()=>lights=!lights],['Replace fuse',()=>fuse=true],['Flat battery',()=>soc=.03],['Charge',()=>soc=1]])w.action(name,fn)
+ w.ticks.push(dt=>{
+  const volts=10+2.8*soc,source=alternator&&w.s.rpm>950&&soc>.1&&wire&&fuse?14.2:volts
+  const amps=fuse?source/(short?.06:1/((wire?.32:0)+(lights?.82:0))+.045):0
+  if(amps>30)fuse=false
+  const bus=fuse?source-amps*.045:0
+  soc=clamp(soc+((source>13?24:0)-amps)*dt/3600/(w.c.capacity||52),0,1)
+  if(!wire||bus<10.4)w.torque=0
+  w.stats.electric='Battery '+(soc*100).toFixed(2)+'% · '+bus.toFixed(1)+' V · '+amps.toFixed(1)+' A\nFuse '+(fuse?'closed':'blown')+' · '+(short?'short':'normal')+' · ignition '+(wire&&bus>=10.4?'on':'off')+'\nAlternator '+(alternator?'connected':'off')+' · lamps '+(lights?'on':'off')
  })
 })
 // tools
