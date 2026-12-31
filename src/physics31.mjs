@@ -90,7 +90,7 @@ add('refine','Adaptive contact resolution',w=>{
  n=base(dt)
  for(const s of w.fleet)if(!s.asleep19)for(const u of s.nodes)
  n=Math.max(n,Math.min(24,Math.ceil(dt*u.v.length()/Math.max(.01,u.n.r*.4))))
- if(w.risk31<.16&&!w.cfg.lock)n=Math.max(10,n)
+ if(w.risk31<.16&&!w.cfg.lock&&!w.cfg.replay)n=Math.max(10,n)
  min=Math.min(n,min);max=Math.max(n,max)
  w.stats.refine='Contact resolution '+n+' · range '+min+'–'+max
  return n
@@ -267,4 +267,37 @@ add('idle','Predictive sleep and wake',w=>{
  }
  w.draw.push(()=>w.stats.idle='Idle skips '+saved+' · predictive wakes '+wakes)
 },['sleep'])
+let nextReplay=null
+add('replay','Record and verify drive inputs',w=>{
+ if(!w.cfg.lock)fixed(w)
+ const playback=nextReplay;nextReplay=null
+ const tape=playback||[]
+ const limit=playback?tape.length:960
+ let bad=0,priorPad
+ const keys=['KeyW','KeyS','KeyA','KeyD','Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft','KeyQ','KeyE']
+ w.pre.push(()=>{
+ const i=w.steps-1
+ if(i>=limit)return
+ const input=w.controls()
+ if(!playback)tape.push({buttons:keys.map(k=>!!input[k]),pad:{...w.pad31()}})
+ else{
+ priorPad=w.pad31()
+ w.setPad31({...tape[i].pad})
+ keys.forEach((key,j)=>input[key]=tape[i].buttons[j])
+ }
+ })
+ w.post.push(()=>{
+ const i=w.steps-1
+ if(i>=limit)return
+ const hash=stamp(w)
+ if(!playback){tape[i].hash=hash;w.stats.replay='Recorded ticks '+tape.length}
+ else{
+ if(hash!==tape[i].hash&&!bad)bad=i+1
+ w.setPad31(priorPad)
+ w.stats.replay='Replay '+w.steps+'/'+limit+' · '+(bad?'diverged tick '+bad:w.steps===limit?'verified':'matching')
+ if(w.steps===limit)keys.forEach(k=>w.controls()[k]=false)
+ }
+ })
+ w.action('Replay from reset',()=>{if(tape.length){nextReplay=tape.slice();w.reset()}})
+})
 // extensions
