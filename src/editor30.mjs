@@ -1,0 +1,40 @@
+import * as T from 'three'
+const tools=[], $=id=>document.getElementById(id)
+function node(tag,parent,html='',id=''){
+ const n=document.createElement(tag);if(id)n.id=id;n.innerHTML=html;parent.append(n);return n
+}
+function btn(parent,id,label,fn){const b=node('button',parent,label,id);b.onclick=fn;return b}
+function panel(id,title,html=''){
+ const d=node('dialog',document.body,'<button style="float:right">Close</button><h2>'+title+'</h2>'+html,id)
+ d.firstChild.onclick=()=>d.close()
+ return d
+}
+export function mount(api){
+ const main=document.querySelector('main'),[left,right]=main.querySelectorAll(':scope>aside')
+ const bar=node('nav',document.body,'','work30')
+ main.before(bar)
+ for(const tool of tools)tool({...api,bar,left,right,main})
+}
+tools.push(({bar,left,right})=>{
+ document.body.classList.add('editor30')
+ node('style',document.head,`
+ body.editor30{grid-template-rows:54px 42px minmax(0,1fr) 30px;background:#0b1018}
+ .editor30 header,#work30{overflow:auto;white-space:nowrap;scrollbar-width:thin}
+ #work30{background:#121a26;border-bottom:1px solid #334151;padding:4px 12px}
+ #work30 b{color:#79e8c9;letter-spacing:2px;font-size:11px;margin-right:10px}
+ #work30 button{background:#212e40;padding:5px 10px;border-radius:5px}
+ #work30 button:hover,.editor30 button:hover{border-color:#72dcca}
+ .editor30 main>aside{background:#171f2b;padding:12px}
+ .editor30 main h3{color:#9cb3cd}
+ .editor30 #play{position:sticky;right:0;background:#79e8c9;color:#0f2130;font-weight:700;z-index:3}
+ .editor30 header strong{background:#112339;border-radius:6px;padding:6px}
+ #list .row:hover{background:#263447}
+ `)
+ node('b',bar,'WORKSPACE')
+ btn(bar,'wide30','Focus scene',()=>{
+ const hide=!left.hidden;left.hidden=right.hidden=hide
+ left.parentNode.style.gridTemplateColumns=hide?'1fr':''
+ $('wide30').textContent=hide?'Show panels':'Focus scene'
+ })
+})
+// extensions
