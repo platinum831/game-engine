@@ -1790,7 +1790,7 @@ if(state)for(let i=0;i<pos.length;i++)pos[i].copy(state.nodes[i].p).sub(group.po
 for(let [i,n] of r.nodes.entries()){
 tmp.position.copy(pos[i]);tmp.quaternion.identity();tmp.scale.setScalar(wire?.054:n.hub?.05:.03);tmp.updateMatrix();markers.setMatrixAt(i,tmp.matrix);markers.setColorAt(i,tint.set(n.hub?'#00eee0':'#ffdd8d'))
 let w=wheelModels[i];if(w){w.position.copy(pos[i]);w.quaternion.identity()
-if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateZ(u.camber||0);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
+if(state){let u=state.nodes[i];w.quaternion.copy(state.rotation);w.rotateY(u.steer);w.rotateZ((u.camber||0)+(u.bend26||0)*Math.sin(u.angle)/n.r);w.rotateX(u.angle);w.userData.flex(u);w.scale.set(1,u.flat?.61:1,u.flat?.61:1)}}
 }
 for(const {i,block} of mountBlocks){block.visible=!wire;block.position.copy(pos[i]);if(state)block.quaternion.copy(state.rotation)}
 updateDetails(pos,state,wire);pistons(pos,state);trim(pos,state,wire);markers.visible=wire||!r.faces.length
@@ -1934,6 +1934,7 @@ if(!ground&&!n.hub)drive14.collision(r,r.obj,n.z,closing)
 if(!n.hub||closing>5)sound7.impact(r,material||(ground?(g.soil?'Dirt':'Concrete'):'Metal'),closing)
 if(g.finish==='On')stage7.mark(u,closing,u.v.length())
 if(closing>3&&u.active)r.impact=Math.max(r.impact,closing)
+if(n.hub&&r.c26)u.hit26=Math.max(u.hit26||0,closing)
 if(n.hub&&normal.dot(r.up)>.38){
 let radius=wheelPatch(u,normal,depth,h,ground,normalSpeed)
 if(depth<radius*.45)return
@@ -1946,7 +1947,7 @@ u.v.addScaledVector(v,-Math.min(1,(n.friction??.49)*closing/(v.length()+.0001)))
 u.p.addScaledVector(normal,Math.min(.11,depth*.79))
 }
 function collideNode(u,h){
-let p=u.p,n=u.n,r=n.r*(u.flat?.61:1)-(u.spots?.[P4.sector(u.angle)]||0)
+let p=u.p,n=u.n,r=n.r*(u.flat?.61:1)+(u.bend26||0)*Math.cos(u.angle)-(u.spots?.[P4.sector(u.angle)]||0)
 if(g.land&&u.old.distanceToSquared(p)>r*r*.25){
  const t=terrainCrossing(u.old,p,r,sizeFactor/4,groundSample)
  if(t!=null)p.lerpVectors(u.old,p,t)

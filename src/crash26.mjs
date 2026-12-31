@@ -279,4 +279,21 @@ modules.push({
  },
  read:d=>'Mount failures '+d.mounts.filter(m=>m.failed).length+' · severed '+d.mounts.filter(m=>m.failed).flatMap(m=>m.attachments).filter(b=>b.broken).length
 })
+modules.push({
+ label:'Strike rim',
+ test(d){const u=d.s.hubs.find(u=>!u.crack26);if(u)u.hit26=22},
+ step(d){
+  for(const u of d.s.hubs){
+   const impact=u.hit26||0
+   u.impact26=impact;u.hit26=0
+   if(impact<6)continue
+   u.bend26=Math.min(.036,(u.bend26||0)+(impact-6)*.0016)
+   if(u.bend26>.019){
+    u.crack26=true
+    u.punctured=true
+   }
+  }
+ },
+ read:d=>'Rim runout '+(Math.max(0,...d.s.hubs.map(u=>u.bend26||0))*1000).toFixed(1)+' mm · cracks '+d.s.hubs.filter(u=>u.crack26).length
+})
 // extensions

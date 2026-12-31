@@ -4,7 +4,7 @@
 
 Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **442** ・ 🟡 Partial **15** ・ 🔵 Planned **29** ・ ⚪ Later **3**
+🟢 Available **444** ・ 🟡 Partial **15** ・ 🔵 Planned **27** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -344,7 +344,7 @@ Partial means a narrower version exists. The 489 entries include overlapping goa
 | Functional crumple zones | Advanced vehicle physics | 🟢 Available |
 | Engine and transmission displacement during crashes | Advanced vehicle physics | 🟢 Available |
 | Suspension mounting point failure | Advanced vehicle physics | 🟢 Available |
-| Wheel rim bending and cracking | Advanced vehicle physics | 🔵 Planned |
+| Wheel rim bending and cracking | Advanced vehicle physics | 🟢 Available |
 | Wheel bearing failure | Advanced vehicle physics | 🔵 Planned |
 | Steering linkage deformation | Advanced vehicle physics | 🔵 Planned |
 | Brake fade and brake fluid boiling | Advanced vehicle physics | 🔵 Planned |
@@ -695,7 +695,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Functional crumple zones | Advanced crash and mechanical simulation | 🟢 Available |
 | Engine and transmission displacement during crashes | Advanced crash and mechanical simulation | 🟢 Available |
 | Suspension mounting point failure | Advanced crash and mechanical simulation | 🟢 Available |
-| Wheel rim bending and cracking | Advanced crash and mechanical simulation | 🔵 Planned |
+| Wheel rim bending and cracking | Advanced crash and mechanical simulation | 🟢 Available |
 | Wheel bearing failure | Advanced crash and mechanical simulation | 🔵 Planned |
 | Steering linkage deformation | Advanced crash and mechanical simulation | 🔵 Planned |
 | Brake fade and brake fluid boiling | Advanced crash and mechanical simulation | 🔵 Planned |
