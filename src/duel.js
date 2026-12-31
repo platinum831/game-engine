@@ -3484,6 +3484,7 @@ click('profileBtn',()=>{
  $('profileBtn').classList.toggle('active',!$('perf').hidden)
 })
 function sampleFrame(delta,update,draw){
+studio29.profile(delta,update,draw)
  if($('perf').hidden)return
  profileElapsed+=delta;profileFrames++;profileStep+=update;profileDraw+=draw
  profilePeak=Math.max(profilePeak,delta)

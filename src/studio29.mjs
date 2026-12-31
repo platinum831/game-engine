@@ -525,4 +525,23 @@ systems.push({
    s.hubs.map((u,i)=>'\nWheel '+(i+1)+' · '+Math.round(u.load||0)+' N · slip '+(u.slip||0).toFixed(2)+' · '+Math.round(u.pressure||0)+' psi').join('')
  }
 })
+export function profile(delta,update,draw){
+ const w=session
+ if(!w?.profiling||!(delta>0))return
+ const f=w.frames
+ f.push([delta,update,draw])
+ if(f.length>120)f.shift()
+ if(f.length%6&&f.length<120)return
+ const mean=i=>f.reduce((a,v)=>a+v[i],0)/f.length
+ const sorted=f.map(v=>v[0]).sort((a,b)=>a-b)
+ w.stats.profile=(1000/mean(0)).toFixed(1)+' FPS · p95 '+sorted[Math.ceil(.95*f.length)-1].toFixed(1)+' ms\nUpdate '+mean(1).toFixed(2)+' ms · render '+mean(2).toFixed(2)+' ms'
+}
+systems.push({
+ init(w){
+  w.action('profile29','Profile',()=>{
+   w.profiling=!w.profiling;w.frames=[];w.stats.profile=w.profiling?'Sampling…':''
+  })
+  w.action('csv29','Frame CSV',()=>download('frames.csv','frame_ms,update_ms,render_ms\n'+(w.frames||[]).map(row=>row.join(',')).join('\n')))
+ }
+})
 // extensions
