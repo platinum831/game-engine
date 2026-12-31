@@ -242,4 +242,13 @@ add('payload','Movable cargo and mass center',w=>{
  w.stats.payload='Cargo '+kg+' kg · '+(rear?'rear':'front')+' · CG z '+s.center.z.toFixed(3)+' m'
  })
 })
+add('fast','High frequency · 1,440 Hz minimum',w=>{
+ const calc=w.substeps
+ w.dt=1/240
+ w.substeps=dt=>{
+ const steps=Math.max(calc?.(dt)||0,Math.ceil(1440*dt))
+ w.stats.fast='Vehicle integration '+Math.round(steps/dt)+' Hz · controls 240 Hz'
+ return steps
+ }
+})
 // extensions
