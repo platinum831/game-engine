@@ -544,4 +544,30 @@ systems.push({
   w.action('csv29','Frame CSV',()=>download('frames.csv','frame_ms,update_ms,render_ms\n'+(w.frames||[]).map(row=>row.join(',')).join('\n')))
  }
 })
+function beginTest(w){
+ w.paused=w.single=false
+ w.hit=null;w.breakLine=0
+ w.reset()
+ w.trial={time:0,peak:0,stage:'Accelerate',rows:[],result:'Running'}
+}
+systems.push({
+ init(w){
+  w.action('driveTest29','Run drive test',()=>beginTest(w))
+  w.action('report29','Test report',()=>download('drive-test.json',JSON.stringify(w.trial||{result:'Not run'},null,2)))
+ },
+ tick(w){
+  const t=w.trial
+  if(!t||t.result!=='Running')return
+  t.time+=w.dt
+  const speed=w.s?.speed||0
+  t.peak=Math.max(t.peak,speed)
+  if(t.stage==='Accelerate'&&speed>=3){t.stage='Brake';t.brakingAt=t.time}
+  w.gas=t.stage==='Accelerate'?1:0;w.brake=!w.gas
+  if(!t.rows.length||t.time-t.rows.at(-1).seconds>.05)t.rows.push({seconds:t.time,speed,stage:t.stage,damage:w.s?.damage||0})
+  if(w.brake&&speed<.45)t.result='PASS'
+  if(!w.s||!Number.isFinite(speed)||t.time>10)t.result='FAIL'
+  if(t.result!=='Running'){w.gas=null;w.brake=false;w.breakLine=w.cfg.line}
+  w.stats.trial='Drive test '+t.result+' · '+t.stage+' · peak '+(3.6*t.peak).toFixed(1)+' km/h'
+ }
+})
 // extensions

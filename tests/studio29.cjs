@@ -47,6 +47,7 @@ cases.push(async()=>{await click('create29');await click('install_eco-drive');co
  await el('toggle_eco-drive').waitFor();await play();await check(/Mods · my-tune, eco-drive/);await drive()})
 cases.push(async()=>{await play();await click('inspect29');await drive();await check(/Speed [1-9]/);await check(/Wheel 4 .* psi/);await check(/Nodes [1-9]/)})
 cases.push(async()=>{await play();await click('profile29');await drive();await check(/FPS · p95/);const data=await download('csv29');assert.ok(data.toString().split('\n').length>=7)})
+cases.push(async()=>{await play();await click('driveTest29');await check(/Drive test PASS/);const data=JSON.parse(await download('report29'));assert.ok(data.peak>=3&&data.brakingAt>0&&data.rows.length>2)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
