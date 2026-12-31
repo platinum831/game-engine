@@ -164,4 +164,27 @@ modules.push({
  },
  read:d=>'Adjacent stressed beams '+d.spread
 })
+function massOffset(d){
+ const local=new T.Vector3(),center=new T.Vector3()
+ let mass=0
+ for(const u of d.s.nodes)if(u.active){center.addScaledVector(u.p,1/u.w);mass+=1/u.w}
+ if(!mass)return local
+ const reference=avg(d.nodes.filter(u=>u.active))
+ center.divideScalar(mass).sub(reference)
+ return local.set(center.dot(d.s.side),center.dot(d.s.up),-center.dot(d.s.forward))
+}
+modules.push({
+ init(d){d.zero=massOffset(d);d.offset=0;d.ballast=false},
+ label:'Toggle rear ballast',
+ test(d){
+  const rear=d.sections[2]
+  for(const u of rear)addMass(u,(d.ballast?-120:120)/rear.length)
+  d.ballast=!d.ballast
+ },
+ step(d){
+  d.offset=massOffset(d).distanceTo(d.zero)
+  d.s.mass=d.s.nodes.reduce((kg,u)=>kg+(u.active?1/u.w:0),0)||1
+ },
+ read:d=>'CG shift '+Math.round(d.offset*1000)+' mm · active mass '+Math.round(d.s.mass)+' kg'
+})
 // extensions
