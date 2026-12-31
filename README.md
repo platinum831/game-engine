@@ -41,6 +41,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Crash and mechanical simulation](guides/Crash26.md) explains the Phase 26 driving setup and test loads.
+
 [Vehicle dynamics](guides/Dynamics25.md) covers enabling Phase 25, applying test loads and configuring Windows wheel torque.
 
 [Professional publishing](guides/Publish24.md) explains game packages, release channels, driving controls and display setup.

@@ -29,6 +29,7 @@ cases.push(async()=>{await act('Cut brake line');await p.keyboard.down('Space');
 cases.push(async()=>{await p.keyboard.down('w');await check(/Ground effect [1-9]/);await p.keyboard.up('w')})
 cases.push(async()=>{await check(/Draft pressure reduction [1-9]\d%/);await p.keyboard.press('v');await p.click('#live26 summary');await check(/Draft pressure reduction 0%/)})
 cases.push(async()=>{await p.keyboard.down('w');await check(/rear load [1-9]/);await p.keyboard.up('w');await p.keyboard.down('Space');await check(/Wing 58°/);await p.keyboard.up('Space');await check(/Wing [5-9]°/)})
+cases.push(async()=>{await act('Dummy sled pulse');await check(/Dummy head [1-9].*neck travel [1-9].*injury score [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -55,6 +56,21 @@ cases.push(async()=>{await p.keyboard.down('w');await check(/rear load [1-9]/);a
   assert.doesNotMatch(await p.locator('#live26').innerText(),/NaN|Infinity|undefined/)
   assert.deepEqual(errors,[]);await click('play')
   assert.equal(await p.locator('#live26').count(),0)
+  if(i===17){
+   await click('publishButton24')
+   await p.setInputFiles('#kit24',require('path').resolve('windows/Runtime24.zip'))
+   const event=p.waitForEvent('download');await click('windows24')
+   const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+   const bytes=fs.readFileSync(await (await event).path())
+   if(process.env.GAME26)fs.writeFileSync(process.env.GAME26,bytes)
+   const file=require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(),'relay26-')),'Game.html')
+   fs.writeFileSync(file,unzipSync(bytes)['Game.html'])
+   await p.goto(require('url').pathToFileURL(file).href)
+   await p.click('#live26 summary');await p.keyboard.down('w')
+   await check(/Ground effect [1-9]/)
+   await p.keyboard.up('w');await act('Dummy sled pulse');await check(/injury score [1-9]/)
+   assert.deepEqual(errors,[])
+  }
   console.log('Crash',i+1,'passed')
  }
  }finally{await browser.close()}

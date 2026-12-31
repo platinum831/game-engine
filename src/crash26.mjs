@@ -408,4 +408,45 @@ modules.push({
  },
  read:d=>'Wing '+Math.round(d.flap)+'° · rear load '+(d.wingLoad||0).toFixed(1)+' N'
 })
+// Simplified seated two-mass surrogate. Scores are game damage, not medical predictions.
+modules.push({
+ init(d){
+  d.dummy={
+   chest:marker(d,new T.BoxGeometry(.34,.42,.22),0xe49525),
+   head:marker(d,new T.SphereGeometry(.126,16,12),0xffc75a),
+   pelvis:marker(d,new T.BoxGeometry(.33,.14,.35),0x37465a),
+   limbs:[-1,1].map(()=>[
+    marker(d,new T.BoxGeometry(.095,.12,.4),0xe49525),
+    marker(d,new T.BoxGeometry(.09,.09,.35),0xf3b24c)
+   ]),
+   pulse:0,x:0,y:0,v:0,w:0,g:0,stretch:0,score:0
+  }
+ },
+ label:'Dummy sled pulse',
+ test(d){d.dummy.pulse=.085},
+ step(d,dt){
+  const a=d.dummy,s=d.s
+  const input=a.pulse>0?-195:d.accel
+  a.pulse-=dt
+  const neck=clamp(125*(a.y-a.x)+2.9*(a.w-a.v),-70,70)
+  const belt=120*a.x+11*a.v+Math.max(0,a.x-.065)*1600
+  const dash=Math.max(0,a.y-.39)*5800
+  const head=-neck*7-dash-3*a.w
+  a.v+=dt*(neck-belt-input);a.w+=dt*(head-input)
+  a.x=clamp(a.x+dt*a.v,-.085,.32);a.y=clamp(a.y+dt*a.w,-.14,.48)
+  a.g=Math.max(a.g,Math.abs(head)/9.81)
+  a.stretch=Math.max(a.stretch,Math.abs(a.x-a.y))
+  a.score=clamp(a.score+dt*(Math.max(0,Math.abs(head)-95)*2+Math.max(0,Math.abs(belt)-120)),0,100)
+  const place=(part,x,y,z)=>{
+   part.position.copy(s.mesh.position).addScaledVector(s.side,x-.3).addScaledVector(s.up,y).addScaledVector(s.forward,z)
+   part.quaternion.copy(s.rotation)
+  }
+  place(a.pelvis,0,.01,.04);place(a.chest,0,.26,a.x);place(a.head,0,.58,a.y)
+  a.chest.rotateX(-a.x*1.8)
+  a.limbs.forEach(([leg,arm],i)=>{
+   place(leg,i?.11:-.11,-.02,.27);place(arm,i?.2:-.2,.31,.17+a.x*.7)
+  })
+ },
+ read:d=>'Dummy head '+d.dummy.g.toFixed(1)+' g · neck travel '+Math.round(d.dummy.stretch*1000)+' mm · injury score '+Math.round(d.dummy.score)+'/100'
+})
 // extensions
