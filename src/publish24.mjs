@@ -42,6 +42,7 @@ export function edit(g,apply,build){
 <label>Dead zone %<input type="number" min="0" max="50" value="10" name="dead"></label><button id="detect24">Inspect devices</button></section>
 <section><b>Steering wheel</b><label><input name="wheel" type="checkbox">Use wheel and pedals</label><label>Throttle axis<input name="throttleAxis" type="number" min="0" max="63" value="1"></label><label>Brake axis<input name="brakeAxis" type="number" min="0" max="63" value="2"></label><label><input name="invert" type="checkbox" checked>Pedals rest at +1</label><label>Steering gain %<input name="gain" type="number" value="100" min="10" max="300"></label></section>
 <section><b>Force feedback</b><label><input name="haptic" type="checkbox">Dual-rumble feedback</label><label>Strength %<input type="number" min="1" max="100" value="65" name="strength"></label><p>Requires a browser-compatible vibration actuator.</p></section>
+<section><b>H-pattern shifter</b><label><input name="hshift" type="checkbox">Manual rig gearbox</label><label>Shifter device<input name="shiftIndex" type="number" min="0" max="15" value="0"></label><label>R,1–6 buttons<input name="gears" value="13,7,8,9,10,11,12" pattern="[0-9]+(,[0-9]+){6}"></label><p>No gear selected opens the clutch. X for clutch.</p></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -349,9 +350,9 @@ const controls24=[]
 export function controls(c){
  if(!c)return
  const devices=Array.from(navigator.getGamepads?.()||[]),p=devices[c.padIndex||0]
- if(!p)return
- const axis=i=>p.axes[i]||0,btn=i=>p.buttons[i]?.value||0
- const out={turn:axis(c.axis),power:btn(c.gas)-btn(c.reverse),brake:btn(c.brake)>.5,jump:btn(0)>.5}
+ if(!p&&!c.hshift&&!c.hand)return
+ const axis=i=>p?.axes[i]||0,btn=i=>p?.buttons[i]?.value||0
+ const out=c.mapping?{turn:axis(c.axis),power:btn(c.gas)-btn(c.reverse),brake:btn(c.brake)>.5,jump:btn(0)>.5}:{turn:0,power:0,brake:false,jump:false}
  let enabled=c.mapping
  for(const fn of controls24)if(fn(c,out,p,axis,btn,devices))enabled=true
  out.turn=Math.abs(out.turn)<c.dead/100?0:out.turn
@@ -359,7 +360,7 @@ export function controls(c){
 }
 const limit=v=>Math.max(-1,Math.min(1,v))
 controls24.push((c,out,p,axis)=>{
- if(!c.wheel)return
+ if(!c.wheel||!p)return
  const pedal=i=>p.axes[i]==null?0:(1+axis(i)*(c.invert?-1:1))*.5
  out.turn=limit(axis(c.axis)*c.gain/100)
  out.power=pedal(c.throttleAxis)
@@ -380,4 +381,22 @@ export function feedback(c,s,dt,brake){
  const weakMagnitude=gain*Math.min(1,slip*.6+s.rpm/18000)
  try{act.playEffect('dual-rumble',{startDelay:0,duration:90,strongMagnitude,weakMagnitude})?.catch(()=>{})}catch{}
 }
+let peripheral
+function instrument(){
+ if(!peripheral){
+  peripheral=document.createElement('output');peripheral.id='devices24'
+  peripheral.style.cssText='position:fixed;bottom:12px;right:12px;background:#102433;color:white;padding:8px;z-index:55'
+  document.body.append(peripheral)
+ }
+ return peripheral
+}
+controls24.push((c,out,p,axis,btn,devices)=>{
+ if(!c.hshift)return
+ const device=devices[c.shiftIndex]
+ if(!device)return
+ const chosen=c.gears.split(',').map((id,i)=>device.buttons[Number(id)]?.pressed?i:-1).filter(i=>i>=0)
+ out.gear=chosen.length===1?chosen[0]:-1
+ instrument().textContent='Gear '+(out.gear<0?'N':out.gear||'R')
+ return true
+})
 // tools

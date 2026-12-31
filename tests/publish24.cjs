@@ -53,6 +53,7 @@ cases.push(async()=>{await field('contrast').check();await field('scaleHUD').fil
 cases.push(async()=>{await simulatePad({axes:[0,0],buttons:[0,0,0,1]});await field('mapping').check();await field('gas').fill('3');await game();await moving()})
 cases.push(async()=>{await simulatePad({axes:[.35,-1,1],buttons:[]});await field('wheel').check();await field('captions').check();await game();await moving();await p.evaluate(()=>window.simPad.axes=[0,1,-1]);await el('#captions24').filter({hasText:'Braking'}).waitFor()})
 cases.push(async()=>{await simulatePad({axes:[0],buttons:[]});await field('haptic').check();await game();await drive();await p.keyboard.down('Space');await p.waitForFunction(()=>window.feedback24?.strongMagnitude>.25);await p.keyboard.up('Space')})
+cases.push(async()=>{await simulatePad({axes:[0],buttons:[0,0,0]});await field('hshift').check();await field('gears').fill('0,1,2,3,4,5,6');await game();await el('#devices24').filter({hasText:'Gear N'}).waitFor();await p.evaluate(()=>window.simPad.buttons[1]=1);await drive();await el('#devices24').filter({hasText:'Gear 1'}).waitFor();await p.evaluate(()=>window.simPad.buttons=[1]);await el('#devices24').filter({hasText:'Gear R'}).waitFor()})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)

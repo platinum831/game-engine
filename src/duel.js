@@ -1873,12 +1873,16 @@ s.steer+=(input*r.steer*rad/(1+.043*s.speed)-s.steer)*(1-Math.exp(-dt*8))
 const driven=drive14.driven(s)
 const sum=driven.reduce((v,u)=>v+(u.n.split??1),0)||1
 const rpm=driven.reduce((t,u)=>t+Math.abs(u.omega)*(u.n.split??1),0)/sum*9.55
-if(r.auto&&elapsed>s.shift&&s.gas>=0){
+const shifter=s===rig?pad.gear:undefined
+if(shifter!==undefined){
+ s.gear=clamp(shifter-1,0,s.ratios.length-1)
+ s.gas=shifter===0?-Math.abs(s.gas):Math.max(0,s.gas)
+}else if(r.auto&&elapsed>s.shift&&s.gas>=0){
 let old=s.gear
 if(s.rpm>Math.min((r.redline??6900)*.9,r.redline===6900||!r.redline?5600:r.redline*.85))s.gear=Math.min(s.gear+1,s.ratios.length-1);else if(s.rpm<Math.min(2400,(r.redline??6900)*.42))s.gear=Math.max(0,s.gear-1)
 if(old!==s.gear)s.shift=elapsed+.25}
 let ratio=(s.gas<0?3.2:s.ratios[s.gear])*r.final*drive14.reduction(s.mechanics14)
-const open=s.hydrolocked||s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
+const open=shifter===-1||shifter>s.ratios.length||s.hydrolocked||s.shaftBroken||(s===rig&&!!keys.KeyX)||elapsed<s.shift
 const idle=r.idle??900,redline=r.redline??6900
 const free=idle+Math.abs(s.gas)*(redline-idle-100)
 const coupled=Math.max(idle+Math.abs(s.gas)*700,rpm*ratio)
