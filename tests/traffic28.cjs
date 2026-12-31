@@ -17,6 +17,7 @@ cases.push(async()=>{await check(/Driver 2 · Cautious · gap 2 s/);await act('C
 cases.push(async()=>{await check(/Car 1 · Passing/);await check(/Overtake initiated/)})
 cases.push(async()=>{await check(/Car 1 · Defending/);await check(/Car 1 · Racing/)})
 cases.push(async()=>{await check(/Car 1 .* [2-9]\.\d m/);await act('Recover AI');await check(/Recovered car 1/)})
+cases.push(async()=>{await act('Puncture AI tire');await check(/Car 1 · Limp mode/);await act('Puncture AI tire');await check(/Car 1 · Disabled/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

@@ -179,4 +179,20 @@ systems.push({
   if(a.stalled>5)recover(w,a)
  }
 })
+systems.push({
+ init(w){w.action('Puncture AI tire',()=>{
+  const a=w.cars.find(a=>a.s!==w.driver()&&!a.parked)
+  const u=a?.s.hubs.find(u=>!u.flat)
+  if(u){u.flat=true;u.pressure=0}
+ })},
+ plan(w,a){
+  const s=a.s,flats=s.hubs.filter(u=>u.flat||!u.active).length
+  const failed=s.shaftBroken||s.hydrolocked||s.d25?.seized||s.r27?.diffBroken||flats>1
+  a.disabled=!!failed
+  if(failed){a.stop=true;a.reason='Disabled';a.pass=null}
+  else if(flats||s.damage>.08||s.broken.size>2){
+   a.speed=Math.min(a.speed,3.5);a.reason='Limp mode';a.pass=null
+  }
+ }
+})
 // extensions
