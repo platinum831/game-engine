@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **407** ・ 🟡 Partial **9** ・ 🔵 Planned **42** ・ ⚪ Later **3**
+🟢 Available **408** ・ 🟡 Partial **9** ・ 🔵 Planned **41** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -645,7 +645,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Steam Workshop support | Professional publishing | 🟡 Partial |
 | Steam Deck support | Professional publishing | 🟡 Partial |
 | Dedicated launcher creator | Professional publishing | 🟢 Available |
-| Automatic game updater | Professional publishing | 🔵 Planned |
+| Automatic game updater | Professional publishing | 🟢 Available |
 | Incremental game patches | Professional publishing | 🔵 Planned |
 | DLC management | Professional publishing | 🔵 Planned |
 | Asset bundle packaging | Professional publishing | 🔵 Planned |

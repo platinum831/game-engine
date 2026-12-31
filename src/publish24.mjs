@@ -27,6 +27,7 @@ export function edit(g,apply,build){
 <section><b>Steam Workshop</b><label><input name="workshop" type="checkbox">Offer local Workshop import at launch</label><button id="workshop24">Workshop item</button></section>
 <section><b>Steam Deck</b><p>1280×800 layout, controller and balanced rendering. Uses Desktop Mode browser.</p><button id="deck24">Deck ZIP</button></section>
 <section><b>Game launcher</b><label><input type="checkbox" name="launcher">Show on startup</label><label>Heading<input name="heading" maxlength="60"></label><label>Accent<input type="color" name="accent" value="#6ae0bb"></label><label>Launch text<input name="launch" value="Drive"></label></section>
+<section><b>Automatic game updates</b><label>Build number<input name="version" type="number" value="1" min="1" max="99999999" required></label><label>Trusted HTTPS feed<input name="feed" type="url" placeholder="https://…/release.json"></label><p>Publish the release JSON at your trusted URL with CORS enabled. Updates replace scene data on launch.</p><button id="release24">Release JSON</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -133,8 +134,7 @@ hooks.push(async(c,api,g)=>{
     const data=JSON.parse(await f.files[0].text());delete data.publish24
     await api.prepare(data)
     if(!data.objects.some(o=>o.role==='Player'))throw Error('No Player')
-    for(const k of Object.keys(g))delete g[k]
-    Object.assign(g,{...data,publish24:c});close()
+    assignProject(g,data,c);close()
    }catch(e){msg.textContent=e.message}
   }
   button(d,'Use base game',close)
@@ -165,5 +165,44 @@ hooks.push(async(c,api,g)=>{
   const b=button(d,c.launch||'Drive',()=>{g.detailPreset=select.value;d.remove();resolve()})
   b.style.background=c.accent;b.style.color='#102330';b.focus()
  })
+})
+function assignProject(g,data,c){
+ for(const k of Object.keys(g))delete g[k]
+ for(const [k,v] of Object.entries(data))if(!['__proto__','constructor','prototype','publish24'].includes(k))g[k]=v
+ g.publish24=c
+}
+function release(g,c){return {format:'relay-release-1',version:c.version,data:project(g)}}
+tools.push(({read,g,action})=>action('release24',()=>save('release.json',JSON.stringify(release(g,read())))))
+async function resolveUpdate(file,g,c){
+ if(file.format!=='relay-release-1')throw Error('Unsupported release')
+ return file.data
+}
+hooks.unshift(async(c,api,g)=>{
+ if(!c.feed)return
+ const status=document.createElement('div')
+ status.id='updater24';status.style.cssText='position:fixed;top:4px;left:20%;background:#122e3e;color:white;z-index:66;padding:7px'
+ status.textContent='Checking release…';document.body.append(status)
+ const key='relay.release.'+c.feed
+ let file
+ try{
+  const endpoint=new URL(c.feed)
+  if(endpoint.protocol!=='https:')throw Error('HTTPS required')
+  try{file=JSON.parse(localStorage.getItem(key))}catch{}
+  try{
+   const r=await fetch(endpoint,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(5000)})
+   if(!r.ok)throw Error()
+   const remote=await r.json()
+   if(Number.isSafeInteger(remote.version)&&remote.version>(file?.version||c.version))file=remote
+  }catch{if(!file)throw Error('Offline')}
+  if(file?.version>c.version){
+   const update=await resolveUpdate(file,g,c)
+   await api.prepare(update)
+   if(!update.objects.some(o=>o.role==='Player'))throw Error('Player missing')
+   assignProject(g,update,c);c.version=file.version
+   try{localStorage.setItem(key,JSON.stringify({format:'relay-release-1',version:file.version,data:project(g)}))}catch{}
+  }
+  status.textContent='Build '+c.version
+ }catch{status.textContent='Update unavailable · bundled build '+c.version}
+ setTimeout(()=>status.remove(),6000)
 })
 // tools
