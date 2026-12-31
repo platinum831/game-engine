@@ -4,7 +4,7 @@
 
 Browse the 29 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **514** ・ 🟡 Partial **18** ・ 🔵 Planned **14** ・ ⚪ Later **3**
+🟢 Available **515** ・ 🟡 Partial **18** ・ 🔵 Planned **13** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 549 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -776,7 +776,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Visual scripting node editor | Professional scripting, modding and developer tools | 🟢 Available |
 | Custom vehicle behavior scripts | Professional scripting, modding and developer tools | 🟢 Available |
 | Scriptable vehicle physics | Professional scripting, modding and developer tools | 🟢 Available |
-| Mod creation toolkit | Professional scripting, modding and developer tools | 🔵 Planned |
+| Mod creation toolkit | Professional scripting, modding and developer tools | 🟢 Available |
 | Mod creation and loading | Professional scripting, modding and developer tools | 🔵 Planned |
 | Vehicle mod importer | Professional scripting, modding and developer tools | 🔵 Planned |
 | Custom map importer | Professional scripting, modding and developer tools | 🔵 Planned |
