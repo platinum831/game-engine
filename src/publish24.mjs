@@ -24,6 +24,7 @@ export function edit(g,apply,build){
 <section><b>Linux</b><p>Extract the ZIP and run ./Play using a local browser.</p><button id="linux24">Linux ZIP</button></section>
 <section><b>macOS</b><p>Unsigned app bundle. Opens Game.html in the default browser.</p><button id="mac24">macOS ZIP</button></section>
 <section><b>SteamPipe</b><label>App ID<input name="appId" inputmode="numeric"></label><label>Depot ID<input name="depotId" inputmode="numeric"></label><p>Select the Windows kit above. Supply your licensed steam_api64.dll in content and launch Game.exe with --steam.</p><button id="steam24">SteamPipe project</button></section>
+<section><b>Steam Workshop</b><label><input name="workshop" type="checkbox">Offer local Workshop import at launch</label><button id="workshop24">Workshop item</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -102,4 +103,39 @@ tools.push(({read,q,action,html})=>action('steam24',async()=>{
  const content=Object.fromEntries(Object.entries(files).map(([k,v])=>['content/'+k,v]))
  save('SteamPipe.zip',pack({...content,'content/Game.html':html(),'app_build.vdf':config,'README.txt':'Add your licensed Steamworks x64 DLL in content. Configure Game.exe --steam as the Windows launch option. Review the VDF and upload with your authorized SteamPipe account.'}))
 }))
+function screen(title){
+ const d=document.createElement('dialog')
+ d.style.cssText='padding:26px;background:#112535;color:#d7ecfc;max-width:min(560px,90vw);border:1px solid #488293;border-radius:12px'
+ const h=document.createElement('h2');h.textContent=title;d.append(h)
+ document.body.append(d);d.showModal();d.oncancel=e=>e.preventDefault()
+ return d
+}
+function button(parent,label,fn){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.style.margin='7px';parent.append(b);return b
+}
+function project(g){const data=structuredClone(g);delete data.publish24;return data}
+tools.push(({read,g,action})=>action('workshop24',()=>{
+ const app=steamId(read().appId)
+ const vdf='"workshopitem"\n{\n "appid" "'+app+'"\n "publishedfileid" "0"\n "contentfolder" "content"\n "visibility" "2"\n "title" "Relay driving scene"\n}'
+ save('Workshop.zip',pack({'item.vdf':vdf,'content/scene.json':JSON.stringify(project(g)),'README.txt':'Review settings and contentfolder before using SteamCMD workshop_build_item on a private test item. Import subscribed scene.json through the launch menu.'}))
+}))
+hooks.push(async(c,api,g)=>{
+ if(!c.workshop)return
+ await new Promise(resolve=>{
+  const d=screen('Workshop scene'),f=document.createElement('input'),msg=document.createElement('p')
+  msg.textContent='Use only trusted Relay scenes. Select scene.json from an installed item.'
+  f.type='file';f.accept='.json';d.append(msg,f)
+  const close=()=>{d.remove();resolve()}
+  f.onchange=async()=>{
+   try{
+    const data=JSON.parse(await f.files[0].text());delete data.publish24
+    await api.prepare(data)
+    if(!data.objects.some(o=>o.role==='Player'))throw Error('No Player')
+    for(const k of Object.keys(g))delete g[k]
+    Object.assign(g,{...data,publish24:c});close()
+   }catch(e){msg.textContent=e.message}
+  }
+  button(d,'Use base game',close)
+ })
+})
 // tools

@@ -34,6 +34,7 @@ cases.push(async()=>{const data=await download('mac24'),files=unzipSync(data),di
  if(process.env.KITS24)fs.writeFileSync('../Mac24.zip',data)
  await open(files[dir+'Resources/Game.html']);await drive()})
 cases.push(async()=>{await el('#kit24').setInputFiles(path.resolve('windows/Runtime24.zip'));await field('appId').fill('12345');await field('depotId').fill('12346');const files=unzipSync(await download('steam24'));assert.match(Buffer.from(files['app_build.vdf']).toString(),/12346/);assert.ok(files['content/Game.exe']);await open(files['content/Game.html']);await drive()})
+cases.push(async()=>{await field('appId').fill('12345');await field('workshop').check();const files=unzipSync(await download('workshop24'));assert.ok(files['item.vdf']);await game();await el('dialog[open] input').setInputFiles({name:'scene.json',mimeType:'application/json',buffer:Buffer.from(files['content/scene.json'])});await drive()})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)
