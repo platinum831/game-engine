@@ -137,4 +137,23 @@ systems.push({
  },
  read:d=>'Glass '+d.glass.filter(p=>p.lines&&!p.free).length+' cracked · '+d.glass.filter(p=>p.shattered).length+' shattered'
 })
+systems.push({
+ init(d){d.tears=0;d.front=new Set()},
+ actions:{'Pull seam':d=>{
+  const b=d.s.c26.beams.find(b=>!b.broken&&d.front.has(b))||d.s.c26.beams.find(b=>!b.broken)
+  if(b)b.pull27=.12
+ }},
+ step(d,dt){
+  for(const b of d.s.c26.beams){
+   if(b.broken||b.failure25)continue
+   const excess=Math.max(0,Math.max(b.pull27||0,b.strain||0)/(b.yield26||.07)-(d.front.has(b)?.42:.92))
+   b.pull27=Math.max(0,(b.pull27||0)-dt*.4)
+   b.tear27=(b.tear27||0)+excess*excess*dt*65
+   if(b.tear27<1)continue
+   b.failure25='Progressive chassis tear';d.tears++;d.front.delete(b)
+   for(const next of b.near26)if(!next.broken&&!next.failure25)d.front.add(next)
+  }
+ },
+ read:d=>'Torn seams '+d.tears+' · stressed neighbors '+d.front.size
+})
 // extensions
