@@ -24,6 +24,7 @@ cases.push(async()=>{for(const kind of ['Frame','Building','Bridge']){
  await drive('structural',()=>el('[name=structure]').selectOption(kind));await act('Add 50 kN');await wait(new RegExp(kind+' · applied 50 kN'));await wait(/Peak member (?!0\.00)/);await act('Unload');await wait(/applied 0 kN/)
  if(kind!=='Bridge'){await up('w');await click('play')}
 }})
+cases.push(async()=>{await drive('air');await act('Crosswind');await wait(/wind 16 m\/s/);await wait(/Dynamic [1-9]\d\d\./)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

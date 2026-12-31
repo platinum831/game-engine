@@ -18,6 +18,7 @@ export function edit(old,save){
 <label>Coupon<select name="alloy"><option>Steel</option><option>Aluminum</option><option>Concrete</option></select></label><label>Section mm²<input name="area" type="number" min="1" max="10000" value="100" required></label>
 <label>Weld throat mm<input name="throat" type="number" value="4" min=".5" step=".5" max="25" required></label><label>Seam length mm<input name="seam" type="number" min="2" max="500" value="50" required></label>
 <label>Test structure<select name="structure"><option>Bridge</option><option>Frame</option><option>Building</option></select></label>
+<label>Drag coefficient<input name="cd" type="number" min=".1" max="2" value=".36" required step=".01"></label><label>Frontal m²<input name="areaAir" type="number" min=".2" max="15" step=".1" value="2.3" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -183,6 +184,27 @@ lab('structural','Structural load test',w=>{
  w.ticks.push(()=>{
   const r=w.structure.loadTest(kn)
   w.stats.structural=kind+' · applied '+kn+' kN · '+r.failed+'/'+r.members+' failed\nPeak member '+(r.force/1000).toFixed(2)+' kN · shift '+(r.displacement*1000).toFixed(2)+' mm'
+ })
+})
+lab('air','Aerodynamics',w=>{
+ let wind=0
+ w.action('Crosswind',()=>wind=wind?0:16)
+ const flow=new V(),force=new V()
+ const traces=Array.from({length:18},(_,i)=>box(w,i%2?0x5cccec:0xd4f4fd,0,0,0,.03,.03,.55))
+ w.ticks.push(()=>{
+  const s=w.s
+  flow.set(wind,0,0).sub(s.vel)
+  const speed=flow.length(),pressure=.6125*speed*speed
+  const drag=pressure*(w.c.cd||.36)*(w.c.areaAir||2.3)
+  flow.normalize();w.force(force.copy(flow).multiplyScalar(drag))
+  const heading=Math.atan2(flow.x,flow.z)
+  traces.forEach((m,i)=>{
+   const z=(i%3*3+w.time*speed)%9-4.5,x=(i%6<3?-1:1)*(1.1+.6*Math.exp(-z*z*.25))
+   m.rotation.y=heading
+   m.position.set(x,.15+Math.floor(i/6)*.48,z).applyAxisAngle(new V(0,1,0),heading).add(s.mesh.position)
+   m.visible=speed>.4
+  })
+  w.stats.air='Air '+speed.toFixed(1)+' m/s · wind '+wind+' m/s\nDynamic '+pressure.toFixed(1)+' Pa · drag '+drag.toFixed(1)+' N'
  })
 })
 // tools
