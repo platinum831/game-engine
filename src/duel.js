@@ -1050,6 +1050,7 @@ function tools20(){
 }
 import * as living21 from './living21.mjs'
 import * as vehicles22 from './vehicles22.mjs'
+import {specimen} from './structures17.mjs'
 import * as labs23 from './labs23.mjs'
 let trial23
 let mobile22
@@ -1072,6 +1073,10 @@ labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
   for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Decor',side*4,.33,24-4*i,[.25,.66,.25],i%2?'#f1ac32':'#edfafe','Marker'))
   g.objects.push(item('Box','Solid',0,1.6,-22,[9,3.2,1],'#b25235','Impact barrier'))
   idx=0
+ }
+ if(c.structural&&(range||!g.structure17)){
+  g.structure17=specimen(c.structure)
+  if(range&&c.structure==='Bridge')g.land=g.land.map((v,i)=>Math.abs(i%65-32)<6&&Math.floor(i/65)>21&&Math.floor(i/65)<39?-4:v)
  }
  g.labs23=c;build();world()
 })
@@ -1125,7 +1130,7 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
- trial23=labs23.start({g,scene,driver:()=>rig,ground:groundSample,stamp,keys:()=>keys})
+ trial23=labs23.start({g,scene,structure:live17,driver:()=>rig,ground:groundSample,stamp,keys:()=>keys})
  mobile22=vehicles22.start({g,scene,player,meshes,boxes,keys:()=>keys,pad:()=>pad,ground:groundSample,stamp,water:()=>waterLine})
  district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,

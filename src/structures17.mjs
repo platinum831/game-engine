@@ -514,6 +514,11 @@ layers.push(w=>{
  w.updates.push(()=>{w.stats.repairs='Repairs '+repairs})
 })
 // stage
+export function specimen(kind){
+ const c=Object.fromEntries(fields.map(([key,,base])=>[key,Array.isArray(base)?base[0]:base]))
+ c.kind=kind==='Bridge'?'Bridge':'Building';c.walls=kind==='Frame'?'Off':'On';c.z=7
+ return c
+}
 export function simulate(c,api){
  if(!c)return
  const nodes=[],edges=[],stats={},updates=[],hooks=[],onBreak=[],render=[]
@@ -598,7 +603,7 @@ export function simulate(c,api){
    if(n.fixed)continue
    const wind=api.wind?.()
    if(wind)n.v.addScaledVector(wind,.5*wind.length()*h/n.m)
-   n.v.y-=(9.81+(n.extra||0))*h;n.p.addScaledVector(n.v,h)
+   n.v.y-=(9.81+(n.extra||0)+(n.labForce||0)/n.m)*h;n.p.addScaledVector(n.v,h)
   }
   for(const e of edges)e.lambda=0
   for(let pass=0;pass<6;pass++){
@@ -632,6 +637,13 @@ export function simulate(c,api){
  draw()
  let next=0
  return {
+  loadTest(kn){
+   const targets=nodes.filter(n=>!n.fixed)
+   for(const n of targets)n.labForce=kn*1000/targets.length
+   return {members:edges.length,failed:edges.filter(e=>e.broken).length,
+    displacement:Math.max(0,...targets.map(n=>n.p.distanceTo(n.origin))),
+    force:Math.max(0,...edges.map(e=>e.broken?0:e.load||0))}
+  },
   close(){panel.remove()},
   tick(dt){
    w.time+=dt

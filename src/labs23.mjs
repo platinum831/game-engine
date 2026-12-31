@@ -17,6 +17,7 @@ export function edit(old,save){
 <label>Battery Ah<input type="number" name="capacity" value="52" min="1" max="250" required></label>
 <label>Coupon<select name="alloy"><option>Steel</option><option>Aluminum</option><option>Concrete</option></select></label><label>Section mm²<input name="area" type="number" min="1" max="10000" value="100" required></label>
 <label>Weld throat mm<input name="throat" type="number" value="4" min=".5" step=".5" max="25" required></label><label>Seam length mm<input name="seam" type="number" min="2" max="500" value="50" required></label>
+<label>Test structure<select name="structure"><option>Bridge</option><option>Frame</option><option>Building</option></select></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -170,6 +171,18 @@ lab('weld','Welding',w=>{
   const b=joints[index],j=b.weld23
   if(ramp&&!b.broken)j.test+=capacity*.75*dt
   w.stats.weld='Beam '+b.e.a+'–'+b.e.b+' · '+(b.broken?b.reason:'Intact')+'\n'+((Math.abs(b.force||0)+j.test)/1000).toFixed(1)+' / '+(capacity/1000).toFixed(1)+' kN'
+ })
+})
+lab('structural','Structural load test',w=>{
+ if(!w.structure){w.stats.structural='Add a structure or create a new lane';return}
+ const panel=document.querySelector('#live17')
+ if(panel){panel.style.right='325px';panel.open=false}
+ let kn=0
+ w.action('Add 50 kN',()=>kn+=50);w.action('Unload',()=>kn=0)
+ const c=w.g.structure17,kind=c.kind==='Bridge'?'Bridge':c.walls==='Off'?'Frame':'Building'
+ w.ticks.push(()=>{
+  const r=w.structure.loadTest(kn)
+  w.stats.structural=kind+' · applied '+kn+' kN · '+r.failed+'/'+r.members+' failed\nPeak member '+(r.force/1000).toFixed(2)+' kN · shift '+(r.displacement*1000).toFixed(2)+' mm'
  })
 })
 // tools

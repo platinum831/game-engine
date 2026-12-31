@@ -20,6 +20,10 @@ cases.push(async()=>{await drive('brakes');await act('Heat rotors');await wait(/
 cases.push(async()=>{await drive('electric');await act('Short circuit');await wait(/Fuse blown · short · ignition off/);await act('Short circuit');await act('Replace fuse');await wait(/ignition on/);await act('Flat battery');await wait(/ignition off/)})
 cases.push(async()=>{await drive('material');await act('Pull');await wait(/Tension · Fractured/);await act('Compress');await wait(/Compression · Fractured/)})
 cases.push(async()=>{await drive('weld');await act('Next joint');await act('Proof load');await wait(/Lab weld rupture/)})
+cases.push(async()=>{for(const kind of ['Frame','Building','Bridge']){
+ await drive('structural',()=>el('[name=structure]').selectOption(kind));await act('Add 50 kN');await wait(new RegExp(kind+' · applied 50 kN'));await wait(/Peak member (?!0\.00)/);await act('Unload');await wait(/applied 0 kN/)
+ if(kind!=='Bridge'){await up('w');await click('play')}
+}})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
