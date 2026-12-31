@@ -10,6 +10,8 @@ export function configure(old={},save){
  l.innerHTML='<input style="display:inline;width:auto" type="checkbox" name="'+f.id+'"> '+f.label
  l.firstChild.checked=!!old[f.id];section.append(l)
  }
+ d.querySelector('div').innerHTML='<label>Movable cargo · kg <input name="cargo" type="number" min="0" max="600"></label>'
+ d.querySelector('[name=cargo]').value=old.cargo??80
  // fields
  d.querySelector('button').onclick=()=>d.close()
  d.querySelector('#apply31').onclick=()=>{
@@ -214,5 +216,30 @@ add('transfer','Axle and corner load transfer',w=>{
  })
  // Blend load sensitivity only. Suspension contacts provide the actual normal impulse.
  w.tireLoad31=(u,load)=>.75*load+.25*(u.corner31??load)
+})
+add('payload','Movable cargo and mass center',w=>{
+ const kg=T.MathUtils.clamp(+w.cfg.cargo||0,0,600)
+ let rear=true
+ const update=()=>{
+ const s=w.driver();if(!s)return
+ const candidates=s.nodes.filter(u=>u.active&&!u.n.hub)
+ if(!candidates.length)return
+ const ordered=candidates.sort((a,b)=>(rear?1:-1)*(b.n.z-a.n.z))
+ const target=ordered.slice(0,4)
+ for(const u of s.nodes){
+ const prior=u.cargo31||0,next=target.includes(u)?kg/target.length:0
+ u.w=1/Math.max(.01,1/u.w-prior+next);u.cargo31=next;s.mass+=next-prior
+ }
+ s.payload31=true
+ }
+ update()
+ w.action('Shift cargo',()=>{rear=!rear;update()})
+ w.pre.push(()=>{
+ const s=w.driver();if(!s?.payload31)return
+ s.center.set(0,0,0);let mass=0
+ for(const u of s.nodes)if(u.active){s.center.addScaledVector(u.n,1/u.w);mass+=1/u.w}
+ s.center.divideScalar(mass||1)
+ w.stats.payload='Cargo '+kg+' kg · '+(rear?'rear':'front')+' · CG z '+s.center.z.toFixed(3)+' m'
+ })
 })
 // extensions

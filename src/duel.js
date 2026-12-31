@@ -1896,9 +1896,9 @@ rig.detached=adj.length-main.length
 function rigBounds(){let b=new B();for(let u of rig.nodes)if(u.active)b.expandByPoint(u.p);return b.expandByScalar(.15)}
 function rigBasis(rig){let player=rig.mesh
 let x=new V(),z=new V(),pos=new V(),vel=new V(),ref=new V(),mass=0
-for(let u of rig.nodes)if(u.active){const m=rig.c26?1/u.w:u.n.m;mass+=m;ref.addScaledVector(u.n,m);pos.addScaledVector(u.p,m);vel.addScaledVector(u.v,m)}
+for(let u of rig.nodes)if(u.active){const m=rig.c26||rig.payload31?1/u.w:u.n.m;mass+=m;ref.addScaledVector(u.n,m);pos.addScaledVector(u.p,m);vel.addScaledVector(u.v,m)}
 ref.divideScalar(mass);pos.divideScalar(mass);vel.divideScalar(mass)
-for(let u of rig.nodes)if(u.active){const m=rig.c26?1/u.w:u.n.m;x.addScaledVector(u.p,m*(u.n.x-ref.x));z.addScaledVector(u.p,m*(u.n.z-ref.z))}
+for(let u of rig.nodes)if(u.active){const m=rig.c26||rig.payload31?1/u.w:u.n.m;x.addScaledVector(u.p,m*(u.n.x-ref.x));z.addScaledVector(u.p,m*(u.n.z-ref.z))}
 let y=new V().crossVectors(z,x)
 if(y.lengthSq()>.00001&&z.lengthSq()>.00001){
 z.normalize();y.normalize();x.crossVectors(y,z).normalize()
