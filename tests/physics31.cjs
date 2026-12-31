@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const cases=[]
  cases.push(async()=>{await wait(/Native node steps [1-9]/);await wait(/constraints/)})
 cases.push(async()=>{await wait(/Impact workers 2 · batches [1-9]/)})
+cases.push(async()=>{await wait(/Contact resolution [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue

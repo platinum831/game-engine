@@ -80,4 +80,17 @@ add('threads','Parallel impact prediction',w=>{
  t=Infinity;pending=2;pool.forEach((worker,j)=>worker.postMessage(jobs[j]))
  })
 })
+add('refine','Adaptive contact resolution',w=>{
+ const base=w.substeps
+ let n=0,min=Infinity,max=0
+ w.substeps=dt=>{
+ n=base(dt)
+ for(const s of w.fleet)if(!s.asleep19)for(const u of s.nodes)
+ n=Math.max(n,Math.min(24,Math.ceil(dt*u.v.length()/Math.max(.01,u.n.r*.4))))
+ if(w.risk31<.16&&!w.cfg.lock)n=Math.max(10,n)
+ min=Math.min(n,min);max=Math.max(n,max)
+ w.stats.refine='Contact resolution '+n+' · range '+min+'–'+max
+ return n
+ }
+},['adaptive'])
 // extensions
