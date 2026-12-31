@@ -161,4 +161,20 @@ tools.push(({bar,geo,insert})=>{
  })
  btn(d,'insert30','Insert solid',()=>{d.close();insert(choose.value)})
 })
+tools.push(({view,playing})=>{
+ view.addEventListener('dragover',e=>{e.preventDefault();view.style.outline='2px solid #75dfcc'})
+ view.addEventListener('dragleave',()=>view.style.outline='')
+ view.addEventListener('drop',async e=>{
+ e.preventDefault();view.style.outline=''
+ for(const file of e.dataTransfer.files){
+ if(playing())return
+ const ext=file.name.split('.').pop().toLowerCase()
+ if(!['glb','json'].includes(ext)){alert('Drop GLB models or Relay JSON projects.');continue}
+ if(ext==='json'&&!confirm('Open '+file.name+' as a project?'))continue
+ const dt=new DataTransfer();dt.items.add(file)
+ const input=$(ext==='json'?'file':'model')
+ input.files=dt.files;await input.onchange({target:input})
+ }
+ })
+})
 // extensions
