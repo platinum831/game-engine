@@ -9,6 +9,15 @@ extern "C" { int _fltused=0; }
 static double nodes[350*7], beams[3200*10];
 EXPORT double* positions(){return nodes;}
 EXPORT double* links(){return beams;}
+// Predict unconstrained node positions from xyz, velocity and inverse mass.
+EXPORT int predict(int count,double h){
+ if(count<0||count>350||!(h>0))return -1;
+ for(int i=0;i<count;i++){
+  double *p=nodes+7*i;
+  for(int j=0;j<3;j++)p[j]+=h*p[3+j];
+ }
+ return count;
+}
 EXPORT int solve(int count,int num,double h){
  if(count<0||count>350||num<0||num>3200||!(h>0))return -1;
  int steps=0;

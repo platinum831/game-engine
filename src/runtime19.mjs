@@ -39,9 +39,12 @@ export function editor(old,save){
  }
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()
 }
+import {attach} from './physics31.mjs'
 export function start(c,api){
+ const available=features.slice()
+ c=attach(c,api,available)
  if(c?.regression)c={...c,bench:true}
- const active=features.filter(t=>c?.[t.id])
+ const active=available.filter(t=>c?.[t.id])
  if(!active.length)return
  const hud=document.createElement('details')
  hud.open=true;hud.id='live19'
@@ -68,6 +71,7 @@ export function start(c,api){
 }
 add('native','C++ beam solver',w=>{
  const core=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(wasm),s=>s.charCodeAt(0)))).exports
+ w.native31=core
  const x=new Float64Array(core.memory.buffer,core.positions(),350*7)
  const y=new Float64Array(core.memory.buffer,core.links(),3200*10)
  let solved=0,fallback=0

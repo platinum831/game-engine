@@ -1,0 +1,24 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1500,height:950},deviceScaleFactor:.5}),errors=[]
+ p.setDefaultTimeout(18000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('dialog',d=>d.accept())
+ const el=id=>p.locator('#'+id),click=id=>el(id).click(),act=t=>el('live19').getByText(t,{exact:true}).click()
+ const wait=async re=>{try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#live19 div')?.textContent),re.source)}catch(e){console.log(await el('live19').innerText({timeout:700}));throw e}}
+ const drive=async()=>{await p.keyboard.down('w');await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent));await p.keyboard.up('w')}
+ const cases=[]
+ cases.push(async()=>{await wait(/Native node steps [1-9]/);await wait(/constraints/)})
+// scenarios
+ for(const [i,test] of cases.entries()){
+ if(process.argv[2]&&+process.argv[2]!==i+1)continue
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+ await click('fresh');await click('perf19');await click('range19');await click('physicsBtn31')
+ await p.locator('#physics31 input[type=checkbox]').nth(i).check()
+ await click('apply31');await click('play');await drive();await test()
+ await click('play');assert.deepEqual(errors,[]);console.log('Physics',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()

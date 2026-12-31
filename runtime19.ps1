@@ -1,7 +1,7 @@
 param([string]$Zig='zig')
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-& $Zig c++ -target wasm32-freestanding -nostdlib '-Wl,--no-entry' '-Wl,--export=positions' '-Wl,--export=links' '-Wl,--export=solve' -fno-exceptions -ffp-contract=off -O3 src/runtime19.cpp -o "$env:TEMP/relay19.wasm"
+& $Zig c++ -target wasm32-freestanding -nostdlib '-Wl,--no-entry' '-Wl,--export=positions' '-Wl,--export=links' '-Wl,--export=solve' '-Wl,--export=predict' -fno-exceptions -ffp-contract=off -O3 src/runtime19.cpp -o "$env:TEMP/relay19.wasm"
 if($LASTEXITCODE){throw 'Wasm compile failed'}
 $encoded=[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:TEMP/relay19.wasm"))
 [IO.File]::WriteAllText("$PSScriptRoot/src/kernel19.mjs","export const wasm='$encoded'`n")

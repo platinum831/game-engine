@@ -4,7 +4,7 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **550** ・ 🟡 Partial **16** ・ 🔵 Planned **153** ・ ⚪ Later **3**
+🟢 Available **551** ・ 🟡 Partial **16** ・ 🔵 Planned **152** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 722 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -826,7 +826,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Native C++ physics core | Next-generation physics engine | 🔵 Planned |
+| Native C++ physics core | Next-generation physics engine | 🟢 Available |
 | Multithreaded physics calculations | Next-generation physics engine | 🔵 Planned |
 | Adaptive physics substeps | Next-generation physics engine | 🔵 Planned |
 | Deterministic simulation mode | Next-generation physics engine | 🔵 Planned |

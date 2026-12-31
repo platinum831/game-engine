@@ -1149,6 +1149,10 @@ townButton.onclick=()=>living21.edit(g.living21,(c,town)=>{
  if(town&&c.scenario)living21.generate(g,c,item)
  g.living21=c;build();world()
 })
+import {configure as configure31} from './physics31.mjs'
+const physicsButton=document.createElement('button')
+physicsButton.textContent='Physics 31';physicsButton.id='physicsBtn31';perfButton.after(physicsButton)
+physicsButton.onclick=()=>configure31(g.physics31,c=>{checkpoint();g.physics31=c})
 perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  checkpoint()
  if(range){
@@ -2061,7 +2065,8 @@ if(r.abs&&!s.lock&&Math.abs(u.slip)>.2&&u.slip*u.v.dot(u.axis)<0&&s.speed>3)brak
 u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(u.bearingDrag26||0)+(powered&&!s.gas?24:1))*h/I)
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)
 }
-u.p.addScaledVector(u.v,h)}
+if(!perf?.predict31)u.p.addScaledVector(u.v,h)}
+perf?.predict31?.(s,h)
 for(let b of s.beams){if(b.e.springKind==='Air'&&!b.broken)P4.airHeight(b,s===rig?Number(!!keys.PageUp)-Number(!!keys.PageDown):0,h)
 b.lambda=0;b.previous=b.a.old.distanceTo(b.b.old)}
 if(!perf?.solve?.(s,h))for(let iter=0;iter<4;iter++)for(let b of s.beams){
