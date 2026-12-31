@@ -13,7 +13,8 @@ export function edit(old,save){
  #labs23 button{margin:10px 5px 0 0}#range23{background:#80ebc3;color:#163043}
  </style><h2>Simulation laboratories</h2><p>Apply to a Player rig or replace this scene with a dedicated test lane. Press Play and drive with WASD. R resets the trial. Values are simulation estimates.</p>
  <article>${labs.map(l=>'<label><input type="checkbox" name="'+l.id+'">'+l.title+'</label>').join('')}
- <!-- fields --></article>
+ <label>Rotor start °C<input name="temp" type="number" min="20" max="900" required value="25"></label>
+<!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
  for(const e of inputs)if(old?.[e.name]!=null)e[e.type==='checkbox'?'checked':'value']=old[e.name]
@@ -96,6 +97,23 @@ lab('failure','Engine failure',w=>{
   const factor=fault==='Snap shaft'||fault==='Seized'?0:fault==='Drop cylinder'?.75+.05*Math.sin(w.time*40):clamp(oil/2,0,1)*clamp((145-temp)/30,0,1)
   w.torque*=factor
   w.stats.failure=fault+' · output '+Math.round(factor*100)+'%\nOil '+oil.toFixed(1)+' bar · coolant '+temp.toFixed(1)+' °C'
+ })
+})
+lab('brakes','Brake lab',w=>{
+ let temp=w.c.temp??25,start,stopped,peak=0
+ w.action('Heat rotors',()=>temp=620);w.action('Cool rotors',()=>temp=25)
+ w.ticks.push(dt=>{
+  const v=w.v,braking=w.keys().Space||w.s.braking
+  if(braking&&start==null&&v>.7){start=w.distance;peak=v;stopped=null}
+  if(start!=null){
+   if(v<.25){stopped=w.distance-start;start=null}
+   else if(!braking)start=null
+  }
+  const work=braking?Math.max(0,-w.a)*w.mass*v:0
+  temp+=dt*(work/11000-(temp-20)*(.018+.002*v))
+  const fade=clamp((temp-320)/520,0,.82)
+  w.brake*=1-fade
+  w.stats.brakes=temp.toFixed(1)+' °C · fade '+Math.round(fade*100)+'%\n'+(start!=null?'Braking '+(w.distance-start).toFixed(2)+' m':stopped!=null?'Stopped '+stopped.toFixed(2)+' m from '+(peak*3.6).toFixed(1)+' km/h':'Press Space above 3 km/h')
  })
 })
 // tools
