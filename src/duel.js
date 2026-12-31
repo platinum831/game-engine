@@ -169,7 +169,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){dev20.runTest(dt,keys);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -1050,6 +1050,8 @@ function tools20(){
 }
 import * as living21 from './living21.mjs'
 import * as vehicles22 from './vehicles22.mjs'
+import * as labs23 from './labs23.mjs'
+let trial23
 let mobile22
 let district21
 const perfButton=document.createElement('button')
@@ -1060,6 +1062,19 @@ const townButton=document.createElement('button')
 townButton.id='world21';townButton.textContent='Living world';devButton.after(townButton)
 const garage22=document.createElement('button')
 garage22.id='garage22';garage22.textContent='Vehicles';townButton.after(garage22)
+const labsButton=document.createElement('button')
+labsButton.id='labsButton23';labsButton.textContent='Labs';garage22.after(labsButton)
+labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
+ checkpoint()
+ if(range){
+  g=project();g.title='Relay proving ground';g.soil='Rigid';g.land=Array(4225).fill(0)
+  g.objects=[{...item('Rig','Player',0,.16,20,[1,1,1],'#ea8d35','Test vehicle'),rig:demoRig()}]
+  for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Decor',side*4,.33,24-4*i,[.25,.66,.25],i%2?'#f1ac32':'#edfafe','Marker'))
+  g.objects.push(item('Box','Solid',0,1.6,-22,[9,3.2,1],'#b25235','Impact barrier'))
+  idx=0
+ }
+ g.labs23=c;build();world()
+})
 garage22.onclick=()=>vehicles22.choose(g.objects.find(o=>o.role==='Player'),(type,color,course)=>{
  checkpoint()
  if(course){
@@ -1110,6 +1125,7 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
+ trial23=labs23.start({g,scene,driver:()=>rig,ground:groundSample,stamp,keys:()=>keys})
  mobile22=vehicles22.start({g,scene,player,meshes,boxes,keys:()=>keys,pad:()=>pad,ground:groundSample,stamp,water:()=>waterLine})
  district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
@@ -1198,7 +1214,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
-mobile22?.close();mobile22=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
+trial23?.close();trial23=null;mobile22?.close();mobile22=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
 live16?.close();live16=null
@@ -1859,6 +1875,7 @@ s.inputRPM=rpm*ratio
 torque*=1-(s.loss16||0)
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque+drive14.motor(s.mechanics14,s.gas))
+torque*=s.lab23?.torque??1
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum

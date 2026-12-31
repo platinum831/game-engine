@@ -1,0 +1,101 @@
+import * as T from 'three'
+const labs=[],V=T.Vector3,clamp=T.MathUtils.clamp
+function lab(id,title,setup){labs.push({id,title,setup})}
+export function edit(old,save){
+ const d=document.createElement('dialog')
+ d.id='labs23'
+ d.innerHTML=`<style>
+ #labs23{background:#102330;color:#e9f6ff;padding:20px;width:min(740px,94vw);max-height:88vh;overflow:auto;border:1px solid #496575;border-radius:12px}
+ #labs23 article{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #labs23 label{display:flex;align-items:center;gap:8px;background:#213a49;color:#dbefff;padding:7px;margin:0}
+ #labs23 input,#labs23 select{width:100px;margin-left:auto}
+ #labs23 input[type=checkbox]{width:16px;accent-color:#80ebc3;margin:0}
+ #labs23 button{margin:10px 5px 0 0}#range23{background:#80ebc3;color:#163043}
+ </style><h2>Simulation laboratories</h2><p>Apply to a Player rig or replace this scene with a dedicated test lane. Press Play and drive with WASD. R resets the trial. Values are simulation estimates.</p>
+ <article>${labs.map(l=>'<label><input type="checkbox" name="'+l.id+'">'+l.title+'</label>').join('')}
+ <!-- fields --></article>
+ <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
+ const inputs=[...d.querySelectorAll('[name]')]
+ for(const e of inputs)if(old?.[e.name]!=null)e[e.type==='checkbox'?'checked':'value']=old[e.name]
+ d.onclick=e=>{
+  if(e.target.tagName!=='BUTTON')return
+  const id=e.target.id
+  if(id==='all23'||id==='none23'){for(const t of inputs)if(t.type==='checkbox')t.checked=id==='all23';return}
+  if(id!=='cancel23'){
+   if(inputs.some(t=>!t.reportValidity()))return
+   save(Object.fromEntries(inputs.map(t=>[t.name,t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value])),id==='range23')
+  }
+  d.close()
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+function box(w,color,x,y,z,a,b,c,parent=w.root){
+ const m=new T.Mesh(new T.BoxGeometry(a,b,c),new T.MeshStandardMaterial({color}))
+ m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m
+}
+export function start(api){
+ const c=api.g.labs23,active=labs.filter(l=>c?.[l.id])
+ if(!active.length)return
+ const hud=document.createElement('section'),root=new T.Group(),ticks=[],clean=[],rows=[],stats={}
+ api.scene.add(root)
+ hud.id='live23';hud.style.cssText='position:fixed;right:10px;top:81px;width:302px;z-index:46;background:#0c202ef5;border:1px solid #4b697b;border-radius:10px;color:#daefef;max-height:65vh;overflow:auto;padding:10px;font:12px/1.55 system-ui'
+ hud.innerHTML='<strong>TEST LANE</strong> <button>Save report</button><div></div>'
+ document.body.append(hud)
+ const panels=[]
+ const w={...api,c,root,ticks,clean,stats,time:0,distance:0,torque:1,brake:1,grip:1,
+  force(v){for(const n of w.s.nodes)if(n.active)n.v.addScaledVector(v,w.dt/Math.max(1,w.mass))},
+  action(label,fn){
+   const b=document.createElement('button');b.textContent=label;b.style.margin='2px';b.onclick=()=>{b.blur();fn()};w.panel.append(b);return b
+  }
+ }
+ hud.querySelector('button').onclick=()=>{
+  const a=document.createElement('a');a.download='Relay-lab.json'
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({project:api.g.title,settings:c,rows,stats})],{type:'application/json'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ const s=api.driver()
+ if(!s)hud.lastChild.textContent='Select a soft-body Player rig or use New test lane.'
+ else{
+  w.s=s;w.mass=s.nodes.reduce((a,n)=>a+n.n.m,0)
+  for(const l of active){
+   const panel=w.panel=document.createElement('details')
+   panel.open=true;panel.style.cssText='padding:7px 0;border-top:1px solid #39535f'
+   panel.innerHTML='<summary style="color:#87e4c2;cursor:pointer">'+l.title+'</summary><div style="white-space:pre-line"></div>'
+   hud.lastChild.append(panel);panels.push([l.id,panel.querySelector('div')]);l.setup(w)
+  }
+ }
+ let next=0,previous=0
+ return {step(dt){
+  if(!s||api.driver()!==s)return
+  w.dt=dt;w.time+=dt;w.v=s.speed||0;w.a=clamp((w.v-previous)/dt,-250,250);previous=w.v
+  w.distance+=w.v*dt;w.torque=w.brake=w.grip=1
+  for(const fn of ticks)fn(dt)
+  s.lab23=w
+  if(w.time>=next){
+   next=w.time+.1
+   for(const [id,node] of panels)node.textContent=stats[id]||'Measuring…'
+   rows.push({seconds:w.time,speed:w.v,distance:w.distance,rpm:s.rpm,torque:w.torque,braking:w.brake,...stats})
+   if(rows.length>3600)rows.shift()
+  }
+ },close(){
+  if(s)delete s.lab23
+  for(const f of clean)f()
+  hud.remove();root.removeFromParent();root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
+ }}
+}
+lab('failure','Engine failure',w=>{
+ let fault='Healthy',oil=4,temp=88
+ for(const f of ['Drop cylinder','Oil leak','Coolant loss','Snap shaft','Repair'])w.action(f,()=>{
+  fault=f==='Repair'?'Healthy':f
+  if(f==='Repair'){oil=4;temp=88}
+ })
+ w.ticks.push(dt=>{
+  if(fault==='Oil leak')oil=Math.max(0,oil-dt*(1+w.s.rpm/3000))
+  temp+=dt*(fault==='Coolant loss'?12+w.s.rpm/500:Math.min(0,88-temp))
+  if(oil<.25||temp>145)fault='Seized'
+  const factor=fault==='Snap shaft'||fault==='Seized'?0:fault==='Drop cylinder'?.75+.05*Math.sin(w.time*40):clamp(oil/2,0,1)*clamp((145-temp)/30,0,1)
+  w.torque*=factor
+  w.stats.failure=fault+' · output '+Math.round(factor*100)+'%\nOil '+oil.toFixed(1)+' bar · coolant '+temp.toFixed(1)+' °C'
+ })
+})
+// tools

@@ -1,0 +1,27 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950},deviceScaleFactor:.6}),errors=[]
+ p.on('dialog',d=>d.accept());p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.setDefaultTimeout(12000)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click(),down=k=>p.keyboard.down(k),up=k=>p.keyboard.up(k)
+ const act=name=>el('#live23').getByText(name,{exact:true}).click()
+ const wait=async re=>{try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#live23')?.textContent),re.source,{timeout:18000})}catch(e){console.log(await el('#live23').textContent({timeout:800}));throw e}}
+ async function drive(id,setup){
+  await click('fresh');await click('labsButton23');await el('#labs23 [name='+id+']').check()
+  if(setup)await setup()
+  await click('range23');await click('play');await down('w')
+  await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
+ }
+ const cases=[]
+cases.push(async()=>{await drive('failure');await act('Drop cylinder');await wait(/output [78]\d%/);await act('Oil leak');await wait(/Seized · output 0%/);await act('Repair');await wait(/Healthy · output 100%/)})
+// cases
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+ for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
+  await test();for(const k of ['w','a','d','Space'])await up(k)
+  await click('play');assert.equal(await el('#live23').count(),0);assert.deepEqual(errors,[])
+  console.log('Lab',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()
