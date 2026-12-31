@@ -26,6 +26,7 @@ cases.push(async()=>{await act('Detach panel');await act('Strike glass');await c
  await p.waitForFunction(()=>document.querySelector('#name').value==='Damaged rig')
  await click('play');await p.click('#live27 summary');await check(/Damage restored/);await check(/Panels 1 free/);await check(/1 cracked/)})
 cases.push(async()=>{await act('Door');await act('Wind tunnel');await check(/Crosswind 20 .*lateral -?\d{2,}/);await check(/hinge yaw -?[1-9]/)})
+cases.push(async()=>{await act('Nail puncture');await check(/Slow leaks 1 · air 9\d%/);await act('Service wheels');await check(/Slow leaks 0 · air 100%/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

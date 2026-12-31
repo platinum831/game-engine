@@ -213,7 +213,7 @@ function replaceGlass(d){
 }
 function tires(d){
  for(const u of d.s.hubs){
-  u.air=1;u.pressure=u.n.psi||d.s.def.psi||32;u.heat=24;u.wear=0
+  u.leak27=0;u.air=1;u.pressure=u.n.psi||d.s.def.psi||32;u.heat=24;u.wear=0
   u.failure='';u.punctured=u.flat=u.crack26=false
   u.bend26=u.wall25=u.cord25=u.bearing26=u.bearingDrag26=0;u.grit26=false
  }
@@ -286,5 +286,20 @@ systems.push({
   d.yawMoment=moment
  },
  read:d=>'Crosswind '+d.gust+' m/s · lateral '+Math.round(d.s.d25.side||0)+' N · hinge yaw '+Math.round(d.yawMoment)+' Nm'
+})
+systems.push({
+ actions:{'Nail puncture':d=>{const u=d.s.hubs.find(u=>!u.flat&&!u.leak27);if(u)u.leak27=.035}},
+ step(d,dt){
+  for(const u of d.s.hubs)if(!u.flat){
+   if(u.impact26>10&&!u.crack26)u.leak27=Math.max(u.leak27||0,.06)
+   if(!u.leak27)continue
+   u.air=(u.air??1)*Math.exp(-u.leak27*dt)
+   u.failure='Slow leak'
+   if(u.air<.08){u.flat=true;u.pressure=0;u.failure='Flat'}
+  }
+ },
+ save(d,x){x.leaks=d.s.hubs.map(u=>u.leak27||0)},
+ load(d,x){d.s.hubs.forEach((u,i)=>u.leak27=x.leaks?.[i]||0)},
+ read:d=>'Slow leaks '+d.s.hubs.filter(u=>u.leak27&&!u.flat).length+' · air '+Math.round(100*Math.min(1,...d.s.hubs.map(u=>u.air??1)))+'%'
 })
 // extensions
