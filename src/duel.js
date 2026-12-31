@@ -1892,7 +1892,7 @@ player.position.copy(pos);rig.vel=vel;rig.speed=vel.length()
 function power(dt,s){
 let r=s.def
 s.gas=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+pad.power,-1,1)
-s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft||pad.hand>.05
+s.braking=keys.Space||pad.brake;if(s===rig)studio29.control(s);s.lock=keys.ShiftLeft||pad.hand>.05
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
 if(s.ai21&&s!==rig){s.gas=s.ai21.gas;s.braking=s.ai21.brake;input=s.ai21.turn}

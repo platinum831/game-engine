@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -217,4 +217,52 @@ systems.push({
   })
  }
 })
+tools.push(({cfg,q,action})=>{
+ const graph=cfg.graph??={events:[],effects:[]}
+ function draw(){
+  for(const [id,items,kind] of [['from29',graph.events,'event'],['to29',graph.effects,'effect']]){
+   const box=q(id);box.replaceChildren()
+   items.forEach((node,i)=>{
+    const card=document.createElement('div')
+    card.style.cssText='padding:10px;background:#102136;border:1px solid #569d9f;border-radius:8px;margin:4px 0'
+    const select=document.createElement('select')
+    const choices=kind==='event'?['speed','time','damage','score']:['Message','Brake','Throttle']
+    for(const key of choices)select.add(new Option(key,key))
+    select.value=node.key;select.onchange=()=>node.key=select.value
+    const value=document.createElement('input');value.style.width='95px';value.value=node.value
+    value.oninput=()=>node.value=value.value
+    if(kind==='event'){
+     const wire=document.createElement('select')
+     for(const effect of graph.effects)wire.add(new Option('#'+effect.id,effect.id))
+     wire.value=node.to;wire.onchange=()=>node.to=+wire.value
+     card.append(select,' > ',value,' → ',wire)
+    }else card.append('#'+node.id+' ',select,value)
+    button(card,'remove'+kind+i,'×',()=>{items.splice(i,1);draw()})
+    box.append(card)
+   })
+  }
+ }
+ action('effect29',()=>{graph.effects.push({id:Math.max(0,...graph.effects.map(e=>e.id))+1,key:'Message',value:'Moving'});draw()})
+ action('condition29',()=>{graph.events.push({key:'speed',value:'0.25',to:graph.effects[0]?.id||1});draw()})
+ draw()
+})
+function effect(w,key,value){
+ if(key==='Message')w.stats.graph=String(value)
+ if(key==='Brake')w.brake=true
+ if(key==='Throttle')w.gas=clamp(+value||0,-1,1)
+}
+systems.push({
+ tick(w){
+  const g=w.cfg.graph,s=state(w)
+  w.brake=false;w.gas=null;w.stats.graph=''
+  for(const node of g?.events||[]){
+   const output=g.effects.find(e=>e.id===node.to)
+   if(output&&s[node.key]>Number(node.value))effect(w,output.key,output.value)
+  }
+ }
+})
+export function control(s){
+ if(session?.gas!=null)s.gas=session.gas
+ if(session?.brake)s.braking=true
+}
 // extensions
