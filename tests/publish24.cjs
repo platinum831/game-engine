@@ -19,6 +19,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const game=async()=>{await click('apply24');await open(await download('export'))}
  const moving=()=>p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
  const drive=async()=>{await p.keyboard.down('w');await moving();await p.keyboard.up('w')}
+ async function simulatePad(pad){
+ await p.addInitScript(data=>{
+  window.simPad=data
+  const device={id:'Test controller',connected:true,get axes(){return window.simPad.axes},get buttons(){return window.simPad.buttons.map(value=>({value,pressed:value>.5}))},vibrationActuator:{playEffect(type,params){window.feedback24={type,...params};return Promise.resolve('complete')}}}
+  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
+ },pad)
+}
  const cases=[]
 cases.push(async()=>{await el('#kit24').setInputFiles(path.resolve('windows/Runtime24.zip'))
  const archive=await download('windows24'),files=unzipSync(archive)
@@ -43,6 +50,7 @@ cases.push(async()=>{const pack=JSON.parse(await download('dlc24'));pack.data.ti
 cases.push(async()=>{await click('back24');await click('perf19');await el('#runtime19 [name=assets]').check();await click('range19');await click('publishButton24');const data=await download('bundle24'),files=unzipSync(data);assert.equal(Object.keys(files).filter(k=>k.startsWith('assets/')).length,1);await el('#assets24').setInputFiles({name:'pack.zip',mimeType:'application/zip',buffer:data});await open(await download('restore24'));await drive();await el('#live19 div').filter({hasText:'Async textures 24'}).waitFor()})
 cases.push(async()=>{await field('locale').fill('es');await click('translate24');await el('#publish24 output').filter({hasText:'es'}).waitFor();await game();await drive();await el('#hud').filter({hasText:'Espacio frenar'}).waitFor()})
 cases.push(async()=>{await field('contrast').check();await field('scaleHUD').fill('150');await field('captions').check();await game();await drive();await p.keyboard.down('Space');await el('#captions24').filter({hasText:'Braking'}).waitFor();await p.keyboard.up('Space');assert.equal(await el('#hud').evaluate(e=>getComputedStyle(e).fontSize),'24px')})
+cases.push(async()=>{await simulatePad({axes:[0,0],buttons:[0,0,0,1]});await field('mapping').check();await field('gas').fill('3');await game();await moving()})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)

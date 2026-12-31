@@ -952,6 +952,7 @@ scene.add(worldGroup)
 const clamp=T.MathUtils.clamp
 function padDevice(){try{return Array.from(navigator.getGamepads?.()||[]).find(p=>p)}catch{return null}}
 function padState(){
+const mapped=publish24.controls(g.publish24);if(mapped)return mapped
 let p=g.pad==='Keyboard'?null:padDevice()
 if(!p)return {turn:0,power:0,brake:false,jump:false}
 let dead=v=>Math.abs(v)>g.dead?v:0,axis=n=>p.axes[Math.round(n)]||0,btn=i=>p.buttons[i]?.value||0

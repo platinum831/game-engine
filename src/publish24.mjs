@@ -33,6 +33,13 @@ export function edit(g,apply,build){
 <section><b>Asset bundles</b><p>ZIP the scene and deduplicate embedded resources. Rebuild a standalone game from a trusted bundle.</p><button id="bundle24">Bundle</button><input type="file" id="assets24" accept=".zip"><button id="restore24">Build bundle</button></section>
 <section><b>Localization</b><label>Language code<input name="locale" placeholder="auto" maxlength="12"></label><p>Edit language → source text → translation. Applies to driving HUD and launcher.</p><textarea name="translations">{"es":{"WASD drive":"WASD conducir","Space brake":"Espacio frenar","R reset":"R reiniciar","Drive":"Conducir"}}</textarea><button id="translate24">Check translations</button></section>
 <section><b>Accessibility</b><label>HUD scale %<input type="number" name="scaleHUD" value="100" min="80" max="200"></label><label><input type="checkbox" name="contrast">High contrast</label><label><input type="checkbox" name="motion">Reduce motion</label><label><input type="checkbox" name="captions">Driving captions</label></section>
+<section><b>Controller mapping</b><label><input type="checkbox" name="mapping">Use custom controls</label>
+<label>Controller index<input type="number" min="0" max="15" value="0" name="padIndex"></label>
+<label>Steering axis<input type="number" min="0" max="63" value="0" name="axis"></label>
+<label>Throttle button<input type="number" min="0" max="127" value="7" name="gas"></label>
+<label>Reverse button<input type="number" min="0" max="127" value="6" name="reverse"></label>
+<label>Brake button<input type="number" min="0" max="127" value="1" name="brake"></label>
+<label>Dead zone %<input type="number" min="0" max="50" value="10" name="dead"></label><button id="detect24">Inspect devices</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -335,4 +342,17 @@ hooks.push((c,api,g)=>{
   document.body.append(captions)
  }
 })
+tools.push(({say,action})=>action('detect24',()=>say(Array.from(navigator.getGamepads?.()||[]).flatMap((p,i)=>p?[i+' '+p.id+' · axes '+p.axes.map(a=>a.toFixed(2)).join(', ')+' · active buttons '+p.buttons.flatMap((b,j)=>b.pressed?[j]:[]).join(', ')]:[]).join(' / ')||'No input detected. Press a button and retry.')))
+const controls24=[]
+export function controls(c){
+ if(!c)return
+ const devices=Array.from(navigator.getGamepads?.()||[]),p=devices[c.padIndex||0]
+ if(!p)return
+ const axis=i=>p.axes[i]||0,btn=i=>p.buttons[i]?.value||0
+ const out={turn:axis(c.axis),power:btn(c.gas)-btn(c.reverse),brake:btn(c.brake)>.5,jump:btn(0)>.5}
+ let enabled=c.mapping
+ for(const fn of controls24)if(fn(c,out,p,axis,btn,devices))enabled=true
+ out.turn=Math.abs(out.turn)<c.dead/100?0:out.turn
+ if(enabled)return out
+}
 // tools
