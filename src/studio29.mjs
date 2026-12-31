@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -164,4 +164,39 @@ systems.push({
  tick(w){if(w.single){w.stepping=true;w.paused=true;w.single=false;w.stats.debug='Stepped · '+inspect(state(w))}}
 })
 export function stepping(){const result=session?.stepping;if(session)session.stepping=false;return result}
+function diagnostics(src){
+ const errors=[],stack=[]
+ src.split('\n').forEach((line,i)=>{
+  const text=line.replace(/"(?:\\.|[^"\\])*"/g,'""').split('//')[0]
+  const report=msg=>errors.push('Line '+(i+1)+' · '+msg)
+  if(text.replace(/""/g,'').includes('"'))report('Unclosed string')
+  for(const ch of text){
+   if('{(['.includes(ch))stack.push({ch,i})
+   if('})]'.includes(ch)&&stack.pop()?.ch!=='{(['['})]'.indexOf(ch)])report('Unmatched '+ch)
+  }
+  if(/output\.\w+\s*=/.test(text)&&!/[;} ]$/.test(text.trim()))report('Expected ;')
+  for(const m of text.matchAll(/output\.(\w+)/g))if(!['item','message','points','next','win'].includes(m[1]))report('Unknown output '+m[1])
+ })
+ for(const {ch,i} of stack)errors.push('Line '+(i+1)+' · Unclosed '+ch)
+ return errors
+}
+tools.push(({q})=>{
+ const src=q('source29'),pre=q('syntax29')
+ function paint(){
+  const errors=diagnostics(src.value)
+  q('errors29').textContent=errors.join(' / ')||'Syntax checks passed'
+  q('errors29').style.color=errors.length?'#ffab8b':'#89efc1'
+  pre.replaceChildren()
+  src.value.split('\n').forEach((line,i)=>{
+   pre.append((i+1)+'  ')
+   for(const word of line.split(/(\/\/.*|"(?:\\.|[^"\\])*"|\b(?:using|public|class|void|override|if|return|else|double|int|bool|true|false|[0-9]+)\b)/)){
+    const span=document.createElement('span');span.textContent=word
+    span.style.color=word.startsWith('//')?'#8abb9c':word.startsWith('"')?'#ffcf82':/^(using|public|class|void|override|if|return|else|double|int|bool|true|false|[0-9]+)$/.test(word)?'#adadff':'#e1efff'
+    pre.append(span)
+   }
+   pre.append('\n')
+  })
+ }
+ src.addEventListener('input',paint);paint()
+})
 // extensions
