@@ -336,4 +336,23 @@ systems.push({
  }},
  read:d=>'Bump stop peak '+Math.round(d.stop*100)+'%'
 })
+systems.push({
+ init(d){d.locked=d.diffBroken=false;d.diffStress=0},
+ actions:{
+  'Lock differential':d=>{if(!d.diffBroken)d.locked=!d.locked},
+  'Shock axle':d=>{if(d.locked)d.diffStress+=1}
+ },
+ step(d,dt){
+  if(d.locked){
+   const driven=d.s.hubs.filter(u=>u.active&&u.n.drive).map(u=>u.omega)
+   const spread=driven.length?Math.max(...driven)-Math.min(...driven):0
+   d.diffStress+=dt*(Math.max(0,spread-18)*.012+Math.abs(d.s.steer)*d.s.speed*.004)
+   if(d.diffStress>=1){d.diffBroken=true;d.locked=false}
+  }
+  if(d.diffBroken)d.s.perWheel=0
+ },
+ save(d,x){x.diff=d.diffBroken},
+ load(d,x){d.diffBroken=!!x.diff},
+ read:d=>'Differential '+(d.diffBroken?'broken':d.locked?'locked':'normal')+' · torque '+Math.round(d.s.perWheel||0)+' Nm'
+})
 // extensions

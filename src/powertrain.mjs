@@ -104,7 +104,7 @@ export function shaft(r,s,input,h){
 
 export const differentials=['Open','Limited slip','Locked']
 export function differential(s,dt){
- const mode=s.def.differential
+ const mode=s.r27?.locked?"Locked":s.def.differential
  if(!mode||mode==='Open')return
  if(!s.driveGroups){
   const groups=new Map()

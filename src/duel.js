@@ -3273,7 +3273,7 @@ perf?.mark?.('World');let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
 for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false;crash26.step(s,dt,fleet);dynamics25.tick(s,dt,fleet);realism27.step(s,dt,fleet);if(s===own&&s.d25)dynamics25.wheel(s.d25,dt)}
 perf?.mark?.('Power')
 for(let sub=0;sub<count19;sub++){
-for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
+for(let s of fleet){if(s.asleep19)continue;integrate(s,h);if(!s.r27?.diffBroken)differential(s,h);s.testTime=(s.testTime||0)+h}
 perf?.mark?.('Integrate');meet();perf?.mark?.('Contacts')
 for(let s of fleet)if(!s.asleep19)yieldFrame(s,dt,sub,h)
 perf?.mark?.('Deform')
