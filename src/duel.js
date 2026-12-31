@@ -3274,7 +3274,7 @@ let terrain=ground?({Sand:dirt?.74:.56,Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packe
 u.lift=P4.waterLift(u,vx,rain?(n.film??4):0)
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)
-let loadFactor=clamp((3300*width/Math.max(700,load))**.105,.68,1.15)
+let loadFactor=clamp((3300*width/Math.max(700,perf?.tireLoad31?.(u,load)??load))**.105,.68,1.15)
 P4.skid(u,vx,load,h)
 P4.beadStep(u,vy,load,h)
 const footprint=(P4.coverage(n,(P4.sector(u.angle)+47)%48)+2*P4.coverage(n,(P4.sector(u.angle)+0)%48)+P4.coverage(n,(P4.sector(u.angle)+1)%48))/4

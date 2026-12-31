@@ -192,4 +192,27 @@ add('energy','Passive tire energy balance',w=>{
  }
  w.draw.push(()=>w.stats.energy='Tire dissipation '+heat.toFixed(2)+' J · limited '+limited)
 })
+add('transfer','Axle and corner load transfer',w=>{
+ w.pre.push(dt=>{
+ for(const s of w.fleet){
+ const hubs=s.hubs.filter(u=>u.active)
+ if(hubs.length<3||!s.vel)continue
+ const accel=s.vel.clone().sub(s.prev31||s.vel).divideScalar(dt)
+ s.prev31=s.vel.clone()
+ const span=k=>Math.max(.3,Math.max(...hubs.map(u=>u.n[k]))-Math.min(...hubs.map(u=>u.n[k])))
+ const height=Math.max(0,s.center.y-Math.min(...hubs.map(u=>u.n.y-u.n.r)))
+ const longitudinal=T.MathUtils.clamp(accel.dot(s.forward),-15,15)*height/span('z')
+ const lateral=T.MathUtils.clamp(accel.dot(s.side),-15,15)*height/span('x')
+ const forces=hubs.map(u=>longitudinal*Math.sign(u.n.z-s.center.z)-lateral*Math.sign(u.n.x-s.center.x))
+ const mean=forces.reduce((a,b)=>a+b,0)/forces.length
+ hubs.forEach((u,i)=>{
+ const target=s.mass/hubs.length*(9.81+2*(forces[i]-mean))
+ u.corner31=T.MathUtils.lerp(u.corner31??s.mass*9.81/hubs.length,Math.max(0,target),1-Math.exp(-dt*15))
+ })
+ if(s===w.driver())w.stats.transfer='Corner loads N · '+hubs.map(u=>Math.round(u.corner31)).join(' / ')
+ }
+ })
+ // Blend load sensitivity only. Suspension contacts provide the actual normal impulse.
+ w.tireLoad31=(u,load)=>.75*load+.25*(u.corner31??load)
+})
 // extensions
