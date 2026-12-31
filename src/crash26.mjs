@@ -389,4 +389,23 @@ modules.push({
  },
  read:d=>'Draft pressure reduction '+Math.round((d.wake||0)*100)+'%'
 })
+modules.push({
+ init(d){
+  d.flap=0
+  d.wing=marker(d,new T.BoxGeometry(1.46,.045,.29),0x263646)
+ },
+ step(d,dt){
+  const s=d.s
+  const target=s.braking?58:clamp(5+Math.abs(s.steer)*65+s.speed*.16,5,34)
+  d.flap+=clamp(target-d.flap,-130*dt,130*dt)
+  const angle=d.flap*Math.PI/180,points=d.sections[2]
+  d.wing.position.copy(avg(points)).addScaledVector(s.up,.58)
+  d.wing.quaternion.copy(s.rotation);d.wing.rotateX(-angle)
+  d.wingLoad=d.q*.48*Math.sin(2*angle)
+  down(d,dt,d.wingLoad,points)
+  const drag=d.q*.45*Math.sin(angle)**2*Math.sign(s.vel.dot(s.forward))
+  for(const u of points)if(u.active)apply(u,s.forward,-drag*dt/points.length)
+ },
+ read:d=>'Wing '+Math.round(d.flap)+'° · rear load '+(d.wingLoad||0).toFixed(1)+' N'
+})
 // extensions

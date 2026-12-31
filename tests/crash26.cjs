@@ -28,6 +28,7 @@ cases.push(async()=>{await act('Heat brakes');await p.keyboard.down('Space');awa
 cases.push(async()=>{await act('Cut brake line');await p.keyboard.down('Space');await check(/Brake circuits 0% \/ 100%/);await p.keyboard.up('Space')})
 cases.push(async()=>{await p.keyboard.down('w');await check(/Ground effect [1-9]/);await p.keyboard.up('w')})
 cases.push(async()=>{await check(/Draft pressure reduction [1-9]\d%/);await p.keyboard.press('v');await p.click('#live26 summary');await check(/Draft pressure reduction 0%/)})
+cases.push(async()=>{await p.keyboard.down('w');await check(/rear load [1-9]/);await p.keyboard.up('w');await p.keyboard.down('Space');await check(/Wing 58°/);await p.keyboard.up('Space');await check(/Wing [5-9]°/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
