@@ -203,4 +203,21 @@ systems.push({
  },
  read:d=>d.s.c26.pack.map(p=>p.name+(p.detached?' detached':' mounted')).join(' · ')
 })
+function replaceGlass(d){
+ for(const p of d.glass){
+  if(p.lines)remove(p.lines)
+  p.lines=null;p.free=p.shattered=false
+  for(const i of p.group)d.s.d25.loose.delete(i)
+ }
+}
+function tires(d){
+ for(const u of d.s.hubs){
+  u.air=1;u.pressure=u.n.psi||d.s.def.psi||32;u.heat=24;u.wear=0
+  u.failure='';u.punctured=u.flat=u.crack26=false
+  u.bend26=u.wall25=u.cord25=u.bearing26=u.bearingDrag26=0;u.grit26=false
+ }
+}
+systems.push({
+ actions:{'Replace glass':replaceGlass,'Service wheels':tires,'Full repair & restart':d=>d.env.repair()}
+})
 // extensions
