@@ -253,4 +253,15 @@ lab('soils','Soil mechanics',w=>{
   w.stats.soils=w.g.soil+' · '+volume.toFixed(3)+' m³ removed\nBlade '+Math.round(load)+' N · contact '+stress.toFixed(1)+' kPa est.'
  })
 })
+lab('weather','Weather',w=>{
+ let mode='Clear',slip=0
+ for(const key of ['Clear','Rain','Snow','Fog','Cycle'])w.action(key,()=>{mode=key;slip=0})
+ w.ticks.push(()=>{
+  const s=w.s
+  w.sky=mode==='Cycle'?['Rain','Fog','Snow','Clear'][Math.floor(w.time/5)%4]:mode
+  const film=s.hubs.reduce((m,u)=>Math.max(m,u.lift||0),0)
+  for(const u of s.hubs)slip=Math.max(slip,Math.abs(u.slip||0))
+  w.stats.weather=w.sky+' · peak slip '+slip.toFixed(2)+' · hydro lift '+film.toFixed(2)+'\nSurface '+(w.sky==='Snow'?'snow':w.sky==='Rain'?'wet':'dry')
+ })
+})
 // tools

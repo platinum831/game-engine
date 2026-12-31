@@ -1271,7 +1271,7 @@ function disturb(dt){
 function wave(x,z){
  const displacement=earth.displacement(x,z,immersed)+earth.wakeHeight(x,z,ripples);if(!earth.wet(g,x))return -Infinity;z-=earth.current(g,x)*elapsed;return waterLine+(live16?.swell?.(x,z)??0)+(live16?.reservoir?.(x,z)??0)+displacement+g.waves*(Math.sin(x*.55+elapsed*1.6)+Math.sin(z*.45+elapsed*2.2))*.5}
 function weather(){
-let sky=live16?.sky??(g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather)
+let sky=rig?.lab23?.sky??live16?.sky??(g.weather==='Changing'?['Clear','Rain','Fog','Snow'][Math.floor(elapsed/30)%4]:g.weather)
 if(lastClimate!==sky){
 if(cloud)release(cloud);cloud=null;lastClimate=sky
 if(sky==='Rain'||sky==='Snow'){
