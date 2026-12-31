@@ -206,4 +206,49 @@ modules.push({
  test(d){for(const b of d.zones)foldZone(d,b,-.085,.012)},
  read:d=>'Crush zones '+d.zones.length+' · absorbed '+Math.round(d.absorbed)+' J'
 })
+// Mount travel is measured along the longitudinal axis in the moving frame.
+const objects=new Set()
+function marker(d,geometry,color){
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.65}))
+ d.s.d25.scene.add(mesh);objects.add(mesh)
+ return mesh
+}
+export function dispose(){
+ for(const o of objects){o.removeFromParent();o.geometry.dispose();o.material.dispose()}
+ objects.clear()
+}
+function accel(d,dt){
+ const v=d.s.vel
+ const a=(v.dot(d.s.forward)-d.lastVelocity.dot(d.s.forward))/dt
+ d.lastVelocity.copy(v)
+ return clamp(a,-600,600)
+}
+modules.push({
+ init(d){
+  d.lastVelocity=d.s.vel.clone()
+  d.pack=[['Engine',170,.98,.62],['Gearbox',68,.25,.36]].map(([name,m,z,size])=>({
+   name,m,z,x:0,v:0,peak:0,mesh:marker(d,new T.BoxGeometry(size,.34,size),name==='Engine'?0x637686:0xb49465)
+  }))
+ },
+ label:'Mount impact',
+ test(d){for(const p of d.pack)p.v=10},
+ step(d,dt){
+  const a=d.accel=accel(d,dt),s=d.s
+  for(const p of d.pack){
+   const k=p.torn?18:(p.m>100?1450:1870)
+   p.v-=dt*(a+k*p.x+(p.torn?4:36)*p.v)
+   p.x=clamp(p.x+dt*p.v,-.48,.48)
+   if(Math.abs(p.x)>=.48)p.v*=.1
+   p.peak=Math.max(p.peak,Math.abs(p.x))
+   if(p.peak>.064)p.torn=true
+   p.mesh.position.copy(s.mesh.position).addScaledVector(s.forward,p.z+p.x).addScaledVector(s.up,-.08)
+   p.mesh.quaternion.copy(s.rotation)
+   const row=d.sections[p.name==='Engine'?0:1]
+   for(const u of row)apply(u,s.forward,p.x*k*p.m*dt/row.length)
+  }
+  s.perWheel*=clamp(1-3*Math.abs(d.pack[0].x-d.pack[1].x),0,1)
+  if(d.pack.some(p=>p.torn))s.perWheel*=.45
+ },
+ read:d=>d.pack.map(p=>p.name+' '+Math.round(p.peak*1000)+' mm'+(p.torn?' torn':'')).join(' · ')
+})
 // extensions

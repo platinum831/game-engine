@@ -4,7 +4,7 @@
 
 Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **438** ・ 🟡 Partial **15** ・ 🔵 Planned **33** ・ ⚪ Later **3**
+🟢 Available **440** ・ 🟡 Partial **15** ・ 🔵 Planned **31** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -342,7 +342,7 @@ Partial means a narrower version exists. The 489 entries include overlapping goa
 | Dynamic center-of-gravity changes | Advanced vehicle physics | 🟢 Available |
 | Vehicle body panel separation | Advanced vehicle physics | 🔵 Planned |
 | Functional crumple zones | Advanced vehicle physics | 🟢 Available |
-| Engine and transmission displacement during crashes | Advanced vehicle physics | 🔵 Planned |
+| Engine and transmission displacement during crashes | Advanced vehicle physics | 🟢 Available |
 | Suspension mounting point failure | Advanced vehicle physics | 🔵 Planned |
 | Wheel rim bending and cracking | Advanced vehicle physics | 🔵 Planned |
 | Wheel bearing failure | Advanced vehicle physics | 🔵 Planned |
@@ -693,7 +693,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Structural stress propagation | Advanced crash and mechanical simulation | 🟢 Available |
 | Dynamic center-of-gravity changes | Advanced crash and mechanical simulation | 🟢 Available |
 | Functional crumple zones | Advanced crash and mechanical simulation | 🟢 Available |
-| Engine and transmission displacement during crashes | Advanced crash and mechanical simulation | 🔵 Planned |
+| Engine and transmission displacement during crashes | Advanced crash and mechanical simulation | 🟢 Available |
 | Suspension mounting point failure | Advanced crash and mechanical simulation | 🔵 Planned |
 | Wheel rim bending and cracking | Advanced crash and mechanical simulation | 🔵 Planned |
 | Wheel bearing failure | Advanced crash and mechanical simulation | 🔵 Planned |

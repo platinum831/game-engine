@@ -167,7 +167,7 @@ player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -3020,6 +3020,7 @@ o.p[1]+=Math.max(0,groundSample(o.p[0],o.p[2]));add(o);$('focus').click()
 $('rigPick').replaceChildren(new Option('Load preset…',''),...products.map((v,i)=>new Option(v[0],i)))
 $('rigPick').onchange=e=>{if(e.target.value==='')return;saveLab();plan=preset(+e.target.value);e.target.value='';projection=$('viewLab').value='Orbit';resetLab()}
 function setupFleet(){
+crash26.dispose()
 dynamics25.dispose()
 resetTape()
 fleet=[];driverIndex=0;firstTouch=-1;matchCam=!!g.match;autoFreeze=g.pauseAfter===true;freezeAt=0
