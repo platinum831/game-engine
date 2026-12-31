@@ -3217,6 +3217,7 @@ let low=clamp((3-Math.abs(vx))/2,0,1)
 fx=T.MathUtils.lerp(fx,long/(u.w+rr*rr/inertia),low);fy=T.MathUtils.lerp(fy,-vy/u.w,low)
 let scale=Math.min(1,load*grip*h/(Math.hypot(fx,fy)+1e-9))
 fx*=scale;fy*=scale
+if(r.d25)fy=dynamics25.sidewall(u,fy,h,pressure)
 if(r.obj.ramp&&normal.y>.9)P4.frictionSample(r,u,load,fx,h)
 if(n.turn)u.kick=clamp((u.kick||0)+P4.steeringMoment(n,fx,fy)*.004,-.09,.09)
 u.traction=load>.1?Math.hypot(fx,fy)/(load*h):0
@@ -3284,7 +3285,7 @@ const segment=Math.floor(i/count),weight=(profile[i%count][1]-.56)/.44
 const flex=((u.ring?.[segment]||0)+(u.spots?.[segment]||0))*weight
 const shrink=1-flex/n.r
 let push=Math.max(0,floor-vertical*shrink)
-pos.setXYZ(i,(u.unseated||0)*n.width*.36*weight+x*(1+(push+flex)/n.r*.7),y*shrink+push*cs/t,z*shrink-push*sn/t)}
+pos.setXYZ(i,(u.wall25||0)*weight*clamp(-vertical/n.r,0,1)**3+(u.unseated||0)*n.width*.36*weight+x*(1+(push+flex)/n.r*.7),y*shrink+push*cs/t,z*shrink-push*sn/t)}
 pos.needsUpdate=true
 }
 }

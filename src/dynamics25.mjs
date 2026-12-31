@@ -105,4 +105,23 @@ systems.push({
  },
  read:d=>'Peak twist '+(d.worst*57.296).toFixed(3)+'° · fatigue '+(d.fatigue*100).toFixed(3)+'%'
 })
+export function sidewall(u,impulse,h,pressure){
+ if(u.flat)return impulse
+ const stiffness=Math.max(9000,(u.n.sidewall||54250)*Math.sqrt(pressure))
+ const limit=u.n.width*.32
+ const target=clamp(impulse/(h*stiffness),-limit,limit)
+ u.wall25=(u.wall25||0)+(target-(u.wall25||0))*(1-Math.exp(-h*50))
+ u.cord25=(u.cord25||0)+h*Math.max(0,Math.abs(u.wall25)/limit-.65)**2*(1+u.heat/90)
+ return impulse*(1-.24*Math.abs(u.wall25)/limit)
+}
+systems.push({
+ label:'Sidewall strike',
+ test({s}){const u=s.hubs.find(u=>!u.flat);if(u)u.wall25=u.n.width*.55},
+ step({s}){
+  for(const u of s.hubs)if(!u.flat&&(u.cord25>=1||Math.abs(u.wall25)>.4*u.n.width)){
+   u.flat=true;u.pressure=u.air=u.wall25=0;u.failure='Sidewall rupture'
+  }
+ },
+ read:({s})=>'Sidewall '+Math.round(Math.max(0,...s.hubs.map(u=>Math.abs(u.wall25||0)))*1000)+' mm · ruptures '+s.hubs.filter(u=>u.flat&&u.failure==='Sidewall rupture').length
+})
 // extensions
