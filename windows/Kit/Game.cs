@@ -11,6 +11,13 @@ namespace Relay {
  public class Output {public string message,item;public double points;public bool next,win;}
  public abstract class Plugin {public abstract void Tick(State s,Output output);}
  class Game:Form {
+  [System.Runtime.InteropServices.DllImport("steam_api64.dll", CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
+  [return:System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.I1)]
+  static extern bool SteamAPI_Init();
+  [System.Runtime.InteropServices.DllImport("steam_api64.dll", CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
+  static extern void SteamAPI_RunCallbacks();
+  [System.Runtime.InteropServices.DllImport("steam_api64.dll", CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
+  static extern void SteamAPI_Shutdown();
   WebView2 view=new WebView2();
   JavaScriptSerializer json=new JavaScriptSerializer();
   List<Plugin> mods=new List<Plugin>();
@@ -56,7 +63,20 @@ namespace Relay {
   }
   [STAThread] static void Main(string[] args){
    bool check=args.Contains("--test");Environment.ExitCode=check?5:0;
-   Application.EnableVisualStyles();Application.Run(new Game(check));
+   Application.EnableVisualStyles();
+   bool steam=false;
+   using(var pump=new Timer{Interval=16}){
+    try{
+     if(args.Contains("--steam")){
+      if(!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"steam_api64.dll")))throw new Exception("Missing Steamworks runtime.");
+      steam=SteamAPI_Init();
+      if(!steam)throw new Exception("Steam initialization failed. Launch through Steam.");
+      pump.Tick+=(s,e)=>SteamAPI_RunCallbacks();pump.Start();
+     }
+     Application.Run(new Game(check));
+    }catch(Exception ex){Environment.ExitCode=2;if(!check)MessageBox.Show(ex.Message);}
+    finally{pump.Stop();if(steam)SteamAPI_Shutdown();}
+   }
   }
  }
 }

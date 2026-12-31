@@ -23,6 +23,7 @@ export function edit(g,apply,build){
  <article><section><b>Windows x64</b><p>Select your trusted Runtime24.zip from Relay for the WebView2 desktop player. F11 toggles full screen.</p><input id="kit24" type="file" accept=".zip"><button id="windows24">Windows ZIP</button></section>
 <section><b>Linux</b><p>Extract the ZIP and run ./Play using a local browser.</p><button id="linux24">Linux ZIP</button></section>
 <section><b>macOS</b><p>Unsigned app bundle. Opens Game.html in the default browser.</p><button id="mac24">macOS ZIP</button></section>
+<section><b>SteamPipe</b><label>App ID<input name="appId" inputmode="numeric"></label><label>Depot ID<input name="depotId" inputmode="numeric"></label><p>Select the Windows kit above. Supply your licensed steam_api64.dll in content and launch Game.exe with --steam.</p><button id="steam24">SteamPipe project</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -43,11 +44,14 @@ export async function boot(g,api){
  if(!g.publish24)return
  for(const fn of hooks)await fn(g.publish24,api,g)
 }
-tools.push(({q,action,html})=>action('windows24',async()=>{
+async function kit(q){
  const f=q('#kit24').files[0];if(!f||f.size>32000000)throw Error('Select Runtime24.zip')
  const files=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:e=>e.originalSize<16000000})
  for(const k of ['Game.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','LICENSE.txt','NOTICE.txt'])if(!files[k])throw Error('Missing '+k)
- save('Windows.zip',pack({...files,'Game.html':html()}))
+ return files
+}
+tools.push(({q,action,html})=>action('windows24',async()=>{
+ save('Windows.zip',pack({...await kit(q),'Game.html':html()}))
 }))
 function executable(script){return [strToU8(script),{os:3,attrs:0x81ed0000}]}
 function linux(html){
@@ -75,5 +79,27 @@ tools.push(({html,action})=>action('mac24',()=>{
   <key>CFBundleIdentifier</key><string>local.relay.game</string>
   <key>CFBundleVersion</key><string>1</string></dict></plist>`
  }))
+}))
+function steamId(value){
+ if(!/^[1-9]\d{0,9}$/.test(value)||Number(value)>4294967295)throw Error('Enter a valid Steam ID')
+ return value
+}
+tools.push(({read,q,action,html})=>action('steam24',async()=>{
+ const c=read(),app=steamId(c.appId),depot=steamId(c.depotId)
+ const files=await kit(q)
+ const config=`"AppBuild"
+{
+ "AppID" "${app}"
+ "Desc" "Relay driving game"
+ "BuildOutput" "output"
+ "ContentRoot" "content"
+ "Depots" {
+  "${depot}" {
+   "FileMapping" { "LocalPath" "*" "DepotPath" "." "Recursive" "1" }
+  }
+ }
+}`
+ const content=Object.fromEntries(Object.entries(files).map(([k,v])=>['content/'+k,v]))
+ save('SteamPipe.zip',pack({...content,'content/Game.html':html(),'app_build.vdf':config,'README.txt':'Add your licensed Steamworks x64 DLL in content. Configure Game.exe --steam as the Windows launch option. Review the VDF and upload with your authorized SteamPipe account.'}))
 }))
 // tools
