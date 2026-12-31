@@ -1068,7 +1068,7 @@ labsButton.id='labsButton23';labsButton.textContent='Labs';garage22.after(labsBu
 labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
  checkpoint()
  if(range){
-  g=project();g.title='Relay proving ground';g.soil=c.soils?c.soil:'Rigid';g.land=Array(4225).fill(0)
+  g=project();g.lane23=true;g.title='Relay proving ground';g.soil=c.soils?c.soil:'Rigid';g.land=Array(4225).fill(0)
   g.objects=[{...item('Rig','Player',0,.16,20,[1,1,1],'#ea8d35','Test vehicle'),rig:demoRig()}]
   for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Decor',side*4,.33,24-4*i,[.25,.66,.25],i%2?'#f1ac32':'#edfafe','Marker'))
   g.objects.push(item('Box','Solid',0,1.6,-22,[9,3.2,1],'#b25235','Impact barrier'))
@@ -1889,7 +1889,7 @@ torque*=1-(s.loss16||0)
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque+drive14.motor(s.mechanics14,s.gas))
 torque*=s.lab23?.torque??1
-if(s.lab23)s.lab23.nm=torque
+if(s.lab23){s.lab23.nm=torque;torque*=1-(s.lab23.absorb||0)}
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum

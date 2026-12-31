@@ -32,12 +32,38 @@ cases.push(async()=>{await drive('wear');await wait(/tires (?!0\.00)/);await act
 cases.push(async()=>{await drive('fuel');await wait(/empty \d/);await act('Toggle payload');await wait(/Payload 750/);await wait(/loaded \d/)})
 cases.push(async()=>{await drive('dummy');await act('Toggle belt');await wait(/Unbelted/);await wait(/Head excursion [1-9]\d\d mm/);await wait(/contacts [1-9]/)})
 cases.push(async()=>{await drive('noise');await wait(/Peak [1-9].* Hz · vibration/);await act('Mount isolation');await wait(/Mount isolated/)})
+cases.push(async()=>{await drive('performance');await act('Run sweep');await wait(/Complete · 0% absorbed/);await wait(/Dyno work [1-9]/);const ev=p.waitForEvent('download');await act('Download curve');const csv=fs.readFileSync(await (await ev).path(),'utf8');assert.ok(csv.split('\n').length>90);if(process.env.LANE23)fs.writeFileSync('../Sweep23.csv',csv)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await test();for(const k of ['w','a','d','Space'])await up(k)
   await click('play');assert.equal(await el('#live23').count(),0);assert.deepEqual(errors,[])
   console.log('Lab',i+1,'passed')
+ }
+ if(!process.argv[2]||process.argv[2]==='combined'){
+  await click('fresh');await click('labsButton23');await click('all23')
+  assert.equal(await el('#labs23 input[type=checkbox]:checked').count(),15)
+  await click('range23')
+  const saved=p.waitForEvent('download');await click('save')
+  const buffer=fs.readFileSync(await (await saved).path())
+  if(process.env.LANE23)fs.writeFileSync(process.env.LANE23,buffer)
+  await click('fresh');await el('#file').setInputFiles({name:'lane.json',mimeType:'application/json',buffer})
+  await p.waitForFunction(()=>document.querySelector('#name').value==='Relay proving ground')
+  await click('play');await down('w')
+  await wait(/empty \d/)
+  await el('#live23 select').selectOption('performance');await act('Run sweep');await wait(/Sweep · [1-9]/)
+  await act('Toggle payload');await wait(/loaded \d/)
+  await act('Add 50 kN');await wait(/applied 50 kN/)
+  await act('Rain');await wait(/Surface wet/)
+  await act('Baffles');await wait(/baffles on/)
+  const ev=p.waitForEvent('download');await act('Save report')
+  const report=JSON.parse(fs.readFileSync(await (await ev).path()))
+  assert.equal(Object.keys(report.stats).length,15)
+  assert.ok(report.rows.length>=5&&report.rows.at(-1).distance>0)
+  assert.doesNotMatch(JSON.stringify(report),/NaN|Infinity|undefined/)
+  await up('w');await click('play')
+  assert.equal(await el('#live23').count(),0);assert.deepEqual(errors,[])
+  console.log('All 15 labs, save, reload, drive, combined controls and report passed')
  }
  }finally{await browser.close()}
 })()

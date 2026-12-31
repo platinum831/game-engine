@@ -23,6 +23,7 @@ export function edit(old,save){
 <label>Test lane soil<select name="soil"><option>Loam</option><option>Sand</option><option>Mud</option><option>Packed dirt</option></select></label>
 <label>Wear multiplier<input name="wearRate" type="number" min="1" max="100000" value="10000" required></label>
 <label>Payload kg<input name="payload" type="number" min="50" max="4000" value="750" required></label>
+<label>Dyno load %<input name="dyno" type="number" required min="5" max="95" value="65"></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -49,9 +50,50 @@ export function start(api){
  const hud=document.createElement('section'),root=new T.Group(),ticks=[],clean=[],rows=[],stats={}
  api.scene.add(root)
  hud.id='live23';hud.style.cssText='position:fixed;right:10px;top:81px;width:302px;z-index:46;background:#0c202ef5;border:1px solid #4b697b;border-radius:10px;color:#daefef;max-height:65vh;overflow:auto;padding:10px;font:12px/1.55 system-ui'
- hud.innerHTML='<strong>TEST LANE</strong> <button>Save report</button><div></div>'
+ hud.innerHTML='<div style="position:sticky;top:-10px;z-index:1;padding:8px 0;background:#102535"><strong>TEST LANE</strong> <button>Save report</button><select aria-label="Jump to laboratory" style="width:100%;margin:4px 0"><option>Jump to lab…</option></select><canvas width="272" height="64" style="display:block;position:static;width:100%;height:64px"></canvas></div><div></div>'
  document.body.append(hud)
- const panels=[]
+ if(api.g.lane23){
+  for(const side of [-1,1]){
+   for(let j=0;j<12;j++){
+    box({root},j%2?0xf1eee4:0xe99131,side*5.35,.32,24-4*j,.28,.64,3.95)
+    box({root},0x343f49,side*5.35,.69,24-4*j,.33,.11,3.95)
+   }
+   for(let j=0;j<5;j++){
+    const x=side*7,z=23-j*10
+    box({root},0x415063,x,2.25,z,.14,4.5,.14)
+    box({root},0x415063,x-side*.76,4.5,z,1.66,.18,.21)
+    const lamp=box({root},0xffe8a4,x-side*1.35,4.37,z,.89,.1,.27)
+    lamp.material.emissive.setHex(0xffcd73)
+   }
+  }
+  for(let i=0;i<12;i++)box({root},i%2?0x26333b:0xf4b644,-4.125+i*.75,1.6,-21.48,.75,3.19,.035)
+  const board=document.createElement('canvas');board.width=768;board.height=128
+  const ctx=board.getContext('2d')
+  ctx.fillStyle='#102431';ctx.fillRect(0,0,768,128)
+  ctx.font='bold 66px system-ui';ctx.fillStyle='#88e6ca';ctx.fillText('RELAY',32,86)
+  ctx.fillStyle='#f5f9f9';ctx.font='bold 40px system-ui';ctx.fillText('PROVING GROUND  /  23',285,80)
+  const tex=new T.CanvasTexture(board);tex.colorSpace=T.SRGBColorSpace
+  const sign=new T.Mesh(new T.PlaneGeometry(8,1.34),new T.MeshBasicMaterial({map:tex}))
+  sign.position.set(0,2,-21.44);root.add(sign);clean.push(()=>tex.dispose())
+ }
+ const panels=[],nav=hud.querySelector('select'),plot=hud.querySelector('canvas').getContext('2d')
+ nav.onchange=()=>{
+  const panel=panels[nav.selectedIndex-1]?.[1].parentElement
+  if(panel){panel.open=true;hud.scrollTop=panel.offsetTop-hud.firstChild.offsetHeight-5}
+  nav.selectedIndex=0;nav.blur()
+ }
+ function trend(){
+  const tail=rows.slice(-100)
+  plot.fillStyle='#081825';plot.fillRect(0,0,272,64)
+  plot.strokeStyle='#22394b'
+  for(let i=0;i<4;i++)plot.strokeRect(0,19+i*11,272,11)
+  for(const [key,scale,color] of [['speed',30,'#72e6c3'],['rpm',8000,'#ffbc5f']]){
+   plot.strokeStyle=plot.fillStyle=color;plot.beginPath()
+   tail.forEach((r,i)=>plot.lineTo(270-(tail.length-i-1)*2.7,62-42*clamp(r[key]/scale,0,1)))
+   plot.stroke();plot.font='bold 12px system-ui'
+   plot.fillText(key==='speed'?(w.v*3.6).toFixed(1)+' km/h':Math.round(s.rpm)+' rpm',key==='speed'?7:149,14)
+  }
+ }
  const w={...api,c,root,ticks,clean,stats,time:0,distance:0,torque:1,brake:1,grip:1,
   force(v){for(const n of w.s.nodes)if(n.active)n.v.addScaledVector(v,w.dt/Math.max(1,w.mass))},
   action(label,fn){
@@ -71,7 +113,7 @@ export function start(api){
    const panel=w.panel=document.createElement('details')
    panel.open=true;panel.style.cssText='padding:7px 0;border-top:1px solid #39535f'
    panel.innerHTML='<summary style="color:#87e4c2;cursor:pointer">'+l.title+'</summary><div style="white-space:pre-line"></div>'
-   hud.lastChild.append(panel);panels.push([l.id,panel.querySelector('div')]);l.setup(w)
+   hud.lastChild.append(panel);nav.add(new Option(l.title,l.id));panels.push([l.id,panel.querySelector('div')]);l.setup(w)
   }
  }
  let next=0,previous=0
@@ -84,8 +126,8 @@ export function start(api){
   if(w.time>=next){
    next=w.time+.1
    for(const [id,node] of panels)node.textContent=stats[id]||'Measuring…'
-   rows.push({seconds:w.time,speed:w.v,distance:w.distance,rpm:s.rpm,torque:w.torque,braking:w.brake,...stats})
-   if(rows.length>3600)rows.shift()
+   rows.push({seconds:w.time,speed:w.v,distance:w.distance,rpm:s.rpm,torqueFactor:w.torque,brakeFactor:w.brake,gripFactor:w.grip,acceleration:w.a,engineNm:w.nm||0,dynoFraction:w.absorb||0,vehicleDamage:s.damage||0,failedBeams:s.broken.size,...stats})
+   if(rows.length>3600)rows.shift();trend()
   }
  },close(){
   if(s)delete s.lab23
@@ -363,6 +405,35 @@ lab('noise','Noise and vibration',w=>{
   const level=20*Math.log10(Math.max(.000001,rms)/.000001)
   const proxy=20*Math.log10(Math.max(.001,s.rpm/1000*(.2+Math.abs(s.gas))*(isolated?.42:1)))
   w.stats.noise='Mount '+(isolated?'isolated':'direct')+' · '+rms.toFixed(3)+' m/s² RMS\nPeak '+dominant.toFixed(1)+' Hz · vibration '+level.toFixed(1)+' dB re 1 µm/s²\nEngine noise index '+proxy.toFixed(1)+' dB relative'
+ })
+})
+lab('performance','Performance stress test',w=>{
+ let start=null,peak=0,heat=85,work=0,peakRPM=0,result='Ready'
+ const samples=[]
+ w.action('Run sweep',()=>{
+  start=w.time;work=peak=peakRPM=0;heat=85;result='Sweep';samples.length=0
+ })
+ w.action('Cancel sweep',()=>{start=null;result='Ready'})
+ w.action('Download curve',()=>{
+  const a=document.createElement('a')
+  a.download='torque-curve.csv';a.href=URL.createObjectURL(new Blob(['seconds,rpm,torque_nm,engine_kw,absorbed_kw,temp_c\n'+samples.join('\n')],{type:'text/csv'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ })
+ w.ticks.push(dt=>{
+  const t=w.time-(start??w.time),rpm=w.s.rpm||0
+  const nm=Math.abs((w.nm||0)*(w.s.gas||0)),kw=nm*rpm*Math.PI/30000
+  w.absorb=start==null?0:(w.c.dyno||65)*.01*clamp(.2+t/5,0,1)
+  const power=w.absorb*kw
+  if(start!=null){
+   peak=Math.max(peak,kw);peakRPM=Math.max(peakRPM,rpm)
+   work+=power*dt;heat+=dt*(power*.08-(heat-85)*.1)
+   if(t>=samples.length*.05)samples.push([t,rpm,nm,kw,power,heat].map(n=>n.toFixed(3)).join(','))
+   if(heat>140||t>=5){
+    result=heat>140?'Thermal cutoff':work>0?'Complete':'No load'
+    start=null;w.absorb=0
+   }
+  }
+  w.stats.performance=result+' · '+Math.round(w.absorb*100)+'% absorbed · '+heat.toFixed(1)+' °C\nPeak '+peak.toFixed(1)+' kW · '+Math.round(peakRPM)+' rpm\nDyno work '+work.toFixed(1)+' kJ'
  })
 })
 // tools
