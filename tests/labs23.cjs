@@ -28,6 +28,7 @@ cases.push(async()=>{await drive('air');await act('Crosswind');await wait(/wind 
 cases.push(async()=>{await drive('fluid');await wait(/Slosh -?[1-9]/);await act('Baffles');await wait(/baffles on/);const m=(await el('#live23').textContent()).match(/pressures ([\d.]+) \/ ([\d.]+)/);assert.notEqual(m[1],m[2])})
 cases.push(async()=>{await drive('soils');await act('Toggle blade');await wait(/Loam · (?!0\.000)\d/);await wait(/Blade [1-9]/)})
 cases.push(async()=>{await drive('weather');await act('Rain');await wait(/Surface wet/);await act('Snow');await wait(/Surface snow/);await act('Fog');await wait(/Fog · peak/);await act('Clear');await wait(/Clear · peak/)})
+cases.push(async()=>{await drive('wear');await wait(/tires (?!0\.00)/);await act('Service');await wait(/services 1/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

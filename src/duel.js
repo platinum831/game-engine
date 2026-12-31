@@ -3183,7 +3183,7 @@ let relax=clamp((reference+2)*h/(.23*width),.016,.85)
 u.sx+=(u.slip-u.sx)*relax;u.sy+=(u.alpha-u.sy)*Math.min(.85,relax*Math.sqrt((n.sidewall??54250)/54250))
 let rain=lastClimate==='Rain',snow=lastClimate==='Snow',sport=d.compound==='Sport',dirt=d.compound==='All terrain',cargo=d.compound==='Commercial'
 const local=groundInfo(u.p.x,u.p.z)
-let terrain=ground?({Sand:dirt?.74:.56,Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[local.material]||.94)*local.grip:1
+let terrain=ground?({Sand:dirt?.74:.56,Mud:dirt?.72:.46,Loam:dirt?.88:.73,'Packed dirt':.89}[local.material]||.94)*local.grip*(u.own?.lab23?.grip??1):1
 u.lift=P4.waterLift(u,vx,rain?(n.film??4):0)
 let wet=rain?clamp(.83-Math.abs(vx)**2*.00022*(sport?1.5:1),.37,.84):snow?(dirt?.59:.38):1
 let optimum=sport?74:48,thermal=clamp(1-((u.heat-optimum)/(sport?155:187))**2,.5,1.02)

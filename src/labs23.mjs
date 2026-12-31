@@ -21,6 +21,7 @@ export function edit(old,save){
 <label>Drag coefficient<input name="cd" type="number" min=".1" max="2" value=".36" required step=".01"></label><label>Frontal m²<input name="areaAir" type="number" min=".2" max="15" step=".1" value="2.3" required></label>
 <label>Liquid liters<input name="liters" type="number" min="20" max="400" value="240" required></label>
 <label>Test lane soil<select name="soil"><option>Loam</option><option>Sand</option><option>Mud</option><option>Packed dirt</option></select></label>
+<label>Wear multiplier<input name="wearRate" type="number" min="1" max="100000" value="10000" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -262,6 +263,21 @@ lab('weather','Weather',w=>{
   const film=s.hubs.reduce((m,u)=>Math.max(m,u.lift||0),0)
   for(const u of s.hubs)slip=Math.max(slip,Math.abs(u.slip||0))
   w.stats.weather=w.sky+' · peak slip '+slip.toFixed(2)+' · hydro lift '+film.toFixed(2)+'\nSurface '+(w.sky==='Snow'?'snow':w.sky==='Rain'?'wet':'dry')
+ })
+})
+lab('wear','Durability',w=>{
+ let km=0,engine=0,tires=0,brakes=0,service=0
+ w.action('Service',()=>{engine=tires=brakes=0;service++})
+ w.ticks.push(dt=>{
+  const s=w.s,scale=w.c.wearRate||1
+  const delta=w.v*dt*scale/1000
+  km+=delta
+  const slip=s.hubs.reduce((max,h)=>Math.max(max,Math.abs(h.slip||0)),0)
+  engine=clamp(engine+dt*scale*(s.rpm/3000)**2/1800000,0,1)
+  tires=clamp(tires+delta*(1+slip*8)/25000,0,1)
+  if(s.braking)brakes=clamp(brakes+delta*(1+w.v)/12000,0,1)
+  w.grip*=1-tires*.58;w.brake*=1-brakes*.8;w.torque*=1-engine*.55
+  w.stats.wear=km.toFixed(1)+' equivalent km · services '+service+'\nWear % · engine '+(engine*100).toFixed(2)+' · tires '+(tires*100).toFixed(2)+' · brakes '+(brakes*100).toFixed(2)
  })
 })
 // tools
