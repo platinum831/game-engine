@@ -18,12 +18,23 @@ cases.push(async()=>{await act('Sidewall strike');await check(/ruptures 1/)})
 cases.push(async()=>{await act('Curb strike');await check(/Failed suspension links [1-9]/)})
 cases.push(async()=>{await act('Shock driveline');await p.keyboard.down('w');await check(/Shaft broken · 0 Nm/);await p.keyboard.up('w')})
 cases.push(async()=>{await act('Rupture lines');await check(/Oil 0\.0 L · coolant 0\.0 L .*seized/)})
+cases.push(async()=>{await check(/Collision loss [1-9].*peak [1-9].*set (?!0\.0)/);await p.keyboard.press('v');await p.click('#dynamics25 summary');await check(/Collision loss [1-9].*peak [1-9].*set (?!0\.0)/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
   await click('fresh');await click('perf19');await click('range19')
   await click('physics25');await p.locator('dialog[open] input').check()
   await p.locator('dialog[open] button').first().click()
+  if(i===6){
+   const event=p.waitForEvent('download');await click('save')
+   const data=JSON.parse(require('fs').readFileSync(await (await event).path()))
+   assert.equal(data.physics25,true)
+   data.title='Dynamics head-on';data.pauseAfter=false
+   const [a,b]=data.objects.filter(o=>o.rig)
+   a.p=[0,.16,12];b.p=[0,.16,-12];b.r=[0,180,0];a.launch=b.launch=64
+   await p.setInputFiles('#file',{name:'head.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+   await p.waitForFunction(()=>document.querySelector('#name').value==='Dynamics head-on')
+  }
   await click('play');await p.keyboard.down('w')
   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
   await p.keyboard.up('w');await p.click('#dynamics25 summary')

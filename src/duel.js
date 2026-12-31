@@ -3107,7 +3107,8 @@ let dist=Math.sqrt(m);deltaHit.divideScalar(dist)
 let sum=a.w+x*x*b.w+y*y*c.w+z*z*d.w
 speedHit.copy(a.v).addScaledVector(b.v,-x).addScaledVector(c.v,-y).addScaledVector(d.v,-z)
 let closing=-speedHit.dot(deltaHit)
-let normalJ=Math.max(0,closing)*(closing>2?1.06:1)/sum
+let normalJ=a.own!==b.own&&a.own.d25&&b.own.d25?
+ dynamics25.impact(a.own.d25,b.own.d25,closing,sum):Math.max(0,closing)*(closing>2?1.06:1)/sum
 alongHit.copy(speedHit).addScaledVector(deltaHit,closing)
 kickHit.copy(deltaHit).multiplyScalar(normalJ).addScaledVector(alongHit,-Math.min(1/sum,normalJ*mixGrip(a,b,c,d,x,y,z,alongHit.length())/(alongHit.length()+1e-9)))
 let corr=Math.min(.028,Math.max(0,thickness-dist-.0003)*.58)/sum

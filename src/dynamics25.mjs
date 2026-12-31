@@ -185,4 +185,20 @@ systems.push({
  },
  read:d=>'Oil '+d.oil.toFixed(1)+' L · coolant '+d.coolant.toFixed(1)+' L · '+Math.round(d.temp)+' °C'+(d.seized?' · seized':'')
 })
+// Effective normal mass comes from barycentric contact weights in repel().
+export function impact(a,b,closing,inverseMass){
+ if(closing<=0)return 0
+ const restitution=.025+.27*Math.exp(-closing/5)*(1-clamp(a.s.damage+b.s.damage,0,1))
+ const impulse=(1+restitution)*closing/inverseMass
+ const loss=.5*(1-restitution**2)*closing**2/inverseMass
+ for(const d of [a,b]){
+  d.lost+=loss*.5
+  d.contactPeak=Math.max(d.contactPeak,impulse)
+ }
+ return impulse
+}
+systems.push({
+ init(d){d.lost=d.contactPeak=0},
+ read:d=>'Collision loss '+Math.round(d.lost)+' J · peak '+Math.round(d.contactPeak)+' Ns · set '+(d.s.damage*100).toFixed(1)+'%'
+})
 // extensions
