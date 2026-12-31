@@ -298,4 +298,35 @@ lab('fuel','Fuel economy',w=>{
   w.stats.fuel='Payload '+m+' kg · '+rate.toFixed(2)+' L/h\nL/100 km · empty '+economy(legs[0])+' · loaded '+economy(legs[1])
  })
 })
+lab('dummy','Crash dummy',w=>{
+ const mount=new T.Group();w.root.add(mount)
+ const torso=box(w,0xf2ab27,0,0,0,.36,.47,.23,mount)
+ const head=new T.Mesh(new T.SphereGeometry(.145,16,10),new T.MeshStandardMaterial({color:0xffc960}))
+ mount.add(head)
+ for(const i of [-1,1])box(w,0x323d52,i*.11,.08,-.22,.16,.14,.54,mount)
+ const last=w.s.vel?.clone()||new V(),delta=new V()
+ let belt=true,chest=0,neck=0,u=0,v=0,peak=0,hits=0,excursion=0
+ w.action('Toggle belt',()=>belt=!belt)
+ w.ticks.push(dt=>{
+  const s=w.s
+  mount.position.copy(s.mesh.position).addScaledVector(s.side,-.32)
+  mount.quaternion.copy(s.rotation)
+  const a=clamp(delta.subVectors(s.vel,last).dot(s.forward)/dt,-900,900)
+  last.copy(s.vel)
+  const tension=Math.max(0,chest-.035)*(belt?2150:0)
+  const spring=(neck-chest)*390+(v-u)*16
+  u+=dt*(-a-tension-28*chest-(belt?13:3)*u+spring*.18)
+  v+=dt*(-a-spring)
+  chest+=u*dt;neck+=v*dt
+  if(neck>.51){hits++;neck=.51;v=-Math.abs(v)*.18}
+  if(chest>.43){chest=.43;u=-Math.abs(u)*.12}
+  if(chest<-.06){chest=-.06;u=0}
+  if(neck<-.12){neck=-.12;v=0}
+  excursion=Math.max(excursion,neck)
+  peak=Math.max(peak,Math.abs(a)/9.81)
+  torso.position.set(0,.36,-chest);torso.rotation.x=-chest
+  head.position.set(0,.74,-neck)
+  w.stats.dummy=(belt?'Belted':'Unbelted')+' · peak vehicle '+peak.toFixed(1)+' g\nHead excursion '+Math.round(excursion*1000)+' mm · contacts '+hits
+ })
+})
 // tools
