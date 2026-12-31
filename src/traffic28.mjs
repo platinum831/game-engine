@@ -139,4 +139,22 @@ systems.push({
   lane(a,-q.x,a.pass.side);a.reason='Passing'
  }
 })
+systems.push({
+ plan(w,a){
+  if(w.city||w.convoy||a.pass)return
+  const list=neighbors(w,a)
+  const threat=list.find(t=>t.z< -4&&t.z> -15&&t.closing< -1&&Math.abs(t.x)<3)
+  if(threat&&!a.defend&&w.time>(a.cooldown||0)){
+   const direction=threat.x>=0?1:-1
+   if(free(list,direction*1.4)){
+    a.defend={until:w.time+1.3,direction,base:a.p.clone()}
+    a.cooldown=w.time+5
+   }
+  }
+  if(!a.defend)return
+  if(w.time>a.defend.until||list.some(t=>Math.abs(t.z)<4&&Math.abs(t.x)<3)){a.defend=null;return}
+  lane(a,a.p.clone().sub(a.defend.base).dot(a.s.side),a.defend.direction*1.4)
+  a.reason='Defending'
+ }
+})
 // extensions
