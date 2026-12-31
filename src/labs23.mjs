@@ -16,6 +16,7 @@ export function edit(old,save){
  <label>Rotor start °C<input name="temp" type="number" min="20" max="900" required value="25"></label>
 <label>Battery Ah<input type="number" name="capacity" value="52" min="1" max="250" required></label>
 <label>Coupon<select name="alloy"><option>Steel</option><option>Aluminum</option><option>Concrete</option></select></label><label>Section mm²<input name="area" type="number" min="1" max="10000" value="100" required></label>
+<label>Weld throat mm<input name="throat" type="number" value="4" min=".5" step=".5" max="25" required></label><label>Seam length mm<input name="seam" type="number" min="2" max="500" value="50" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -151,6 +152,24 @@ lab('material','Material testing',w=>{
   const strain=stress/E+Math.sign(stress)*plastic/(E*.025)
   broken=broken||stress>=tension||stress<=-compression
   w.stats.material=(direction<0?'Compression':direction?'Tension':'Live')+' · '+(broken?'Fractured':plastic?'Yielded':'Elastic')+'\n'+(load/1000).toFixed(2)+' kN · '+stress.toFixed(1)+' MPa · '+(100*strain).toFixed(2)+'%'
+ })
+})
+lab('weld','Welding',w=>{
+ const joints=w.s.beams.filter(b=>b.e.type!=='Spring'&&!b.e.stroke)
+ if(!joints.length){w.stats.weld='No frame members';return}
+ let index=0,ramp=false
+ const capacity=(w.c.seam||50)*(w.c.throat||4)*180
+ function attach(){joints[index].weld23={capacity,test:0}}
+ attach()
+ w.action('Next joint',()=>{
+  delete joints[index].weld23;index=(index+1)%joints.length;attach();ramp=false
+ })
+ w.action('Proof load',()=>ramp=true)
+ w.clean.push(()=>delete joints[index].weld23)
+ w.ticks.push(dt=>{
+  const b=joints[index],j=b.weld23
+  if(ramp&&!b.broken)j.test+=capacity*.75*dt
+  w.stats.weld='Beam '+b.e.a+'–'+b.e.b+' · '+(b.broken?b.reason:'Intact')+'\n'+((Math.abs(b.force||0)+j.test)/1000).toFixed(1)+' / '+(capacity/1000).toFixed(1)+' kN'
  })
 })
 // tools

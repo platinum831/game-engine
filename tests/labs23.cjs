@@ -19,6 +19,7 @@ cases.push(async()=>{await drive('failure');await act('Drop cylinder');await wai
 cases.push(async()=>{await drive('brakes');await act('Heat rotors');await wait(/fade [1-9]/);await p.waitForFunction(()=>/\d{2} km\/h/.test(document.querySelector('#drive14 summary').textContent));await up('w');await down('Space');await wait(/Stopped (?!0\.00)/)})
 cases.push(async()=>{await drive('electric');await act('Short circuit');await wait(/Fuse blown · short · ignition off/);await act('Short circuit');await act('Replace fuse');await wait(/ignition on/);await act('Flat battery');await wait(/ignition off/)})
 cases.push(async()=>{await drive('material');await act('Pull');await wait(/Tension · Fractured/);await act('Compress');await wait(/Compression · Fractured/)})
+cases.push(async()=>{await drive('weld');await act('Next joint');await act('Proof load');await wait(/Lab weld rupture/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

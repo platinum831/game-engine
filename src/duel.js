@@ -2033,6 +2033,7 @@ function soften(b){
  b.buckle=Math.max(b.buckle||0,(b.e.collapse??.65)*compression)
 }
 function jointFailure(b){
+ if(b.weld23&&Math.abs(b.force)+b.weld23.test>b.weld23.capacity)return 'Lab weld rupture'
  const e=b.e
  if(e.bolt>0){
   const capacity=Math.PI*e.bolt*e.bolt*.25*Math.max(1,Math.round(e.fasteners??1))*(e.gradeMPa??640)
