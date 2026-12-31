@@ -256,4 +256,22 @@ tools.push(({bar,setMode,playing})=>{
  btn(bar,'simulate30','Simulate',()=>{$('play').click();if(playing())mode('simulate')})
  update()
 })
+tools.push(({driver})=>{
+ const strip=$('transport30')
+ const group=node('span',strip,'','tuning30')
+ const tune=btn(strip,'tune30','Live tuning',()=>{
+ const s=driver()
+ if(!s){tune.textContent='Needs a soft-body vehicle';return}
+ if(group.children.length){group.replaceChildren();return}
+ for(const [k,label,min,max,step] of [['steer','Steering °',5,65,1],['brake','Brake',50,9000,50],['mu','Grip',.2,2,.05]]){
+ const l=node('span',group,' '+label+' ')
+ const i=node('input',l,'','live30'+k)
+ Object.assign(i,{type:'number',min,max,step,value:s.def[k]});i.style.width='74px'
+ i.onchange=()=>{if(s!==driver()){group.replaceChildren();return}
+ const v=T.MathUtils.clamp(+i.value,min,max);s.def={...s.def,[k]:v};i.value=v}
+ }
+ })
+ new MutationObserver(()=>{group.replaceChildren();tune.textContent='Live tuning'}).observe($('play'),{childList:true})
+ addEventListener('keyup',e=>{if(e.code==='Tab'||e.code==='KeyR')group.replaceChildren()})
+})
 // extensions
