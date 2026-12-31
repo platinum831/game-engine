@@ -235,6 +235,7 @@ modules.push({
  step(d,dt){
   const a=d.accel=accel(d,dt),s=d.s
   for(const p of d.pack){
+   if(p.detached){s.perWheel=0;continue}
    const k=p.torn?18:(p.m>100?1450:1870)
    p.v-=dt*(a+k*p.x+(p.torn?4:36)*p.v)
    p.x=clamp(p.x+dt*p.v,-.48,.48)

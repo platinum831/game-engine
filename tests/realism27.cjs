@@ -16,6 +16,7 @@ cases.push(async()=>{await act('Detach panel');await check(/Panels 1 free · 2 f
 cases.push(async()=>{await act('Strike glass');await check(/Glass 1 cracked/);await act('Strike glass');await check(/1 shattered/)})
 cases.push(async()=>{await act('Pull seam');await check(/Torn seams 1 · stressed neighbors [1-9]/);await act('Pull seam');await check(/Torn seams [2-9]/)})
 cases.push(async()=>{for(const name of ['Door','Hood','Trunk']){await act(name);await check(new RegExp(name+' [4-7][0-9]°'))}})
+cases.push(async()=>{await act('Break mounts');await check(/Engine detached · Gearbox detached/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

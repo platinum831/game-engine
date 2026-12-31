@@ -189,4 +189,18 @@ systems.push({
  },
  read:d=>d.panels.filter(p=>p.kind&&!p.free).map(p=>p.kind+' '+Math.round(p.angle*57.296)+'°').join(' · ')
 })
+function detach(d,p){
+ if(p.detached)return
+ p.detached=true;p.torn=true
+ const velocity=d.s.vel.clone().addScaledVector(d.s.forward,p.v).addScaledVector(d.s.up,.8)
+ d.s.d25.parts.push({part:p.mesh,velocity,spin:1.7,age:0,heavy:true})
+ d.s.perWheel=0;d.s.shaftBroken=true
+}
+systems.push({
+ actions:{'Break mounts':d=>{for(const p of d.s.c26.pack)detach(d,p)}},
+ step(d){
+  for(const p of d.s.c26.pack)if(p.torn&&p.peak>.29&&!p.detached)detach(d,p)
+ },
+ read:d=>d.s.c26.pack.map(p=>p.name+(p.detached?' detached':' mounted')).join(' · ')
+})
 // extensions
