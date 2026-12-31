@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><label>City speed limit <select name="limit"><option>20</option><option selected>35</option><option>50</option></select> km/h</label><label>Traffic density <select name="density"><option>Normal</option><option>Light</option><option>Adaptive</option></select></label><!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><label>City speed limit <select name="limit"><option>20</option><option selected>35</option><option>50</option></select> km/h</label><label>Traffic density <select name="density"><option>Normal</option><option>Light</option><option>Adaptive</option></select></label><label><input type="checkbox" name="convoy"> Start in convoy</label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -535,6 +535,33 @@ systems.push({
    w.stats.hazard='Hazard detected · car '+(a.i+1)
    return
   }
+ }
+})
+systems.push({
+ init(w){
+  w.convoy=!!w.c.convoy
+  w.action('Convoy',()=>{w.convoy=!w.convoy})
+ },
+ tick(w){
+  if(!w.convoy){w.stats.convoy='';return}
+  let leader=w.driver()
+  for(const a of w.cars){
+   if(a.s===leader||a.s===w.driver()||a.parked||a.disabled)continue
+   a.follow=leader;leader=a.s
+  }
+ },
+ plan(w,a){
+  if(!w.convoy||!a.follow||a.disabled||a.parked||w.emergency)return
+  const front=a.follow,target=front.mesh.position,gap=dist(a.p,target)
+  const desired=5.6+front.speed*a.headway
+  if(a===w.lead)w.stats.convoy='Convoy gap '+gap.toFixed(1)+' m · target '+desired.toFixed(1)+' m'
+  if(a.stop||a.reason==='Avoiding'||a.reason==='Detouring')return
+  a.reason='Following'
+  a.speed=clamp(front.speed+(gap-desired)*.8,0,Math.min(a.speed,w.city?w.limit/3.6:16))
+  if(gap<5||gap<desired&&front.speed<.4){a.stop=true;a.reason='Holding gap'}
+  a.target.copy(target);a.offset=0
+  const behind=target.clone().sub(a.p).dot(a.s.forward)<0
+  if(behind)a.target.addScaledVector(a.s.side,8)
  }
 })
 // extensions

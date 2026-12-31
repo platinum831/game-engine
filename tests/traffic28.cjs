@@ -30,6 +30,7 @@ cases.push(async()=>{await act('Navigation mesh');await check(/Nav triangles [1-
 cases.push(async()=>{await act('GPS north');await check(/GPS · \w+ · [1-9]\d+ m/);await act('GPS east');await check(/GPS · \w+ · [1-9]/)})
 cases.push(async()=>{await act('GPS north');await check(/GPS · \w+ · [1-5]\d m/);await act('Report crash');await check(/Detour active/);await check(/GPS · \w+ · [6-9]\d m/);await act('Clear road');await check(/Normal routing/)})
 cases.push(async()=>{await act('Road hazard');await check(/Car 1 · Avoiding/);await check(/Hazard detected/);await act('Road hazard')})
+cases.push(async()=>{await act('Convoy');await check(/Convoy gap [1-9]/);await check(/Car 1 · Following/);await act('Convoy');await check(/Car 1 · Racing/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -41,13 +42,13 @@ cases.push(async()=>{await act('Road hazard');await check(/Car 1 · Avoiding/);a
   if(i===11)await p.selectOption('#traffic28 [name=limit]','20')
   // setup
   await click('course28')
-  if([3,4].includes(i)){
+  if([3,4,19].includes(i)){
    const event=p.waitForEvent('download');await click('save')
    const data=JSON.parse(fs.readFileSync(await (await event).path()))
    data.title='Passing test'
    const [player,racer]=data.objects.filter(o=>o.rig)
-   player.p=[0,.16,i===3?5:24]
-   if(i===4)player.launch=22
+   player.p=[0,.16,i===3||i===19?5:24]
+   if(i===19)player.launch=18;else if(i===4)player.launch=22
    else racer.launch=24
    await p.setInputFiles('#file',{name:'passing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
    await p.waitForFunction(()=>document.querySelector('#name').value==='Passing test')
@@ -60,6 +61,21 @@ cases.push(async()=>{await act('Road hazard');await check(/Car 1 · Avoiding/);a
   assert.doesNotMatch(await p.locator('#live28').innerText(),/NaN|Infinity|undefined/)
   assert.deepEqual(errors,[]);await click('play')
   assert.equal(await p.locator('#live28').count(),0)
+  if(i===19){
+   await click('publishButton24')
+   await p.setInputFiles('#kit24',require('path').resolve('windows/Runtime24.zip'))
+   const event=p.waitForEvent('download');await click('windows24')
+   const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+   const bytes=fs.readFileSync(await (await event).path())
+   if(process.env.GAME28)fs.writeFileSync(process.env.GAME28,bytes)
+   const file=require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(),'relay28-')),'Game.html')
+   fs.writeFileSync(file,unzipSync(bytes)['Game.html'])
+   await p.goto(require('url').pathToFileURL(file).href)
+   await p.keyboard.down('w')
+   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
+   await p.keyboard.up('w');await act('Convoy');await check(/Convoy gap/);await act('GPS north');await check(/GPS ·/)
+   assert.deepEqual(errors,[])
+  }
   console.log('Traffic',i+1,'passed')
  }
  }finally{await browser.close()}
