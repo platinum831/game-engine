@@ -1889,6 +1889,7 @@ torque*=1-(s.loss16||0)
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque+drive14.motor(s.mechanics14,s.gas))
 torque*=s.lab23?.torque??1
+if(s.lab23)s.lab23.nm=torque
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
 const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum

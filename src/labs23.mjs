@@ -22,6 +22,7 @@ export function edit(old,save){
 <label>Liquid liters<input name="liters" type="number" min="20" max="400" value="240" required></label>
 <label>Test lane soil<select name="soil"><option>Loam</option><option>Sand</option><option>Mud</option><option>Packed dirt</option></select></label>
 <label>Wear multiplier<input name="wearRate" type="number" min="1" max="100000" value="10000" required></label>
+<label>Payload kg<input name="payload" type="number" min="50" max="4000" value="750" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -278,6 +279,23 @@ lab('wear','Durability',w=>{
   if(s.braking)brakes=clamp(brakes+delta*(1+w.v)/12000,0,1)
   w.grip*=1-tires*.58;w.brake*=1-brakes*.8;w.torque*=1-engine*.55
   w.stats.wear=km.toFixed(1)+' equivalent km · services '+service+'\nWear % · engine '+(engine*100).toFixed(2)+' · tires '+(tires*100).toFixed(2)+' · brakes '+(brakes*100).toFixed(2)
+ })
+})
+lab('fuel','Fuel economy',w=>{
+ const legs=[{km:0,l:0},{km:0,l:0}]
+ let loaded=false
+ w.action('Toggle payload',()=>loaded=!loaded)
+ w.ticks.push(dt=>{
+  const s=w.s,m=loaded?(w.c.payload||750):0
+  const kw=Math.abs((w.nm||0)*(s.gas||0)*(s.rpm||0))*Math.PI/30000
+  const rate=.82+.32*kw
+  const leg=legs[+loaded];leg.l+=rate*dt/3600;leg.km+=w.v*dt/1000
+  if(m){
+   w.force(new V(0,-9.81*m,0))
+   w.force(s.forward.clone().multiplyScalar(-m*(.15+Math.max(0,w.a))))
+  }
+  function economy(l){return l.km>.0001?(100*l.l/l.km).toFixed(1):'—'}
+  w.stats.fuel='Payload '+m+' kg · '+rate.toFixed(2)+' L/h\nL/100 km · empty '+economy(legs[0])+' · loaded '+economy(legs[1])
  })
 })
 // tools
