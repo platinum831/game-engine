@@ -300,4 +300,31 @@ add('replay','Record and verify drive inputs',w=>{
  })
  w.action('Replay from reset',()=>{if(tape.length){nextReplay=tape.slice();w.reset()}})
 })
+add('suite','Driving benchmark suite',w=>{
+ const buttons=['KeyW','Space','KeyA','KeyD']
+ let start=0,origin,speed=0,peak=0,samples=[],t
+ w.action('Run three tests',()=>{
+ start=w.steps+1;origin=w.player().position.clone();peak=0;samples=[]
+ })
+ w.pre.push(()=>{
+ if(!start)return
+ t=performance.now()
+ const i=w.steps-start,keys=w.controls()
+ if(i===90||i===180)origin=w.player().position.clone()
+ keys.KeyW=i<180;keys.Space=i>=180;keys.KeyA=i>=90&&i<135;keys.KeyD=i>=135&&i<180
+ })
+ w.post.push(()=>{
+ if(!start)return
+ const i=w.steps-start
+ samples.push(performance.now()-t)
+ speed=w.driver()?.speed||0;peak=Math.max(peak,speed)
+ if(i%90===89){
+ const label=['Acceleration','Slalom','Stopping'][Math.floor(i/90)]
+ const sorted=samples.sort((a,b)=>a-b)
+ w.stats[label]=label+' · '+origin.distanceTo(w.player().position).toFixed(2)+' m · peak '+(peak*3.6).toFixed(1)+' km/h · p95 '+sorted[85].toFixed(2)+' ms'
+ peak=0;samples=[]
+ }
+ if(i>=269){buttons.forEach(k=>w.controls()[k]=false);start=0;w.stats.suite='Suite complete · 270 steps'}
+ })
+})
 // extensions

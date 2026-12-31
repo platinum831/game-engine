@@ -25,6 +25,7 @@ cases.push(async()=>{await wait(/Cargo 80 kg · rear/);await act('Shift cargo');
 cases.push(async()=>{await wait(/Vehicle integration 1440 Hz · controls 240 Hz/)})
 cases.push(async()=>{await wait(/Idle skips [1-9]/);await act('Wake fleet');await wait(/wakes [1-9]/)})
 cases.push(async()=>{await wait(/Recorded ticks [1-9]\d/);await act('Replay from reset');await wait(/Replay .*verified/)})
+cases.push(async()=>{await act('Run three tests');await wait(/Suite complete/);for(const label of ['Acceleration','Slalom','Stopping'])await wait(new RegExp(label+' .*p95'))})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
