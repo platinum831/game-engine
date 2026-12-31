@@ -22,6 +22,7 @@ export function edit(g,apply,build){
  </style><h2>Publish game</h2><p>Save settings before using regular Export. Package buttons use the current form. Test your game on each target.</p>
  <article><section><b>Windows x64</b><p>Select your trusted Runtime24.zip from Relay for the WebView2 desktop player. F11 toggles full screen.</p><input id="kit24" type="file" accept=".zip"><button id="windows24">Windows ZIP</button></section>
 <section><b>Linux</b><p>Extract the ZIP and run ./Play using a local browser.</p><button id="linux24">Linux ZIP</button></section>
+<section><b>macOS</b><p>Unsigned app bundle. Opens Game.html in the default browser.</p><button id="mac24">macOS ZIP</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -62,4 +63,17 @@ exec xdg-open "$PWD/Game.html"
 `)})
 }
 tools.push(({html,action})=>action('linux24',()=>save('Linux.zip',linux(html()))))
+tools.push(({html,action})=>action('mac24',()=>{
+ const dir='Relay.app/Contents/'
+ save('macOS.zip',pack({
+  [dir+'Resources/Game.html']:html(),
+  [dir+'MacOS/Play']:executable('#!/bin/sh\ncd "$(dirname "$0")/../Resources" || exit 1\nexec /usr/bin/open "$PWD/Game.html"\n'),
+  [dir+'Info.plist']:`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>Play</string>
+  <key>CFBundleName</key><string>Relay</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIdentifier</key><string>local.relay.game</string>
+  <key>CFBundleVersion</key><string>1</string></dict></plist>`
+ }))
+}))
 // tools

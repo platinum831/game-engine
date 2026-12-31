@@ -29,6 +29,10 @@ cases.push(async()=>{const data=await download('linux24'),files=unzipSync(data)
  assert.match(Buffer.from(files.Play).toString(),/xdg-open/);assert.ok(data.includes(Buffer.from([237,129])))
  if(process.env.KITS24)fs.writeFileSync('../Linux24.zip',data)
  await open(files['Game.html']);await drive()})
+cases.push(async()=>{const data=await download('mac24'),files=unzipSync(data),dir='Relay.app/Contents/'
+ assert.match(Buffer.from(files[dir+'MacOS/Play']).toString(),/Resources/);assert.match(Buffer.from(files[dir+'Info.plist']).toString(),/CFBundleExecutable/)
+ if(process.env.KITS24)fs.writeFileSync('../Mac24.zip',data)
+ await open(files[dir+'Resources/Game.html']);await drive()})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)
