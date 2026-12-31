@@ -1921,6 +1921,7 @@ const aligned=P4.alignment(n,u.steer)
 u.camber=(u.upright||n.layout==='Independent'?u.camber||0:0)+aligned.camber
 u.steer=aligned.yaw+Math.sign(n.x)*(+n.toe||0)*rad+(u.kick||0)
 u.kick=(u.kick||0)*Math.exp(-dt*12)
+u.steer+=u.toe25||0
 u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
 }
 const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=new V(),vtmp=new V(),diff=new V()
@@ -2315,7 +2316,7 @@ function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
-let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)||tearFailure(b,strain)
+let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=b.failure25||jointFailure(b)||tearFailure(b,strain)
 b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'&&!b.e.stroke){
 if(s.d25){dynamics25.plastic(s.d25,b,l,h);soften(b);continue}

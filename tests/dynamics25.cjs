@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 cases.push(async()=>{await act('Crush beam');await check(/Peak set [1-9].*plastic work [1-9]/)})
 cases.push(async()=>{await act('Twist frame');await check(/Peak twist (?!0\.000)\d/)})
 cases.push(async()=>{await act('Sidewall strike');await check(/ruptures 1/)})
+cases.push(async()=>{await act('Curb strike');await check(/Failed suspension links [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

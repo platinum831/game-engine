@@ -124,4 +124,26 @@ systems.push({
  },
  read:({s})=>'Sidewall '+Math.round(Math.max(0,...s.hubs.map(u=>Math.abs(u.wall25||0)))*1000)+' mm · ruptures '+s.hubs.filter(u=>u.flat&&u.failure==='Sidewall rupture').length
 })
+systems.push({
+ init(d){
+  d.links=d.s.beams.filter(b=>b.e.type==='Spring'||b.e.upright)
+  d.snapped=0
+ },
+ label:'Curb strike',
+ test(d){const link=d.links.find(b=>!b.broken);if(link)link.strike25=125000},
+ step(d,dt){
+  for(const b of d.links){
+   if(b.broken||b.failure25)continue
+   const u=b.a.n.hub?b.a:b.b
+   const load=Math.max(Math.abs(b.force||0),b.strike25||0)
+   const ratio=load/Math.max(18000,u.n.m*750)
+   b.stress25=(b.stress25||0)+dt*Math.max(0,ratio-.8)**3
+   if(ratio<2.5&&b.stress25<1)continue
+   b.failure25=b.e.upright?'Upright fracture':'Suspension link fracture'
+   u.toe25=clamp((u.toe25||0)+Math.sign(u.n.x)*.13,-.6,.6)
+   d.snapped++
+  }
+ },
+ read:d=>'Failed suspension links '+d.snapped
+})
 // extensions
