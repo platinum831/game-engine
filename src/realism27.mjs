@@ -430,4 +430,28 @@ systems.push({
  },
  read:d=>'Track stamps '+d.ruts+' · rut depth '+(d.depth*1000).toFixed(1)+' mm'
 })
+systems.push({
+ init(d){d.water=d.drag=d.peakDrag=0},
+ actions:{'Drain intake':d=>{d.water=0;d.flooded=false;d.s.hydrolocked=false;d.s.ingestion=0}},
+ step(d,dt){
+  const s=d.s,point=s.mesh.position.clone().addScaledVector(s.forward,.95).addScaledVector(s.up,.44)
+  const depth=d.env.wave(point.x,point.z)-point.y
+  d.water=clamp(d.water+dt*(depth>0?2+Math.abs(s.gas):-.2),0,1)
+  d.drag=0
+  for(const u of s.nodes){
+   const sub=clamp((d.env.wave(u.p.x,u.p.z)-u.p.y+.08)*4,0,1)
+   if(!sub)continue
+   const speed=u.v.length()
+   const force=Math.min(.4*speed/(dt*u.w),sub*600*speed**2/s.nodes.length)
+   if(speed>0)u.v.multiplyScalar(1-force*dt*u.w/speed)
+   d.drag+=force
+  }
+  d.peakDrag=Math.max(d.peakDrag,d.drag)
+  if(d.water>=1)d.flooded=true
+  if(d.flooded){s.hydrolocked=true;s.perWheel=0}
+ },
+ save(d,x){x.flooded=d.flooded},
+ load(d,x){d.flooded=!!x.flooded},
+ read:d=>'Water resistance peak '+Math.round(d.peakDrag)+' N · intake '+(d.flooded?'flooded':'clear')
+})
 // extensions

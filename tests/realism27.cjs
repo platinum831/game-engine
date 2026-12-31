@@ -34,6 +34,7 @@ cases.push(async()=>{await act('Slip clutch');await check(/Clutch 4\d\d °C · g
 cases.push(async()=>{await act('Sustained corner');await check(/% starved/);await check(/Oil pickup [89]\d% supplied/)})
 cases.push(async()=>{await p.keyboard.down('w');await check(/Mud carried [1-9]/);await p.keyboard.up('w');await act('Wash body');await check(/Mud carried 0\.0/)})
 cases.push(async()=>{await p.keyboard.down('w');await check(/Track stamps [1-9].*depth [1-9]/);await p.keyboard.up('w')})
+cases.push(async()=>{await check(/Water resistance peak [1-9].*intake flooded/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -47,6 +48,14 @@ cases.push(async()=>{await p.keyboard.down('w');await check(/Track stamps [1-9].
    data.title='Mud course';data.soil='Mud'
    await p.setInputFiles('#file',{name:'mud.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
    await p.waitForFunction(()=>document.querySelector('#name').value==='Mud course')
+  }
+  if(i===16){
+   const dl=p.waitForEvent('download');await click('save')
+   const data=JSON.parse(fs.readFileSync(await (await dl).path()))
+   data.title='Flooded range';data.water='Lake';data.sea=2.8
+   data.objects.find(o=>o.role==='Player').launch=30
+   await p.setInputFiles('#file',{name:'water.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+   await p.waitForFunction(()=>document.querySelector('#name').value==='Flooded range')
   }
   // scene
   await click('play');await p.keyboard.down('w')
