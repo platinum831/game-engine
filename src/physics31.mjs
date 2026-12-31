@@ -12,6 +12,15 @@ export function configure(old={},save){
  }
  d.querySelector('div').innerHTML='<label>Movable cargo · kg <input name="cargo" type="number" min="0" max="600"></label>'
  d.querySelector('[name=cargo]').value=old.cargo??80
+ const measurements=[['measuredMass','Scale mass · kg',1,50000,1450],['testSpeed','Brake entry · km/h',1,300,80],['stopDistance','Measured stop · metres',.1,1000,32]]
+ for(const [key,label,min,max,start] of measurements){
+ const l=document.createElement('label')
+ l.textContent=label
+ const input=document.createElement('input')
+ Object.assign(input,{name:key,type:'number',min,max,step:'any',required:true,value:old[key]??start})
+ l.append(input);d.querySelector('div').append(l)
+ }
+ d.querySelector('div').append('Calibration values are examples. Enter your own level-road measurements.')
  // fields
  d.querySelector('button').onclick=()=>d.close()
  d.querySelector('#apply31').onclick=()=>{
@@ -325,6 +334,27 @@ add('suite','Driving benchmark suite',w=>{
  peak=0;samples=[]
  }
  if(i>=269){buttons.forEach(k=>w.controls()[k]=false);start=0;w.stats.suite='Suite complete · 270 steps'}
+ })
+})
+add('calibrate','Measured mass and braking calibration',w=>{
+ const s=w.driver()
+ if(!s)return
+ const {measuredMass,testSpeed,stopDistance}=w.cfg
+ const mu=T.MathUtils.clamp((testSpeed/3.6)**2/(2*9.81*stopDistance),.1,2.5)
+ const ratio=measuredMass/s.mass
+ for(const u of s.nodes)u.w/=ratio
+ s.mass=measuredMass;s.def={...s.def,mu}
+ w.stats.calibrate='Calibrated '+measuredMass+' kg · effective μ '+mu.toFixed(3)
+ let start=null
+ w.post.push(()=>{
+ if(!start&&s.braking&&s.speed>1)start={p:s.mesh.position.clone(),v:s.speed}
+ if(!start)return
+ if(!s.braking){start=null;return}
+ if(s.speed<.4){
+ const error=start.p.distanceTo(s.mesh.position)-stopDistance*(start.v*3.6/testSpeed)**2
+ w.stats.braking='Stop residual '+error.toFixed(2)+' m'
+ start=null
+ }
  })
 })
 // extensions

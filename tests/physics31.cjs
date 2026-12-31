@@ -26,12 +26,14 @@ cases.push(async()=>{await wait(/Vehicle integration 1440 Hz · controls 240 Hz/
 cases.push(async()=>{await wait(/Idle skips [1-9]/);await act('Wake fleet');await wait(/wakes [1-9]/)})
 cases.push(async()=>{await wait(/Recorded ticks [1-9]\d/);await act('Replay from reset');await wait(/Replay .*verified/)})
 cases.push(async()=>{await act('Run three tests');await wait(/Suite complete/);for(const label of ['Acceleration','Slalom','Stopping'])await wait(new RegExp(label+' .*p95'))})
+cases.push(async()=>{await wait(/Calibrated 1537 kg · effective μ 0.787/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  await click('fresh');await click('perf19');await click('range19');await click('physicsBtn31')
  await p.locator('#physics31 input[type=checkbox]').nth(i).check()
+ if(i===15)await p.locator('#physics31 [name=measuredMass]').fill('1537')
  await click('apply31');await click('play');if(i!==3)await drive();await test()
  await click('play');assert.deepEqual(errors,[]);console.log('Physics',i+1,'passed')
  }
