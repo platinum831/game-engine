@@ -409,4 +409,37 @@ systems.push({
   w.stats.density=w.density+' · moving fleet '+cars.filter(a=>!a.parked).length
  }
 })
+function surface(w,x,z){
+ const h=w.ground(x,z)
+ return Number.isFinite(h)?h:0
+}
+function mesh(w){
+ const cells=new Map(),vertices=[],origin=w.g.course28?new V():w.driver().mesh.position
+ const ox=Math.round(origin.x/2)*2,oz=Math.round(origin.z/2)*2
+ const solids=w.g.objects.filter(o=>o.role==='Solid'&&!o.rig&&o.s[1]>1)
+ for(let x=ox-30;x<=ox+30;x+=2)for(let z=oz-30;z<=oz+30;z+=2){
+  if(w.g.course28&&!(Math.abs(z)<=26&&[-20,0,20].some(a=>Math.abs(x-a)<=3)||Math.abs(x)<=24&&[-22,0,22].some(a=>Math.abs(z-a)<=3)))continue
+  if(solids.some(o=>Math.abs(o.p[0]-x)<o.s[0]/2+1&&Math.abs(o.p[2]-z)<o.s[2]/2+1))continue
+  const corners=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>[x+i,surface(w,x+i,z+j)+.05,z+j])
+  const heights=corners.map(v=>v[1])
+  if(Math.max(...heights)-Math.min(...heights)>1)continue
+  for(const i of [0,1,2,0,2,3])vertices.push(...corners[i])
+  cells.set(x+','+z,{x,z,y:surface(w,x,z),links:[]})
+ }
+ for(const v of cells.values())for(const [i,j] of [[2,0],[-2,0],[0,2],[0,-2]]){
+  const to=cells.get((v.x+i)+','+(v.z+j))
+  if(to&&Math.abs(to.y-v.y)<.85)v.links.push(to)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ const object=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x4edeb8,wireframe:true,transparent:true,opacity:.54}))
+ object.visible=false;w.root.add(object);w.grid=[...cells.values()];w.nav=object
+}
+systems.push({
+ init(w){
+  mesh(w)
+  w.action('Navigation mesh',()=>{w.nav.visible=!w.nav.visible})
+ },
+ tick(w){w.stats.mesh='Nav triangles '+w.grid.length*2+(w.nav.visible?' visible':' hidden')}
+})
 // extensions

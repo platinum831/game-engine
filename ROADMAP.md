@@ -4,7 +4,7 @@
 
 Browse the 28 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **500** ・ 🟡 Partial **15** ・ 🔵 Planned **11** ・ ⚪ Later **3**
+🟢 Available **502** ・ 🟡 Partial **15** ・ 🔵 Planned **9** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 529 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -289,7 +289,7 @@ Partial means a narrower version exists. The 529 entries include overlapping goa
 | Built-in C# editor | AI & scripting | 🔵 Planned |
 | Script autocomplete | AI & scripting | 🔵 Planned |
 | Live debugging and breakpoints | AI & scripting | 🔵 Planned |
-| Navigation meshes | AI & scripting | 🔵 Planned |
+| Navigation meshes | AI & scripting | 🟢 Available |
 | AI racing drivers | AI & scripting | 🟢 Available |
 | Intelligent traffic intersections | AI & scripting | 🟢 Available |
 | AI vehicle recovery | AI & scripting | 🟢 Available |
@@ -755,7 +755,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Emergency vehicle responses | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Traffic accidents and road closures | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Dynamic traffic density | Advanced AI, traffic and driving intelligence | 🟢 Available |
-| Navigation mesh generation | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Navigation mesh generation | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Road-based GPS navigation | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 | Dynamic route recalculation | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 | AI obstacle avoidance | Advanced AI, traffic and driving intelligence | 🔵 Planned |
