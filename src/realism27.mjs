@@ -323,4 +323,17 @@ systems.push({
  actions:{'Adjust toe':d=>{const u=d.s.hubs.find(u=>u.mount27);if(u)u.bias27=u.bias27?0:.08}},
  read:d=>'Dynamic toe '+(57.296*Math.max(0,...d.s.hubs.map(u=>Math.abs(u.toe27||0)))).toFixed(2)+'°'
 })
+export function bump(d,b,length){
+ const compression=clamp((.78-length/b.initial)/.18,0,1)
+ if(compression>0)d.stop=Math.max(d.stop,compression)
+ return 360000*compression**2
+}
+systems.push({
+ init(d){d.stop=0},
+ actions:{'Bottom suspension':d=>{
+  const u=d.s.hubs.find(u=>u.mount27)
+  if(u)u.v.addScaledVector(d.s.up,16)
+ }},
+ read:d=>'Bump stop peak '+Math.round(d.stop*100)+'%'
+})
 // extensions

@@ -2040,6 +2040,11 @@ if(spring&&a.n.layout==='Independent'){
  target=b.rest
  if(limit!==delta){target-=limit*.9;k*=10}
 }
+if(s.r27&&spring){
+ const stop=realism27.bump(s.r27,b,length)
+ target=(k*target+stop*b.initial*.78)/(k+stop)
+ k+=stop
+}
 let alpha=1/(k*h*h),gamma=e.c*Math.sqrt(1+(e.layers||0))*(spring&&length>b.previous?1.32:1)/(k*h)
 let dis=diff.x*(v.p.x-v.old.x-a.p.x+a.old.x)+diff.y*(v.p.y-v.old.y-a.p.y+a.old.y)+diff.z*(v.p.z-v.old.z-a.p.z+a.old.z)
 let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
