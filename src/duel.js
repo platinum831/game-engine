@@ -3690,4 +3690,13 @@ const playTools=gameplay({
 })
 let loading20
 import {mount as workspace30} from './editor30.mjs'
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];workspace30({setMode:m=>{mode30=m;keys={}},library,openEntry,flushSave,geo,insert:shape=>add(item(shape,"Solid",orbit.target.x+4,1,orbit.target.z)),history:()=>[past,future],gizmo,orbit,scene,renderer,view,orthoViews,project:()=>g,driver:()=>rig,playing:()=>running,selected:()=>idx,select,build,world,checkpoint,prepare,queueSave});offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas,prepare});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}renderer.setAnimationLoop(frame)}init()
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];workspace30({keepTune:()=>{
+ if(!rig||!initialGame)return false
+ const saved=structuredClone(initialGame)
+ const target=stage===(saved.current||0)?saved:saved.levels[stage-(stage>(saved.current||0)?1:0)]
+ const obj=target?.objects[g.objects.indexOf(rig.obj)]
+ if(!obj?.rig)return false
+ for(const key of ['steer','brake','mu'])obj.rig[key]=rig.def[key]
+ past.push(initialGame);future=[];historyLabels();initialGame=saved;queueSave()
+ return true
+},setMode:m=>{mode30=m;keys={}},library,openEntry,flushSave,geo,insert:shape=>add(item(shape,"Solid",orbit.target.x+4,1,orbit.target.z)),history:()=>[past,future],gizmo,orbit,scene,renderer,view,orthoViews,project:()=>g,driver:()=>rig,playing:()=>running,selected:()=>idx,select,build,world,checkpoint,prepare,queueSave});offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas,prepare});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}renderer.setAnimationLoop(frame)}init()

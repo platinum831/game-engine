@@ -274,4 +274,11 @@ tools.push(({driver})=>{
  new MutationObserver(()=>{group.replaceChildren();tune.textContent='Live tuning'}).observe($('play'),{childList:true})
  addEventListener('keyup',e=>{if(e.code==='Tab'||e.code==='KeyR')group.replaceChildren()})
 })
+tools.push(({keepTune})=>{
+ const b=btn($('transport30'),'keepTune30','Keep tune',()=>{
+ b.textContent=keepTune()?'Kept for Stop ✓':'Select a vehicle'
+ setTimeout(()=>b.textContent='Keep tune',1800)
+ })
+ b.title='Write steering, brake and grip to the scene when you stop. Undo in Edit mode.'
+})
 // extensions

@@ -24,6 +24,7 @@ cases.push(async()=>{await fill('name','Recovery check');await el('name').blur()
 cases.push(async()=>{await click('short30');await click('bindrotate');await p.keyboard.press('q');await p.keyboard.press('Escape');await p.keyboard.press('q');assert(await el('rotate').evaluate(b=>b.classList.contains('active')))})
 cases.push(async()=>{await click('simulate30');assert.match(await el('mode30').innerText(),/Simulation/);await click('pause30');assert.equal(await el('mode30').innerText(),'Paused');await click('pause30');await click('run30')})
 cases.push(async()=>{await click('play');await click('tune30');await fill('live30steer','46');await el('live30steer').blur();await click('tune30');await click('tune30');assert.equal(await el('live30steer').inputValue(),'46');await click('play');await click('play');await click('tune30');assert.notEqual(await el('live30steer').inputValue(),'46');await el('live30steer').blur()})
+cases.push(async()=>{await click('play');await click('tune30');await fill('live30steer','42');await click('keepTune30');assert.match(await el('keepTune30').innerText(),/Kept/);await click('play');await click('play');await click('tune30');assert.equal(await el('live30steer').inputValue(),'42')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue
