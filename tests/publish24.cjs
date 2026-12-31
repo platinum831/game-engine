@@ -25,6 +25,10 @@ cases.push(async()=>{await el('#kit24').setInputFiles(path.resolve('windows/Runt
  for(const k of ['Game.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'])assert.deepEqual(Buffer.from(files[k]),fs.readFileSync('windows/Runtime24/'+k))
  await open(files['Game.html']);await drive()
  if(process.env.WIN24)fs.writeFileSync(process.env.WIN24,archive)})
+cases.push(async()=>{const data=await download('linux24'),files=unzipSync(data)
+ assert.match(Buffer.from(files.Play).toString(),/xdg-open/);assert.ok(data.includes(Buffer.from([237,129])))
+ if(process.env.KITS24)fs.writeFileSync('../Linux24.zip',data)
+ await open(files['Game.html']);await drive()})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)

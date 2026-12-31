@@ -21,6 +21,7 @@ export function edit(g,apply,build){
  #publish24 output{color:#ffca85}
  </style><h2>Publish game</h2><p>Save settings before using regular Export. Package buttons use the current form. Test your game on each target.</p>
  <article><section><b>Windows x64</b><p>Select your trusted Runtime24.zip from Relay for the WebView2 desktop player. F11 toggles full screen.</p><input id="kit24" type="file" accept=".zip"><button id="windows24">Windows ZIP</button></section>
+<section><b>Linux</b><p>Extract the ZIP and run ./Play using a local browser.</p><button id="linux24">Linux ZIP</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -47,4 +48,18 @@ tools.push(({q,action,html})=>action('windows24',async()=>{
  for(const k of ['Game.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','LICENSE.txt','NOTICE.txt'])if(!files[k])throw Error('Missing '+k)
  save('Windows.zip',pack({...files,'Game.html':html()}))
 }))
+function executable(script){return [strToU8(script),{os:3,attrs:0x81ed0000}]}
+function linux(html){
+ return pack({'Game.html':html,Play:executable(`#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+for app in chromium chromium-browser google-chrome microsoft-edge; do
+ if command -v "$app" >/dev/null; then
+  exec "$app" --app="file://$PWD/Game.html"
+ fi
+done
+exec xdg-open "$PWD/Game.html"
+`)})
+}
+tools.push(({html,action})=>action('linux24',()=>save('Linux.zip',linux(html()))))
 // tools
