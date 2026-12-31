@@ -71,4 +71,14 @@ tools.push(()=>{
  }}
  new MutationObserver(refresh).observe($('list'),{childList:true});s.onchange=refresh;refresh()
 })
+tools.push(({right})=>{
+ const q=node('input',right,'','find30');q.placeholder='Search components…';q.style.width='100%';$('props').before(q)
+ const filter=()=>{for(const box of [$('props'),$('world')]){
+ for(const field of box.querySelectorAll('label,button,.row')){
+ const text=field.textContent+' '+[...field.querySelectorAll('input')].map(i=>({p:'position',r:'rotation',s:'scale'})[i.id[0]]||'').join(' ')
+ field.style.display=text.toLowerCase().includes(q.value.trim().toLowerCase())?'':'none'
+ }}}
+ q.oninput=filter
+ for(const box of [$('props'),$('world')])new MutationObserver(filter).observe(box,{childList:true})
+})
 // extensions

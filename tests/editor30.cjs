@@ -11,6 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  cases.push(async()=>{await click('wide30');assert(!await el('props').isVisible());await click('wide30');assert(await el('props').isVisible())})
 cases.push(async()=>{await click('dock30');assert((await el('props').boundingBox()).x<300);const b=await el('grip301').boundingBox();await p.mouse.move(b.x+3,b.y+50);await p.mouse.down();await p.mouse.move(330,b.y+50);await p.mouse.up();assert((await el('props').boundingBox()).width>285)})
 cases.push(async()=>{const role=await el('roles30').selectOption({index:1});assert(await p.locator('#list .row:visible').count());assert(await p.locator('#list .row:visible').evaluateAll((ls,r)=>ls.every(l=>l.dataset.role===r),role[0]))})
+cases.push(async()=>{await p.locator('#list .row button:last-child').first().click();await fill('find30','position');assert(await el('p0').isVisible());assert(!await el('r0').isVisible());await fill('find30','');assert(await el('r0').isVisible())})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue
