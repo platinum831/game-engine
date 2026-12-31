@@ -11,7 +11,7 @@ export function configure(after,get,set){
  b.onclick=()=>{
   const dialog=document.createElement('dialog')
   dialog.id='setup26'
-  dialog.innerHTML='<h3>Crash and mechanical simulation</h3><label><input type="checkbox"> Enable Phase 26 with Dynamics 25</label><p>Use a soft-body rig. Open Crash telemetry while driving to apply test loads.</p><!-- options --><button>Apply</button> <button>Cancel</button>'
+  dialog.innerHTML='<h3>Crash and mechanical simulation</h3><label><input type="checkbox"> Enable Phase 26 with Dynamics 25</label><p>Use a soft-body rig. Open Crash telemetry while driving to apply test loads.</p><label>Frame material <select name="metal"><option>Steel</option><option>Aluminum</option><option>Titanium</option></select></label><!-- options --><button>Apply</button> <button>Cancel</button>'
   document.body.append(dialog)
   const config=get()||{}
   for(const input of dialog.querySelectorAll('[name]'))input.value=config[input.name]??input.value
@@ -99,5 +99,22 @@ modules.push({
   if(b)column(d,b,-.09,.02)
  },
  read:d=>'Buckled '+d.buckles+' · peak stiffness loss '+Math.round(d.fold*100)+'%'
+})
+// Piecewise tangent stiffness against accumulated plastic strain.
+const curves={Steel:[1,1,1.08,.86,.58],Aluminum:[.34,.76,.35,.24,.12],Titanium:[.55,1.45,.63,.51,.35]}
+function material(b,curve){
+ const [elastic,yieldScale,...tail]=curve
+ const x=clamp((b.plastic25||0)*20,0,3)
+ const points=[elastic,...tail],i=Math.min(2,Math.floor(x))
+ b.modulus26=T.MathUtils.lerp(points[i],points[i+1],x-i)
+ b.yield26=yieldScale*b.e.yieldAt
+}
+modules.push({
+ init(d){
+  d.metal=Object.hasOwn(curves,d.config.metal)?d.config.metal:'Steel'
+  for(const b of d.beams)material(b,curves[d.metal])
+ },
+ step(d){for(const b of d.beams)if(b.plastic25)material(b,curves[d.metal])},
+ read:d=>'Material '+d.metal+' · stiffness '+(d.beams[0]?.modulus26||0).toFixed(2)+'×'
 })
 // extensions

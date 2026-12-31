@@ -45,7 +45,7 @@ export function hud(s){
 const frame=b=>b.e.type!=='Spring'&&!b.e.stroke&&!b.broken
 export function plastic(d,b,length,h){
  const rate=Math.abs(length-b.previous)/Math.max(.0001,b.initial*h)
- const yieldAt=b.e.yieldAt*(1+.06*Math.log1p(rate))
+ const yieldAt=(b.yield26??b.e.yieldAt)*(1+.06*Math.log1p(rate))
  if(Math.abs(b.strain)<=yieldAt)return
  const target=length/(1+Math.sign(b.strain)*yieldAt)
  const old=b.rest
