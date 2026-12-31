@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><label>Map project <input type="file" id="map29" accept=".json"></label></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><label>Requires IDs <input id="requires29" placeholder="base, wheels"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><label>Map project <input type="file" id="map29" accept=".json"></label></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -306,9 +306,25 @@ function install(ctx,m){
  if(ctx.mods.some(t=>t.id===m.id))throw Error('Already installed '+m.id)
  ctx.mods.push(m);ctx.list();ctx.note('Installed '+m.id)
 }
-function active(cfg){return (cfg?.mods||[]).filter(m=>m.enabled)}
+function active(cfg){
+ const items=cfg?.mods||[]
+ const byId=new Map(items.map(m=>[m.id,m])),order=[],seen=new Set(),pending=new Set()
+ const visit=m=>{
+  if(seen.has(m.id))return
+  if(pending.has(m.id))throw Error('Circular dependency '+m.id)
+  pending.add(m.id)
+  for(const id of m.requires){
+   const dependency=byId.get(id)
+   if(!dependency?.enabled)throw Error(m.id+' needs '+id)
+   visit(dependency)
+  }
+  pending.delete(m.id);seen.add(m.id);order.push(m)
+ }
+ for(const m of items)if(m.enabled)visit(m)
+ return order
+}
 function applyTunes(w){
- const mods=active(w.cfg)
+ const mods=w.installed??=active(w.cfg)
  for(const m of mods)if(m.kind==='tune'){
   w.torque=clamp(w.torque*m.torque,0,3)
   for(const rule of m.rules||[])if(condition(state(w),rule.key,rule.op,rule.n))effect(w,rule.action,rule.value)
@@ -327,6 +343,7 @@ tools.push(ctx=>{
    button(row,'toggle_'+m.id,m.enabled?'Disable':'Enable',()=>{m.enabled=!m.enabled;ctx.list()})
    button(row,'remove_'+m.id,'Remove',()=>{ctx.mods.splice(ctx.mods.indexOf(m),1);ctx.list()})
    button(row,'save_'+m.id,'Save JSON',()=>download(m.id+'.json',JSON.stringify(m)))
+   if(m.requires.length)row.append(' needs '+m.requires.join(', '))
    // mod controls
    box.append(row)
   }
@@ -335,7 +352,7 @@ tools.push(ctx=>{
   const torque=+q('boost29').value
   if(!(torque>=.1&&torque<=3))throw Error('Torque range 0.1 to 3')
   const mod=manifest(q('modId29').value.trim(),'tune',{torque,rules:compile(q('source29').value).filter(r=>r.action)})
-  // dependencies
+  mod.requires=[...new Set(q('requires29').value.split(',').map(v=>v.trim()).filter(Boolean))]
   install(ctx,mod)
  })
  ctx.list()
@@ -428,4 +445,5 @@ tools.push(ctx=>upload(ctx,'map29',async file=>{
  content(ctx,'map',{scene})
 }))
 systems.push({init(w){w.stats.map='Map · '+w.g.title}})
+tools.push(ctx=>ctx.save.unshift(()=>{active(ctx.cfg)}))
 // extensions
