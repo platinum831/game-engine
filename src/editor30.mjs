@@ -81,4 +81,14 @@ tools.push(({right})=>{
  q.oninput=filter
  for(const box of [$('props'),$('world')])new MutationObserver(filter).observe(box,{childList:true})
 })
+tools.push(({bar,view,orthoViews})=>{
+ const mode=node('select',bar,'<option value="0">Perspective</option><option value="1">Top split</option><option value="2">Top + front</option><option value="3">Quad view</option>','views30')
+ $('layoutView').add(new Option('Three views',2))
+ mode.onchange=()=>$('layoutView').value=mode.value
+ $('layoutView').addEventListener('change',()=>mode.value=$('layoutView').value)
+ const split=node('input',bar,'','split30')
+ Object.assign(split,{type:'range',min:20,max:55,value:31,title:'Viewport split'})
+ split.style.width='70px';split.oninput=()=>view.dataset.split=split.value/100
+ for(const {label} of orthoViews)label.ondblclick=()=>{mode.value='0';mode.onchange()}
+})
 // extensions

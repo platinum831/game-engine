@@ -3533,7 +3533,7 @@ if(publish24.eyes?.())return
  perf?.rebase?.()
  try{stage7.render(renderer,scene,camera,sun,g,fx18)}finally{perf?.restore?.()}
  fx18?.after()
- const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*.31)
+ const w=view.clientWidth,h=view.clientHeight,pw=Math.round(w*Number(view.dataset.split||.31))
  if(running&&(rig||car)&&g.mirror==='On')stage7.mirror(renderer,scene,player,rig,w,h)
  else delete canvas.dataset.mirror
  const visible=gizmo.visible
@@ -3543,7 +3543,7 @@ if(publish24.eyes?.())return
   if(i>=count)continue
   const y=Math.round(h*i/count),ph=Math.round(h*(i+1)/count)-y
   if(ph<=0||pw<=0)continue
-  v.label.style.top=y+'px';v.label.style.height=ph+'px'
+  v.label.style.width=pw+'px';v.label.style.top=y+'px';v.label.style.height=ph+'px'
   const a=v.cam,d=camera.position.distanceTo(orbit.target)*.52/v.zoom()
   a.top=d;a.bottom=-d;a.right=d*pw/ph;a.left=-a.right
   a.position.copy(orbit.target).addScaledVector(v.dir,1800)
