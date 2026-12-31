@@ -355,4 +355,17 @@ systems.push({
  load(d,x){d.diffBroken=!!x.diff},
  read:d=>'Differential '+(d.diffBroken?'broken':d.locked?'locked':'normal')+' · torque '+Math.round(d.s.perWheel||0)+' Nm'
 })
+systems.push({
+ init(d){d.heat=0;d.temp=25;d.bite=1},
+ actions:{'Slip clutch':d=>{d.heat+=1350000},'Replace clutch':d=>{d.heat=0;d.temp=25;d.s.clutchWear=0}},
+ step(d,dt){
+  d.temp+=d.heat/3300-(d.temp-25)*dt*(.027+.002*d.s.speed)
+  d.bite=clamp(1-(d.temp-215)/310,.08,1)
+  d.s.clutchWear=clamp((d.s.clutchWear||0)+Math.max(0,d.temp-265)*d.heat/1e9,0,1)
+  d.heat=0
+ },
+ save(d,x){x.clutch=[d.temp,d.s.clutchWear||0]},
+ load(d,x){if(x.clutch)[d.temp,d.s.clutchWear]=x.clutch},
+ read:d=>'Clutch '+Math.round(d.temp)+' °C · grip '+Math.round(d.bite*100)+'% · wear '+Math.round(100*(d.s.clutchWear||0))+'%'
+})
 // extensions

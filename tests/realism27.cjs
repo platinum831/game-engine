@@ -30,6 +30,7 @@ cases.push(async()=>{await act('Nail puncture');await check(/Slow leaks 1 · air
 cases.push(async()=>{await act('Adjust toe');await check(/Dynamic toe [3-6]\./);await act('Adjust toe');await check(/Dynamic toe [0-2]\./)})
 cases.push(async()=>{await act('Bottom suspension');await check(/Bump stop peak [1-9]/)})
 cases.push(async()=>{await act('Lock differential');await check(/Differential locked/);await act('Shock axle');await check(/Differential broken · torque 0/)})
+cases.push(async()=>{await act('Slip clutch');await check(/Clutch 4\d\d °C · grip [1-5]\d% · wear [1-9]/);await act('Replace clutch');await check(/grip 100% · wear 0%/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

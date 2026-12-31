@@ -80,10 +80,11 @@ export function clutch(r,s,requested,inputRPM,open,dt){
  const target=open?0:1
  s.engagement=(s.engagement??0)+(target-(s.engagement??0))*(1-Math.exp(-dt/(open?.025:(r.biteTime??.14))))
  if(s.engagement<.001)s.engagement=0
- const capacity=(r.capacity??650)*s.engagement*(1-(s.clutchWear||0))
+ const capacity=(s.r27?.bite??1)*(r.capacity??650)*s.engagement*(1-(s.clutchWear||0))
  const transmitted=Math.sign(requested)*Math.min(capacity,Math.abs(requested))
  s.slipRPM=Math.abs(s.rpm-inputRPM)
  const joules=Math.abs(transmitted)*s.slipRPM*Math.PI/30*dt
+ if(s.r27)s.r27.heat+=joules
  s.clutchWear=Math.min(1,(s.clutchWear||0)+joules/((r.clutchLife??80)*1e6))
  return transmitted
 }
