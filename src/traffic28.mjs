@@ -322,4 +322,35 @@ systems.push({
   if(a===w.lead)w.stats.cap='Lead target '+Math.round(a.speed*3.6)+' km/h'
  }
 })
+systems.push({
+ init(w){
+  w.beacon=block(w,0,0,0,.68,.18,.25,0x2765ff);w.beacon.visible=false
+  w.action('Dispatch emergency',()=>{w.emergency=w.emergency?null:w.cars.find(a=>a.s!==w.driver()&&!a.parked&&!a.disabled)})
+ },
+ tick(w){
+  const e=w.emergency
+  w.beacon.visible=!!e
+  if(!e){w.stats.rescue='';return}
+  w.beacon.position.copy(e.p);w.beacon.position.y+=1.14
+  w.beacon.material.color.set(Math.floor(w.time*5)%2?0xff263a:0x2765ff)
+  const near=dist(w.driver().mesh.position,e.p)<22
+  w.stats.rescue='Emergency car '+(e.i+1)+(near?' · yield':'')
+  if(e.entry.inbound&&(!w.owner||w.owner.entry.range>5))w.owner=e
+ },
+ plan(w,a){
+  const e=w.emergency
+  if(!e||a.disabled)return
+  if(e===a){
+   if(a.entry.inbound&&w.owner!==e)return
+   a.reason='Emergency';a.stop=false;a.speed=a.entry.inbound?6:12
+  }else if(dist(e.p,a.p)<28){
+   a.reason='Giving way'
+   if(a.entry.range>6){
+    if(free(neighbors(w,a),2.5))a.offset=1.1
+    a.speed=Math.min(a.speed,2.5)
+    if(a.entry.inbound)hold(a,'Giving way')
+   }
+  }
+ }
+})
 // extensions
