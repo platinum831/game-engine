@@ -91,7 +91,7 @@ function drop(d,p){
 systems.push({
  init(d){d.panels=panels(d);d.drop=i=>drop(d,d.panels.find(p=>p.group.includes(i)))},
  actions:{'Detach panel':d=>drop(d,d.panels.find(p=>!p.free))},
- read:d=>'Panels '+d.panels.filter(p=>p.free).length+' free · '+d.s.d25.loose.size+' faces removed'
+ read:d=>'Panels '+d.panels.filter(p=>p.free).length+' free · '+d.panels.reduce((n,p)=>n+(p.free?p.group.length:0),0)+' faces removed'
 })
 function crack(d,p){
  if(p.free)return
@@ -155,5 +155,38 @@ systems.push({
   }
  },
  read:d=>'Torn seams '+d.tears+' · stressed neighbors '+d.front.size
+})
+function hinge(d,p,kind){
+ if(!p||p.free||p.kind)return
+ const anchor=[...p.nodes].sort((a,b)=>(kind==='Hood'?-1:1)*(a.n.z-b.n.z))[0]
+ p.kind=kind;p.anchor=anchor;p.angle=p.rate=0
+ p.hinge=add(d,shape(d,p,anchor.p))
+ p.local=d.s.rotation.clone().invert()
+ for(const i of p.group)d.s.d25.loose.add(i)
+}
+function toggle(d,kind){const p=d.panels.find(p=>p.kind===kind&&!p.free);if(p)p.open=!p.open}
+systems.push({
+ init(d){
+  const mean=(p,k)=>p.nodes.reduce((v,u)=>v+u.n[k],0)/p.nodes.length
+  const lids=d.panels.filter(p=>!d.glass.includes(p)&&mean(p,'y')>.62&&Math.abs(mean(p,'x'))<.35)
+    .sort((a,b)=>mean(a,'z')-mean(b,'z'))
+  hinge(d,lids[0],'Hood');hinge(d,lids.at(-1),'Trunk')
+  for(const sign of [-1,1])hinge(d,d.panels.filter(p=>sign*mean(p,'x')>.4).sort((a,b)=>Math.abs(mean(a,'z'))-Math.abs(mean(b,'z')))[0],'Door')
+ },
+ actions:{'Door':d=>toggle(d,'Door'),'Hood':d=>toggle(d,'Hood'),'Trunk':d=>toggle(d,'Trunk')},
+ step(d,dt){
+  for(const p of d.panels)if(p.hinge&&!p.free){
+   if(d.s.impact>18&&p.angle>.4){drop(d,p);continue}
+   const target=p.open?1.12:0
+   p.rate+=((target-p.angle)*48-10*p.rate-(p.open?d.s.speed**2*.006:0))*dt
+   p.angle=clamp(p.angle+p.rate*dt,0,1.3)
+   p.hinge.position.copy(p.anchor.p)
+   p.hinge.quaternion.copy(d.s.rotation)
+   if(p.kind==='Door')p.hinge.rotateY(Math.sign(p.anchor.n.x)*p.angle)
+   else p.hinge.rotateX(p.kind==='Hood'?p.angle:-p.angle)
+   p.hinge.quaternion.multiply(p.local)
+  }
+ },
+ read:d=>d.panels.filter(p=>p.kind&&!p.free).map(p=>p.kind+' '+Math.round(p.angle*57.296)+'°').join(' · ')
 })
 // extensions
