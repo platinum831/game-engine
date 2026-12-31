@@ -13,6 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const cases=[]
 cases.push(async()=>{await check(/Car 1 .* [1-9]\d* km\/h · [1-9]/);await check(/Race waypoint 2/)})
 cases.push(async()=>{await check(/Expert · pace 122%/);await act('Cycle difficulty');await check(/Rookie · pace 62%/)})
+cases.push(async()=>{await check(/Driver 2 · Cautious · gap 2 s/);await act('Change lead style');await check(/Driver 1 · Bold · gap 1 s/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
