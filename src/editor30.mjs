@@ -238,4 +238,22 @@ tools.push(({bar,playing})=>{
  if(action||Object.values(defaults).includes(e.code)){e.stopImmediatePropagation();e.preventDefault();if(action&&!e.repeat)$(action).click()}
  },true)
 })
+tools.push(({bar,setMode,playing})=>{
+ const controls=node('div',document.body,'','transport30')
+ controls.style.cssText='position:fixed;top:55px;left:10px;background:#131e2b;z-index:6;padding:3px'
+ let last='play'
+ function mode(m){
+ setMode(m);$('pause30').textContent=m==='pause'?'Resume':'Pause'
+ $('mode30').textContent=m==='simulate'?'Simulation · coast':m==='pause'?'Paused':'Play · drive'
+ if(m!=='pause')last=m
+ }
+ node('b',controls,'','mode30')
+ btn(controls,'pause30','Pause',()=>mode($('pause30').textContent==='Pause'?'pause':last))
+ btn(controls,'sim30','Simulate',()=>mode('simulate'))
+ btn(controls,'run30','Drive',()=>mode('play'))
+ function update(){controls.hidden=!playing();bar.style.visibility=playing()?'hidden':'';if(!playing())mode('edit')}
+ new MutationObserver(update).observe($('play'),{childList:true})
+ btn(bar,'simulate30','Simulate',()=>{$('play').click();if(playing())mode('simulate')})
+ update()
+})
 // extensions

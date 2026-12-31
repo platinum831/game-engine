@@ -169,6 +169,7 @@ bindFamily();physics();initRuntime();begin16();begin17();begin18();begin19();scr
 }
 window.addEventListener('pointerdown',()=>{if(running)sound7.unlock()})
 window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
+let mode30="edit"
 function start(){
 if(!standalone)sound7.unlock()
 if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
@@ -177,7 +178,7 @@ player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin();studio29.start({g,driver:()=>rig,reset,keys:()=>keys,player:()=>player,score:()=>score})
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){studio29.close();realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){mode30='edit';studio29.close();realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){if(studio29.paused())return;studio29.tick(dt);if(studio29.paused()&&!studio29.stepping())return;if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);drivers28?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -242,7 +243,7 @@ if(standalone){publish24.localize($('hud'));publish24.caption(rig,pad.brake||key
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
-if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
+if(running&&mode30!=="pause")playTools.tick();if(running&&mode30!=="pause"&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
 if(perf?.skip?.(now)){return}
 if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();try{renderViews();publish24.sides?.()}finally{perf?.after.forEach(fn=>fn())}sampleFrame(delta,t1-t0,performance.now()-t1)}
 click('play',()=>running?stop():start())
@@ -1905,6 +1906,7 @@ let r=s.def
 s.gas=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+pad.power,-1,1)
 s.braking=keys.Space||pad.brake;if(s===rig)studio29.control(s);s.lock=keys.ShiftLeft||pad.hand>.05
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
+if(s===rig&&mode30==='simulate'){s.gas=0;s.braking=false;s.lock=false;input=0}
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
 if(s.ai21&&s!==rig){s.gas=s.ai21.gas;s.braking=s.ai21.brake;input=s.ai21.turn}
 if(s.ai28&&s!==rig){s.gas=s.ai28.gas;s.braking=s.ai28.brake;input=s.ai28.turn}
@@ -3688,4 +3690,4 @@ const playTools=gameplay({
 })
 let loading20
 import {mount as workspace30} from './editor30.mjs'
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];workspace30({library,openEntry,flushSave,geo,insert:shape=>add(item(shape,"Solid",orbit.target.x+4,1,orbit.target.z)),history:()=>[past,future],gizmo,orbit,scene,renderer,view,orthoViews,project:()=>g,driver:()=>rig,playing:()=>running,selected:()=>idx,select,build,world,checkpoint,prepare,queueSave});offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas,prepare});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}renderer.setAnimationLoop(frame)}init()
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];workspace30({setMode:m=>{mode30=m;keys={}},library,openEntry,flushSave,geo,insert:shape=>add(item(shape,"Solid",orbit.target.x+4,1,orbit.target.z)),history:()=>[past,future],gizmo,orbit,scene,renderer,view,orthoViews,project:()=>g,driver:()=>rig,playing:()=>running,selected:()=>idx,select,build,world,checkpoint,prepare,queueSave});offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas,prepare});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}renderer.setAnimationLoop(frame)}init()

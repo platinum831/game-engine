@@ -22,6 +22,7 @@ cases.push(async()=>{await click('projects30');await click('saveCopy');await el(
 cases.push(async()=>{await el('auto30').selectOption('5000');await fill('name','Delayed save');await el('name').blur();await p.waitForFunction(()=>document.querySelector('#saveState').textContent.includes('Autosaved'));await click('projects30');await p.locator('#records span').filter({hasText:'Delayed save'}).first().waitFor();await p.keyboard.press('Escape')})
 cases.push(async()=>{await fill('name','Recovery check');await el('name').blur();await click('snapshot30');await p.waitForFunction(()=>document.querySelector('#saveState').textContent.includes('Autosaved'));await p.reload();await click('recover30');await p.locator('#restore30 p').filter({hasText:'Recovery check'}).first().locator('button').click();await p.waitForFunction(()=>document.querySelector('#name').value==='Recovery check')})
 cases.push(async()=>{await click('short30');await click('bindrotate');await p.keyboard.press('q');await p.keyboard.press('Escape');await p.keyboard.press('q');assert(await el('rotate').evaluate(b=>b.classList.contains('active')))})
+cases.push(async()=>{await click('simulate30');assert.match(await el('mode30').innerText(),/Simulation/);await click('pause30');assert.equal(await el('mode30').innerText(),'Paused');await click('pause30');await click('run30')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue

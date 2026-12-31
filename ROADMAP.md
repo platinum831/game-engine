@@ -4,7 +4,7 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **544** ・ 🟡 Partial **16** ・ 🔵 Planned **159** ・ ⚪ Later **3**
+🟢 Available **545** ・ 🟡 Partial **16** ・ 🔵 Planned **158** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 722 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -810,7 +810,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Background autosaving | Complete engine overhaul | 🟢 Available |
 | Crash recovery | Complete engine overhaul | 🟢 Available |
 | Editor keyboard shortcut customization | Complete engine overhaul | 🟢 Available |
-| Separate Play, Pause and Simulation modes | Complete engine overhaul | 🔵 Planned |
+| Separate Play, Pause and Simulation modes | Complete engine overhaul | 🟢 Available |
 | Live editing during simulation | Complete engine overhaul | 🔵 Planned |
 | Save changes made during Play mode | Complete engine overhaul | 🔵 Planned |
 | Built-in documentation and tutorials | Complete engine overhaul | 🔵 Planned |
