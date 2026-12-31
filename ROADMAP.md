@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
+Browse the 27 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **460** ・ 🟡 Partial **15** ・ 🔵 Planned **11** ・ ⚪ Later **3**
+🟢 Available **462** ・ 🟡 Partial **15** ・ 🔵 Planned **29** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 509 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -340,7 +340,7 @@ Partial means a narrower version exists. The 489 entries include overlapping goa
 | Sheet metal thickness simulation | Advanced vehicle physics | 🟢 Available |
 | Structural stress propagation | Advanced vehicle physics | 🟢 Available |
 | Dynamic center-of-gravity changes | Advanced vehicle physics | 🟢 Available |
-| Vehicle body panel separation | Advanced vehicle physics | 🔵 Planned |
+| Vehicle body panel separation | Advanced vehicle physics | 🟢 Available |
 | Functional crumple zones | Advanced vehicle physics | 🟢 Available |
 | Engine and transmission displacement during crashes | Advanced vehicle physics | 🟢 Available |
 | Suspension mounting point failure | Advanced vehicle physics | 🟢 Available |
@@ -704,5 +704,33 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Vehicle drafting | Advanced crash and mechanical simulation | 🟢 Available |
 | Active aerodynamic components | Advanced crash and mechanical simulation | 🟢 Available |
 | Crash-test dummies with injury simulation | Advanced crash and mechanical simulation | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>27 · Advanced vehicle realism</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Complete body panel separation | Advanced vehicle realism | 🟢 Available |
+| Glass cracking and shattering | Advanced vehicle realism | 🔵 Planned |
+| Progressive chassis tearing | Advanced vehicle realism | 🔵 Planned |
+| Door, hood and trunk hinges | Advanced vehicle realism | 🔵 Planned |
+| Engine and transmission detachment | Advanced vehicle realism | 🔵 Planned |
+| Repairable vehicle damage | Advanced vehicle realism | 🔵 Planned |
+| Persistent vehicle damage | Advanced vehicle realism | 🔵 Planned |
+| Advanced vehicle aerodynamics | Advanced vehicle realism | 🔵 Planned |
+| Tire punctures and slow leaks | Advanced vehicle realism | 🔵 Planned |
+| Dynamic wheel alignment | Advanced vehicle realism | 🔵 Planned |
+| Suspension bottoming and bump stops | Advanced vehicle realism | 🔵 Planned |
+| Differential locking and failure | Advanced vehicle realism | 🔵 Planned |
+| Clutch wear and overheating | Advanced vehicle realism | 🔵 Planned |
+| Oil starvation during hard cornering | Advanced vehicle realism | 🔵 Planned |
+| Mud accumulation and weight | Advanced vehicle realism | 🔵 Planned |
+| Dynamic tire tracks and terrain rutting | Advanced vehicle realism | 🔵 Planned |
+| Water resistance and engine flooding | Advanced vehicle realism | 🔵 Planned |
+| Vehicle fire propagation and extinguishing | Advanced vehicle realism | 🔵 Planned |
+| Collision debris with physical interactions | Advanced vehicle realism | 🔵 Planned |
+| Vehicle recovery and towing physics | Advanced vehicle realism | 🔵 Planned |
 
 </details>

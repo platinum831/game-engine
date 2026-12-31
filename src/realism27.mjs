@@ -1,0 +1,96 @@
+import * as T from 'three'
+const systems=[],{clamp}=T.MathUtils,owned=new Set()
+let panel,driver,output
+export function configure(after,get,set){
+ const b=document.createElement('button')
+ b.id='physics27';b.textContent='Realism 27';after.after(b)
+ b.onclick=()=>{
+  const dialog=document.createElement('dialog')
+  dialog.id='setup27'
+  dialog.innerHTML='<h3>Vehicle realism</h3><label><input type="checkbox"> Enable Realism 27 with Crash 26 and Dynamics 25</label><p>Play a soft-body rig and open Vehicle systems for live controls.</p><!-- options --><button>Apply</button> <button>Cancel</button>'
+  document.body.append(dialog)
+  const enable=dialog.querySelector('input')
+  enable.checked=!!get()
+  dialog.querySelector('button').onclick=()=>{set(enable.checked);dialog.close()}
+  dialog.lastElementChild.onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.remove();dialog.showModal()
+ }
+}
+function add(d,mesh){
+ d.s.d25.scene.add(mesh);owned.add(mesh);return mesh
+}
+function remove(mesh){
+ if(!owned.delete(mesh))return
+ mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose()
+}
+export function clear(){
+ for(const item of owned)remove(item)
+ panel?.remove();driver=panel=null
+}
+export function init(s,env){
+ if(!s.c26||!env.g.realism27)return
+ const d=s.r27={s,env,tools:[],age:0}
+ for(const m of systems)m.init?.(d)
+}
+export function step(s,dt,fleet){
+ const d=s.r27
+ if(!d)return
+ d.age+=dt;d.fleet=fleet
+ for(const m of systems)m.step?.(d,dt)
+}
+export function hud(s){
+ if(driver!==s){
+  panel?.remove();driver=s;panel=null
+  if(!s.r27)return
+  panel=document.createElement('details');panel.id='live27'
+  panel.style.cssText='position:fixed;left:12px;top:27%;max-height:61vh;overflow:auto;z-index:87;background:#081c29f5;color:#e0f6ff;padding:12px;border-left:3px solid #ffac59;border-radius:6px;max-width:350px;font:13px/1.6 system-ui'
+  panel.innerHTML='<summary style="cursor:pointer">Vehicle systems · 27</summary><div></div>'
+  output=panel.querySelector('div')
+  for(const m of systems)for(const [label,fn] of Object.entries(m.actions||{})){
+   const b=document.createElement('button');b.textContent=label
+   b.onclick=()=>{s.asleep19=false;s.idle19=0;fn(s.r27)}
+   panel.append(b)
+  }
+  document.body.append(panel)
+ }
+ if(panel?.open)output.innerText=systems.map(m=>m.read?.(s.r27)).filter(Boolean).join('\n')
+}
+const ids=f=>[f.a,f.b,f.c]
+const center=nodes=>nodes.reduce((p,u)=>p.add(u.p),new T.Vector3()).divideScalar(nodes.length||1)
+function panels(d){
+ const faces=d.s.def.faces,list=[],seen=new Set()
+ faces.forEach((f,i)=>{
+  if(seen.has(i))return
+  const group=[i],a=ids(f)
+  const j=faces.findIndex((q,k)=>k>i&&!seen.has(k)&&q.color===f.color&&ids(q).filter(v=>a.includes(v)).length===2)
+  if(j>=0){seen.add(j);group.push(j)}
+  const nodes=[...new Set(group.flatMap(k=>ids(faces[k])))].map(id=>d.s.nodes[id])
+  list.push({group,nodes,color:f.color})
+ })
+ return list
+}
+function shape(d,p,origin){
+ const points=p.group.flatMap(i=>ids(d.s.def.faces[i]).map(id=>d.s.nodes[id].p.clone().sub(origin)))
+ const geometry=new T.BufferGeometry().setFromPoints(points)
+ geometry.computeVertexNormals()
+ return new T.Mesh(geometry,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide}))
+}
+function drop(d,p){
+ if(!p||p.free)return
+ p.free=true
+ const sim=d.s.d25
+ for(const i of p.group)sim.loose.add(i)
+ const pos=center(p.nodes),part=p.hinge||shape(d,p,pos)
+ if(p.hinge)owned.delete(p.hinge)
+ else part.position.copy(pos)
+ sim.scene.add(part)
+ const velocity=new T.Vector3()
+ for(const u of p.nodes)velocity.addScaledVector(u.v,1/p.nodes.length)
+ sim.parts.push({part,velocity,spin:2.5,age:0})
+}
+systems.push({
+ init(d){d.panels=panels(d);d.drop=i=>drop(d,d.panels.find(p=>p.group.includes(i)))},
+ actions:{'Detach panel':d=>drop(d,d.panels.find(p=>!p.free))},
+ read:d=>'Panels '+d.panels.filter(p=>p.free).length+' free · '+d.s.d25.loose.size+' faces removed'
+})
+// extensions

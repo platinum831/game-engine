@@ -207,6 +207,7 @@ function remove(part){
 }
 export function dispose(){for(const part of debris)remove(part)}
 function release(d,i){
+ if(d.s.r27)return d.s.r27.drop(i)
  if(d.loose.has(i)||debris.size>=120)return
  const face=d.s.def.faces[i],verts=[face.a,face.b,face.c].map(id=>d.s.nodes[id])
  const center=new T.Vector3(),velocity=new T.Vector3()

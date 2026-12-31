@@ -167,7 +167,7 @@ player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -1072,6 +1072,8 @@ const publishButton=document.createElement('button')
 publishButton.id='publishButton24';publishButton.textContent='Publish';labsButton.after(publishButton)
 import * as dynamics25 from './dynamics25.mjs'
 import * as crash26 from './crash26.mjs'
+import * as realism27 from './realism27.mjs'
+realism27.configure(publishButton,()=>g.realism27,on=>{checkpoint();g.realism27=on})
 crash26.configure(publishButton,()=>g.crash26,c=>{checkpoint();g.crash26=c})
 dynamics25.configure(publishButton,()=>g.physics25,on=>{checkpoint();g.physics25=on})
 publishButton.onclick=()=>publish24.edit(g,c=>{checkpoint();g.publish24=c},exportPage)
@@ -2330,7 +2332,7 @@ soften(b);s.damage=Math.max(s.damage,Math.abs(b.rest/b.initial-1))}
 }
 }
 function nodeHud(){
-dynamics25.hud(rig);crash26.hud(rig)
+dynamics25.hud(rig);crash26.hud(rig);realism27.hud(rig)
 inspectStress()
 let s=rig
 $('crashHUD').hidden=false
@@ -3022,6 +3024,7 @@ o.p[1]+=Math.max(0,groundSample(o.p[0],o.p[2]));add(o);$('focus').click()
 $('rigPick').replaceChildren(new Option('Load preset…',''),...products.map((v,i)=>new Option(v[0],i)))
 $('rigPick').onchange=e=>{if(e.target.value==='')return;saveLab();plan=preset(+e.target.value);e.target.value='';projection=$('viewLab').value='Orbit';resetLab()}
 function setupFleet(){
+realism27.clear()
 crash26.dispose()
 dynamics25.dispose()
 resetTape()
@@ -3033,7 +3036,7 @@ let speed=clamp(+o.launch||0,0,140)/3.6
 for(let [j,u] of s.nodes.entries()){
 u.id=j;u.own=s;u.v.copy(s.forward).multiplyScalar(speed);u.omega=u.n.hub?speed/u.n.r:0;u.heat=24;u.wear=0;u.alpha=0;u.pressure=u.n.psi||s.def.psi;u.traction=0;u.sx=0;u.sy=0;u.grip=0
 }
-if(g.physics25||g.crash26?.enabled)dynamics25.start(s,scene,groundSample)
+if(g.realism27||g.physics25||g.crash26?.enabled)dynamics25.start(s,scene,groundSample)
 s.speed=speed;s.touches=0;s.fold=0;s.area=new B();s.selfPairs=[];s.skin=[];s.fresh=false
 let z=s.hubs.map(q=>q.n.z)
 s.base=Math.max(.8,Math.max(...z)-Math.min(...z))
@@ -3050,7 +3053,8 @@ s.rods=s.beams.filter(b=>b.e.type!=='Brace'&&b.e.type!=='Spring')
 for(let b of s.rods){b.ignore=new Set();let line=new T.Line3(b.a.p,b.b.p)
 for(let u of s.nodes)if(u===b.a||u===b.b||adj.has(edgeId(u.id,b.a.id))||adj.has(edgeId(u.id,b.b.id))||line.closestPointToPoint(u.p,true,new V()).distanceTo(u.p)<u.n.r+.035)b.ignore.add(u)}
 if(o.role==='Player')driverIndex=fleet.length
-crash26.init(s,g.crash26)
+crash26.init(s,g.realism27?{...g.crash26,enabled:true}:g.crash26)
+realism27.init(s,{g,wave,reset})
 fleet.push(s)
 }
 selectDriver(driverIndex)
@@ -3250,7 +3254,7 @@ function equipmentGround(){
 }
 function solveRig(dt){
 perf?.mark?.('World');let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
-for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false;crash26.step(s,dt,fleet);dynamics25.tick(s,dt,fleet);if(s===own&&s.d25)dynamics25.wheel(s.d25,dt)}
+for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false;crash26.step(s,dt,fleet);dynamics25.tick(s,dt,fleet);realism27.step(s,dt,fleet);if(s===own&&s.d25)dynamics25.wheel(s.d25,dt)}
 perf?.mark?.('Power')
 for(let sub=0;sub<count19;sub++){
 for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}

@@ -6,4 +6,4 @@ Run python roadmap.py and python roadmap.py --check from the repository root. In
 
 ## Phase scope
 
-Relay or game engine phases refer to the 26 engine phases in the root ROADMAP.md. JG and Junkyard Garage phases refer to the 10 conversion phases under junkyard-garage/. Keep game work, counts, acceptance criteria and status updates there. Unity is a separate reference project. Never infer that a game task is complete solely from an engine capability.
+Relay or game engine phases refer to the 27 engine phases in the root ROADMAP.md. JG and Junkyard Garage phases refer to the 10 conversion phases under junkyard-garage/. Keep game work, counts, acceptance criteria and status updates there. Unity is a separate reference project. Never infer that a game task is complete solely from an engine capability.
