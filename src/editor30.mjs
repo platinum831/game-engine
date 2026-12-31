@@ -121,4 +121,24 @@ tools.push(({bar,gizmo})=>{
  increments.onchange=()=>{if(!$('snap').classList.contains('active'))$('snap').click();snap()}
  $('snap').addEventListener('click',snap)
 })
+tools.push(({bar,history,playing})=>{
+ const d=panel('journal30','Project history','<p>Jump across scene edits. Frame Lab keeps its own history until you apply the vehicle.</p><div></div>')
+ const button=btn(bar,'history30','History',()=>{
+ const box=d.querySelector('div');box.replaceChildren()
+ for(const [index,stack] of history().entries()){
+ const action=index?'redo':'undo'
+ node('h3',box,action+' · '+stack.length)
+ stack.slice(-30).reverse().forEach((snapshot,i)=>{
+ const b=btn(box,'jump'+action+i,action+' '+(i+1),()=>{
+ d.close()
+ if(!playing())for(let j=0;j<=i;j++)$(action).click()
+ })
+ b.textContent+='  ·  '+snapshot.title+'  /  '+snapshot.objects.length+' objects'
+ b.style.display='block'
+ })
+ }
+ d.showModal()
+ })
+ addEventListener('history30',()=>button.textContent='History · '+history()[0].length)
+})
 // extensions

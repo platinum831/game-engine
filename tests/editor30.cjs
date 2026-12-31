@@ -15,6 +15,7 @@ cases.push(async()=>{await p.locator('#list .row button:last-child').first().cli
 cases.push(async()=>{await el('views30').selectOption('2');await fill('split30','40');await p.locator('#view span').getByText('Front',{exact:true}).or(p.locator('#view > span:text-is("Front")')).first().waitFor();assert.equal(await el('view').getAttribute('data-split'),'0.4')})
 cases.push(async()=>{await el('views30').selectOption('3');await click('store30');await p.reload();await el('views30').waitFor();assert.equal(await el('views30').inputValue(),'3');await click('fresh');await click('perf19');await click('range19')})
 cases.push(async()=>{await click('space30');assert.equal(await el('space30').innerText(),'Local axes');await el('steps30').selectOption('.1');await click('rotate');assert(await el('snap').evaluate(b=>b.classList.contains('active')))})
+cases.push(async()=>{const rename=async title=>{await fill('name',title);await el('name').blur()};await rename('Before');await rename('After');await click('history30');await click('jumpundo0');assert.equal(await el('name').inputValue(),'Before');await click('redo');assert.equal(await el('name').inputValue(),'After')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue
