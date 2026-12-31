@@ -482,4 +482,43 @@ systems.push({
  load(d,x){if(x.fire)[d.hot,d.burn]=x.fire},
  read:d=>'Burning zones '+d.hot.filter(v=>v>.45).length+' · heat damage '+Math.round(d.burn*100)+'%'
 })
+// Resolve a loose part against nearby chassis and hub nodes with opposing impulses.
+function collide(d,p,dt){
+ const pos=p.part.position,v=p.velocity,m=p.heavy?85:3
+ if(!p.radius){
+  p.part.geometry.computeBoundingSphere()
+  p.radius=clamp(p.part.geometry.boundingSphere.radius,.075,.53)
+ }
+ p.life=(p.life||0)+dt
+ for(const other of d.fleet){
+  if(other===d.s&&p.life<.14||pos.distanceToSquared(other.mesh.position)>225)continue
+  for(const u of other.nodes){
+   const radius=p.radius+u.n.r
+   if(pos.distanceToSquared(u.p)>=radius*radius)continue
+   const normal=pos.clone().sub(u.p),distance=normal.length()
+   if(distance<1e-6)continue
+   normal.divideScalar(distance)
+   const closing=u.v.clone().sub(v).dot(normal)
+   pos.addScaledVector(normal,radius-distance)
+   if(closing<=0)continue
+   const impulse=1.19*closing/(1/m+u.w)
+   v.addScaledVector(normal,impulse/m);u.v.addScaledVector(normal,-impulse*u.w)
+   p.spin*=.78
+   other.asleep19=false;other.idle19=0
+   d.debrisHits++;d.impulse=Math.max(d.impulse,impulse)
+  }
+ }
+}
+systems.push({
+ init(d){d.debrisHits=d.impulse=0},
+ actions:{'Debris strike':d=>{
+  const target=d.s.hubs[0]||d.s.nodes[0]
+  const part=new T.Mesh(new T.BoxGeometry(.23,.18,.2),new T.MeshStandardMaterial({color:0xc4532d}))
+  part.position.copy(target.p).addScaledVector(d.s.side,.98)
+  d.s.d25.scene.add(part)
+  d.s.d25.parts.push({part,velocity:target.v.clone().addScaledVector(d.s.side,-11),life:.25,age:0,spin:4})
+ }},
+ step(d,dt){for(const p of d.s.d25.parts)collide(d,p,dt)},
+ read:d=>'Debris contacts '+d.debrisHits+' · peak impulse '+d.impulse.toFixed(1)+' Ns'
+})
 // extensions
