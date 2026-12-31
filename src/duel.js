@@ -3289,13 +3289,18 @@ fx=T.MathUtils.lerp(fx,long/(u.w+rr*rr/inertia),low);fy=T.MathUtils.lerp(fy,-vy/
 let scale=Math.min(1,load*grip*h/(Math.hypot(fx,fy)+1e-9))
 fx*=scale;fy*=scale
 if(r.d25)fy=dynamics25.sidewall(u,fy,h,pressure)
+let heat31
+if(perf?.energy31){
+ const scale=perf.energy31(fx*long-fy*u.v.dot(across),.5*((fx*fx+fy*fy)*u.w+fx*fx*rr*rr/inertia))
+ fx*=scale;fy*=scale;heat31=perf.heat31
+}
 if(r.obj.ramp&&normal.y>.9)P4.frictionSample(r,u,load,fx,h)
 if(n.turn&&r.d25)r.d25.rack+=fy*.052*Math.exp(-Math.abs(u.alpha)*3)+fx*(n.scrub||.012)*Math.sign(n.x)
 if(n.turn)u.kick=clamp((u.kick||0)+P4.steeringMoment(n,fx,fy)*.004,-.09,.09)
 u.traction=load>.1?Math.hypot(fx,fy)/(load*h):0
 u.v.addScaledVector(tangent,fx*u.w).addScaledVector(across,fy*u.w)
 u.omega-=fx*rr/inertia
-let loss=Math.max(0,fx*long-fy*vy)
+let loss=heat31??Math.max(0,fx*long-fy*vy)
 u.heat=clamp(u.heat+loss/(5200*width),0,190)
 u.wear=clamp(u.wear+loss/17000000*(u.heat>110?2.5:1),0,1)
 u.v.addScaledVector(tangent,-Math.sign(vx)*Math.min(Math.abs(vx),load*h*u.w*(u.flat?.14:(ground?.024:.012)/Math.sqrt(pressure))))

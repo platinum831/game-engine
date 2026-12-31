@@ -180,4 +180,16 @@ add('faces','Vehicle surface broad phase',w=>{
  }
  w.draw.push(()=>w.stats.faces='Surface tests culled '+skipped)
 },['grid'])
+add('energy','Passive tire energy balance',w=>{
+ let heat=0,limited=0
+ // Delta K = -s * work + s² * effective inverse mass term.
+ // Limit to the stationary point so friction cannot overshoot zero slip.
+ w.energy31=(work,quadratic)=>{
+ const scale=quadratic>0?T.MathUtils.clamp(work/(2*quadratic),0,1):0
+ if(scale<1)limited++
+ w.heat31=Math.max(0,scale*(work-scale*quadratic));heat+=w.heat31
+ return scale
+ }
+ w.draw.push(()=>w.stats.energy='Tire dissipation '+heat.toFixed(2)+' J · limited '+limited)
+})
 // extensions

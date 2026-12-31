@@ -19,6 +19,7 @@ cases.push(async()=>{await wait(/Stability checks [1-9]\d* · recovered 0/)})
 cases.push(async()=>{await wait(/GPU kinetic [1-9][\d.]* J · verified/)})
 cases.push(async()=>{await wait(/Swept pair checks [1-9]/)})
 cases.push(async()=>{await wait(/Surface tests culled [1-9]/)})
+cases.push(async()=>{await wait(/Tire dissipation [1-9][\d.]* J · limited [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
