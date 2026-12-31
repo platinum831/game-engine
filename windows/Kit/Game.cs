@@ -6,6 +6,11 @@ using System.Linq;
 using System.Web.Script.Serialization;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
+#if WHEEL25
+using System.Numerics;
+using Windows.Gaming.Input;
+using Windows.Gaming.Input.ForceFeedback;
+#endif
 namespace Relay {
  public class State {public double dt,time,x,y,z,score,damage;public int level;}
  public class Output {public string message,item;public double points;public bool next,win;}
@@ -23,7 +28,38 @@ namespace Relay {
   List<Plugin> mods=new List<Plugin>();
   bool test; bool expectScore;
   string url;
+#if WHEEL25
+  ConstantForceEffect wheel;
+  bool requested;
+  async void LoadWheel(){
+   try{
+    var device=RacingWheel.RacingWheels.FirstOrDefault(w=>w.WheelMotor!=null);
+    if(device==null)return;
+    var effect=new ConstantForceEffect();
+    effect.SetParameters(Vector3.Zero,TimeSpan.FromMilliseconds(80));
+    var result=await device.WheelMotor.LoadEffectAsync(effect);
+    if(result==ForceFeedbackLoadEffectResult.Succeeded)wheel=effect;
+   }catch(Exception){wheel=null;}
+  }
+  void Torque(double value){
+   if(wheel==null)return;
+   try{
+    if(!ContainsFocus||Double.IsNaN(value)||Math.Abs(value)<.001){wheel.Stop();return;}
+    float safe=(float)Math.Max(-.18,Math.Min(.18,value));
+    wheel.SetParameters(new Vector3(safe,0,0),TimeSpan.FromMilliseconds(80));
+    wheel.Start();
+   }catch(Exception){wheel=null;}
+  }
+#endif
   public Game(bool check){
+#if WHEEL25
+   requested=Environment.GetCommandLineArgs().Contains("--wheel");
+   if(requested){
+    Shown+=(sender,e)=>LoadWheel();
+    Deactivate+=(sender,e)=>Torque(0);
+    FormClosing+=(sender,e)=>Torque(0);
+   }
+#endif
    test=check;expectScore=Environment.GetCommandLineArgs().Contains("--expect-score");Text="Relay Game";Width=1200;Height=760;
    view.KeyDown+=(sender,e)=>{
     if(e.KeyCode==Keys.F11){
@@ -49,6 +85,12 @@ namespace Relay {
     view.CoreWebView2.WebMessageReceived+=(s,e)=>{
      if(!String.Equals(e.Source,url,StringComparison.OrdinalIgnoreCase))return;
      try{
+#if WHEEL25
+      if(e.WebMessageAsJson.StartsWith("{\"wheel25\":",StringComparison.Ordinal)){
+       if(requested)Torque(json.Deserialize<Dictionary<string,double>>(e.WebMessageAsJson)["wheel25"]);
+       return;
+      }
+#endif
       var state=json.Deserialize<State>(e.WebMessageAsJson);var output=new Output();
       foreach(var mod in mods)mod.Tick(state,output);
       if(output.message!=null||output.item!=null||output.next||output.points!=0||output.win)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(output));

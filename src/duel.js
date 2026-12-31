@@ -3222,6 +3222,7 @@ let scale=Math.min(1,load*grip*h/(Math.hypot(fx,fy)+1e-9))
 fx*=scale;fy*=scale
 if(r.d25)fy=dynamics25.sidewall(u,fy,h,pressure)
 if(r.obj.ramp&&normal.y>.9)P4.frictionSample(r,u,load,fx,h)
+if(n.turn&&r.d25)r.d25.rack+=fy*.052*Math.exp(-Math.abs(u.alpha)*3)+fx*(n.scrub||.012)*Math.sign(n.x)
 if(n.turn)u.kick=clamp((u.kick||0)+P4.steeringMoment(n,fx,fy)*.004,-.09,.09)
 u.traction=load>.1?Math.hypot(fx,fy)/(load*h):0
 u.v.addScaledVector(tangent,fx*u.w).addScaledVector(across,fy*u.w)
@@ -3243,7 +3244,7 @@ function equipmentGround(){
 }
 function solveRig(dt){
 perf?.mark?.('World');let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
-for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false;dynamics25.tick(s,dt,fleet)}
+for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false;dynamics25.tick(s,dt,fleet);if(s===own&&s.d25)dynamics25.wheel(s.d25,dt)}
 perf?.mark?.('Power')
 for(let sub=0;sub<count19;sub++){
 for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}

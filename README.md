@@ -40,6 +40,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Vehicle dynamics](guides/Dynamics25.md) covers enabling Phase 25, applying test loads and configuring Windows wheel torque.
+
 [Professional publishing](guides/Publish24.md) explains game packages, release channels, driving controls and display setup.
 
 [Simulation laboratories](guides/Labs23.md) covers the proving ground, fault injection, live measurements and downloadable reports.

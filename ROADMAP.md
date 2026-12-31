@@ -4,7 +4,7 @@
 
 Browse the 25 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **424** ・ 🟡 Partial **14** ・ 🔵 Planned **30** ・ ⚪ Later **3**
+🟢 Available **424** ・ 🟡 Partial **15** ・ 🔵 Planned **29** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 471 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -675,6 +675,6 @@ Partial means a narrower version exists. The 471 entries include overlapping goa
 | Improved multi-vehicle collisions | Next-generation vehicle physics | 🟢 Available |
 | Detachable body panels and components | Next-generation vehicle physics | 🟢 Available |
 | Advanced vehicle aerodynamics | Next-generation vehicle physics | 🟢 Available |
-| Steering-wheel force feedback | Next-generation vehicle physics | 🔵 Planned |
+| Steering-wheel force feedback | Next-generation vehicle physics | 🟡 Partial |
 
 </details>

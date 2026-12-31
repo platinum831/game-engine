@@ -273,4 +273,27 @@ systems.push({
  },
  read:d=>'Wind '+d.wind+' m/s · side '+Math.round(d.side)+' N · drag '+Math.round(d.drag)+' N · lift '+Math.round(d.lift)+' N'
 })
+systems.push({
+ init(d){d.rack=d.signal=d.clock=d.lastSteer=0},
+ label:'Toggle wheel torque',
+ test(d){d.enabled=!d.enabled;if(!d.enabled)send(0)},
+ read:d=>'Wheel output '+(d.enabled?'armed':'off')+' · '+(d.signal*100).toFixed(2)+'%'
+})
+function send(value){
+ window.chrome?.webview?.postMessage?.({wheel25:value})
+}
+export function wheel(d,dt){
+ const steer=d.s.steer||0
+ const velocity=(steer-d.lastSteer)/dt
+ const align=d.rack/(dt*16)-steer*2.8-velocity*.18
+ d.lastSteer=steer;d.rack=0
+ const target=clamp(align/50,-.18,.18)
+ d.signal+=(target-d.signal)*(1-Math.exp(-dt*24))
+ if(!Number.isFinite(d.signal))d.signal=0
+ d.clock+=dt
+ if(d.enabled&&d.clock>=.02){
+  d.clock=0
+  send(document.hasFocus()?d.signal:0)
+ }
+}
 // extensions
