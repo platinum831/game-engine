@@ -408,4 +408,26 @@ systems.push({
  load(d,x){mudMass(d,clamp(+x.mud||0,0,55))},
  read:d=>'Mud carried '+d.mud.toFixed(1)+' kg'
 })
+systems.push({
+ init(d){d.ruts=d.depth=0},
+ step(d){
+  if(!d.env.g.land||d.env.g.soil==='Rigid')return
+  for(const u of d.s.hubs){
+   if(!u.active||u.load<40)continue
+   const {x,z}=u.p
+   const prior=u.track27
+   if(prior&&Math.hypot(prior.x-x,prior.z-z)<.16)continue
+   u.track27={x,z}
+   if(!prior)continue
+   const before=d.s.d25.ground(x,z)
+   const soil=d.env.groundInfo(x,z)
+   if(soil.material==='Rigid'||!Number.isFinite(before))continue
+   const depth=clamp(u.load/4500,.2,2.8)*(.012+.015*Math.abs(u.slip))*(soil.material==='Mud'?1.5:.6)
+   d.env.stamp(x,z,Math.max(.29,u.n.width),-depth,true)
+   const cut=before-d.s.d25.ground(x,z)
+   if(cut>.00001){d.depth=Math.max(d.depth,cut);d.ruts++}
+  }
+ },
+ read:d=>'Track stamps '+d.ruts+' · rut depth '+(d.depth*1000).toFixed(1)+' mm'
+})
 // extensions

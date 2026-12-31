@@ -33,6 +33,7 @@ cases.push(async()=>{await act('Lock differential');await check(/Differential lo
 cases.push(async()=>{await act('Slip clutch');await check(/Clutch 4\d\d °C · grip [1-5]\d% · wear [1-9]/);await act('Replace clutch');await check(/grip 100% · wear 0%/)})
 cases.push(async()=>{await act('Sustained corner');await check(/% starved/);await check(/Oil pickup [89]\d% supplied/)})
 cases.push(async()=>{await p.keyboard.down('w');await check(/Mud carried [1-9]/);await p.keyboard.up('w');await act('Wash body');await check(/Mud carried 0\.0/)})
+cases.push(async()=>{await p.keyboard.down('w');await check(/Track stamps [1-9].*depth [1-9]/);await p.keyboard.up('w')})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
