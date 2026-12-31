@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><label>Requires IDs <input id="requires29" placeholder="base, wheels"></label><button id="audit29">Check compatibility</button><button id="pack29">Export enabled ZIP</button><label>Load ZIP<input type="file" id="zip29" accept=".zip"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><label>Map project <input type="file" id="map29" accept=".json"></label></section><section><b>Plugin marketplace · free driving plugins</b><p>Browse the bundled catalog or load an API 1 catalog from a trusted HTTPS URL with CORS enabled.</p><input type="url" value="https://raw.githubusercontent.com/platinum831/game-engine/main/plugins/catalog.json" placeholder="Catalog URL" id="catalog29"><button id="fetch29">Load catalog</button><input type="search" id="search29" placeholder="Find plugins"><div id="market29"></div></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Breakpoint lines <input id="line29" placeholder="4, 7, 9"></label>Separate line numbers with commas. Use 0 to disable.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><label>Requires IDs <input id="requires29" placeholder="base, wheels"></label><button id="audit29">Check compatibility</button><button id="pack29">Export enabled ZIP</button><label>Load ZIP<input type="file" id="zip29" accept=".zip"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><label>Map project <input type="file" id="map29" accept=".json"></label></section><section><b>Plugin marketplace · free driving plugins</b><p>Browse the bundled catalog or load an API 1 catalog from a trusted HTTPS URL with CORS enabled.</p><input type="url" value="https://raw.githubusercontent.com/platinum831/game-engine/main/plugins/catalog.json" placeholder="Catalog URL" id="catalog29"><button id="fetch29">Load catalog</button><input type="search" id="search29" placeholder="Find plugins"><div id="market29"></div></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -70,6 +70,7 @@ export function tick(dt){
  if(!w||w.paused)return
  w.dt=dt;w.time+=dt;w.s=w.driver()
  for(const m of systems){m.tick?.(w);if(w.paused)break}
+ if(w.single&&!w.paused){w.single=false;w.stepping=true;w.paused=true;w.stats.debug='Stepped · '+inspect(state(w))}
  if(w.paused||w.time>=w.next){w.next=w.time+.08;render(w)}
 }
 const template=`using Relay;
@@ -113,7 +114,7 @@ systems.push({
  tick(w){
   const s=state(w)
   for(const r of w.rules)if(!r.action&&condition(s,r.key,r.op,r.n)){
-   if(w.breakLine===r.line&&!w.hit){
+   if(breaks(w,r)){
     w.hit=r;w.paused=true
     w.stats.debug='Break line '+r.line+' · '+inspect(s)
     return
@@ -145,27 +146,35 @@ tools.push(({q})=>{
   if(e.key==='Tab'&&box.firstChild){e.preventDefault();box.firstChild.click()}
  })
 })
+function breaks(w,r){
+ return String(w.breakLine).split(',').map(Number).includes(r.line)&&!w.hits.has(r.line)
+}
 function inspect(s){return 't '+s.time.toFixed(3)+' · speed '+s.speed.toFixed(2)+' · score '+s.score+' · damage '+s.damage.toFixed(3)}
 tools.push(({q,cfg,save})=>{
  q('line29').value=cfg.line||0
- save.push(()=>cfg.line=+q('line29').value)
+ save.push(()=>{
+  const text=q('line29').value.trim()
+  if(text&&!/^\d+(,\s*\d+)*$/.test(text))throw Error('Enter comma-separated line numbers')
+  cfg.line=text
+ })
 })
 systems.push({
  init(w){
-  w.breakLine=w.cfg.line
+  w.breakLine=w.cfg.line;w.hits=new Set()
   w.action('pause29','Pause',()=>{w.paused=true;w.stats.debug='Paused · '+inspect(state(w))})
   w.action('step29','Step',()=>{
    if(!w.paused)return
-   if(w.hit)w.stats.message=w.hit.text
+   if(w.hit){w.hits.add(w.hit.line);if(!w.hit.action)w.stats.message=w.hit.text;w.hit=null}
    w.single=true;w.paused=false
   })
   w.action('resume29','Continue',()=>{
-   if(w.hit)w.stats.message=w.hit.text
+   if(w.hit){w.hits.add(w.hit.line);if(!w.hit.action)w.stats.message=w.hit.text;w.hit=null}
    w.single=w.paused=false;w.stats.debug='Running'
   })
-  w.action('arm29','Rearm',()=>{w.hit=null})
+  w.action('arm29','Rearm',()=>{w.hit=null;w.hits.clear()})
+  w.action('watch29','Watch',()=>{w.watch=!w.watch;w.stats.watch=w.watch?inspect(state(w)):''})
  },
- tick(w){if(w.single){w.stepping=true;w.paused=true;w.single=false;w.stats.debug='Stepped · '+inspect(state(w))}}
+ tick(w){if(w.watch)w.stats.watch=inspect(state(w))}
 })
 export function stepping(){const result=session?.stepping;if(session)session.stepping=false;return result}
 function diagnostics(src){
@@ -215,7 +224,7 @@ systems.push({
   button(box,'reload29','Reload preview',()=>{
    const errors=diagnostics(src.value),rules=compile(src.value)
    if(errors.length||!rules.length){w.stats.reload='Rejected · '+(errors[0]||'No preview rules');render(w);return}
-   w.rules=rules;w.hit=null;w.stats.message=''
+   w.rules=rules;w.hit=null;w.hits.clear();w.stats.message=''
    w.stats.script='Browser preview · '+rules.length+' rules';w.stats.reload='Reloaded at '+w.time.toFixed(2)+' s'
    render(w)
   })
@@ -282,6 +291,9 @@ systems.push({
   const s=state(w)
   w.stats.behavior=''
   for(const r of w.rules)if(r.action&&condition(s,r.key,r.op,r.n)){
+   if(breaks(w,r)){
+    w.hit=r;w.paused=true;w.stats.debug='Break line '+r.line+' · '+r.action+' · '+inspect(s);return
+   }
    effect(w,r.action,r.value)
    w.stats.behavior=r.action+' '+r.value
   }

@@ -14,7 +14,7 @@ The browser recognizes a single message assignment per line, optionally guarded 
 if (s.time < 5) output.message = "Green flag";
 ```
 
-Set a breakpoint to the line of a preview message, then use Pause, Step, Continue and Rearm. **Live source → Reload preview** changes preview rules for the current run only. Unknown C# is outside the preview. Edit in Studio and apply to persist. Breakpoints and live reload do not attach to a compiled .NET process.
+Set one or more comma-separated breakpoints on preview messages or driving rules. Use Watch for live variables, Step for one simulation tick, Continue to move on and Rearm to repeat. **Live source → Reload preview** changes preview rules for the current run only. Unknown C# is outside the preview. Edit in Studio and apply to persist. Breakpoints and live reload do not attach to a compiled .NET process.
 
 ### Rig controls
 
