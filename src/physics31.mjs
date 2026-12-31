@@ -149,4 +149,14 @@ add('gpu','GPU kinetic energy + debris',w=>{
  })
  w.clean.push(()=>{tex.dispose();out.dispose();material.dispose();geo.dispose()})
 },['compute'])
+add('swept','Continuous grazing contacts',w=>{
+ let queries=0
+ w.ccd31=(a,b,r)=>{
+ queries++
+ // Even a short step can enter and exit the contact sphere near a tangent.
+ const dx=a.old.x-b.old.x,dy=a.old.y-b.old.y,dz=a.old.z-b.old.z
+ return dx*(a.p.x-b.p.x-dx)+dy*(a.p.y-b.p.y-dy)+dz*(a.p.z-b.p.z-dz)<0
+ }
+ w.draw.push(()=>w.stats.swept='Swept pair checks '+queries)
+})
 // extensions

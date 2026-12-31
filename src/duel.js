@@ -2019,7 +2019,7 @@ if(u.own.rock16)for(const {box} of u.own.rock16){
 for(let a of perf?.candidates?.(u,r)??u.own.colliders){
 if(actors[a.i]?.dormant||actors[a.i]?.broken)continue
 let b=a.box
-if(a.m.shape==='Box'&&u.old.distanceToSquared(p)>r*r&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){
+if(a.m.shape==='Box'&&(perf?.ccd31||u.old.distanceToSquared(p)>r*r)&&Math.min(u.old.x,p.x)-r<=b.max.x&&Math.max(u.old.x,p.x)+r>=b.min.x&&Math.min(u.old.y,p.y)-r<=b.max.y&&Math.max(u.old.y,p.y)+r>=b.min.y&&Math.min(u.old.z,p.z)-r<=b.max.z&&Math.max(u.old.z,p.z)+r>=b.min.z){
  const hit=sweepBox(u.old,p,meshes[a.i].position,a.inv,a.half,r)
  if(hit){
  const normal=hit.n.applyQuaternion(a.q)
@@ -3196,7 +3196,7 @@ function collisionRadius(n){return n.n.hub?(n.flat?.6:1)*n.n.r:n.n.r}
 function pairImpact(a,b){
 let r=collisionRadius(a)+collisionRadius(b)
 if(Math.abs(a.p.z-b.p.z)>r+a.own.travel+b.own.travel||Math.abs(a.p.x-b.p.x)>r+a.own.travel+b.own.travel)return
-if((a.old.distanceToSquared(a.p)+b.old.distanceToSquared(b.p))>r*r*.125){
+if(perf?.ccd31?.(a,b,r)||(a.old.distanceToSquared(a.p)+b.old.distanceToSquared(b.p))>r*r*.125){
  const t=sweepPair(a,b,r)
  if(t!==null){
   a.p.lerpVectors(a.old,a.p,t);b.p.lerpVectors(b.old,b.p,t)
