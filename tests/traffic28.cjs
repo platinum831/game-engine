@@ -14,6 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 cases.push(async()=>{await check(/Car 1 .* [1-9]\d* km\/h · [1-9]/);await check(/Race waypoint 2/)})
 cases.push(async()=>{await check(/Expert · pace 122%/);await act('Cycle difficulty');await check(/Rookie · pace 62%/)})
 cases.push(async()=>{await check(/Driver 2 · Cautious · gap 2 s/);await act('Change lead style');await check(/Driver 1 · Bold · gap 1 s/)})
+cases.push(async()=>{await check(/Car 1 · Passing/);await check(/Overtake initiated/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -21,6 +22,17 @@ cases.push(async()=>{await check(/Driver 2 · Cautious · gap 2 s/);await act('C
   if(i===1)await p.selectOption('#traffic28 [name=skill]','Expert')
   // setup
   await click('course28')
+  if([3,4].includes(i)){
+   const event=p.waitForEvent('download');await click('save')
+   const data=JSON.parse(fs.readFileSync(await (await event).path()))
+   data.title='Passing test'
+   const [player,racer]=data.objects.filter(o=>o.rig)
+   player.p=[0,.16,i===3?5:24]
+   if(i===4)player.launch=22
+   else racer.launch=24
+   await p.setInputFiles('#file',{name:'passing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+   await p.waitForFunction(()=>document.querySelector('#name').value==='Passing test')
+  }
   // scene
   await click('play');await p.keyboard.down('w')
   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))

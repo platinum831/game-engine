@@ -112,4 +112,31 @@ systems.push({
   w.stats['style'+a.i]='Driver '+(a.i+1)+' · '+a.style+' · gap '+headway+' s'
  }
 })
+function neighbors(w,a){
+ return w.cars.filter(b=>a!==b&&!b.parked).map(b=>{
+  const delta=b.p.clone().sub(a.p)
+  return {b,x:delta.dot(a.s.side),z:delta.dot(a.s.forward),closing:a.s.speed-b.s.speed}
+ })
+}
+function free(list,x){return !list.some(t=>Math.abs(t.x-x)<2.35&&t.z>-7&&t.z<10)}
+function lane(a,x,goal){a.offset=clamp(goal-x,-3.5,3.5)}
+systems.push({
+ plan(w,a){
+  if(w.city||w.convoy)return
+  const list=neighbors(w,a),lead=list.find(t=>t.z>2&&t.z<6+a.s.speed*a.headway&&Math.abs(t.x)<2&&t.closing>1)
+  if(!a.pass&&lead){
+   const side=[-3.1,3.1].find(x=>free(list,x))
+   if(side){
+    a.pass={target:lead.b,side,start:w.time}
+    w.stats.pass='Overtake initiated · car '+(a.i+1)
+   }else a.speed=Math.min(a.speed,lead.b.s.speed)
+  }
+  if(!a.pass)return
+  const q=list.find(t=>t.b===a.pass.target)
+  if(!q||q.z<-6||w.time-a.pass.start>5){
+   w.stats.pass=q?.z<-6?'Pass completed':'Pass cancelled';a.pass=null;return
+  }
+  lane(a,-q.x,a.pass.side);a.reason='Passing'
+ }
+})
 // extensions
