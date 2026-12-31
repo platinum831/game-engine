@@ -40,6 +40,7 @@ export function edit(g,apply,build){
 <label>Reverse button<input type="number" min="0" max="127" value="6" name="reverse"></label>
 <label>Brake button<input type="number" min="0" max="127" value="1" name="brake"></label>
 <label>Dead zone %<input type="number" min="0" max="50" value="10" name="dead"></label><button id="detect24">Inspect devices</button></section>
+<section><b>Steering wheel</b><label><input name="wheel" type="checkbox">Use wheel and pedals</label><label>Throttle axis<input name="throttleAxis" type="number" min="0" max="63" value="1"></label><label>Brake axis<input name="brakeAxis" type="number" min="0" max="63" value="2"></label><label><input name="invert" type="checkbox" checked>Pedals rest at +1</label><label>Steering gain %<input name="gain" type="number" value="100" min="10" max="300"></label></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -355,4 +356,14 @@ export function controls(c){
  out.turn=Math.abs(out.turn)<c.dead/100?0:out.turn
  if(enabled)return out
 }
+const limit=v=>Math.max(-1,Math.min(1,v))
+controls24.push((c,out,p,axis)=>{
+ if(!c.wheel)return
+ const pedal=i=>p.axes[i]==null?0:(1+axis(i)*(c.invert?-1:1))*.5
+ out.turn=limit(axis(c.axis)*c.gain/100)
+ out.power=pedal(c.throttleAxis)
+ out.pedal=pedal(c.brakeAxis)
+ out.brake=out.pedal>.05
+ return true
+})
 // tools

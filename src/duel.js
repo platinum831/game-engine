@@ -1998,7 +1998,7 @@ if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
-let brake=(s.braking?n.brake:0)+(s.lock&&!n.turn?1:0),powered=!!u.drive14&&u.active
+let brake=(s.braking?n.brake*(s===rig&&!keys.Space?(pad.pedal??1):1):0)+(s.lock&&!n.turn?1:0),powered=!!u.drive14&&u.active
 u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2

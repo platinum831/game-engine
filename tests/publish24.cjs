@@ -51,6 +51,7 @@ cases.push(async()=>{await click('back24');await click('perf19');await el('#runt
 cases.push(async()=>{await field('locale').fill('es');await click('translate24');await el('#publish24 output').filter({hasText:'es'}).waitFor();await game();await drive();await el('#hud').filter({hasText:'Espacio frenar'}).waitFor()})
 cases.push(async()=>{await field('contrast').check();await field('scaleHUD').fill('150');await field('captions').check();await game();await drive();await p.keyboard.down('Space');await el('#captions24').filter({hasText:'Braking'}).waitFor();await p.keyboard.up('Space');assert.equal(await el('#hud').evaluate(e=>getComputedStyle(e).fontSize),'24px')})
 cases.push(async()=>{await simulatePad({axes:[0,0],buttons:[0,0,0,1]});await field('mapping').check();await field('gas').fill('3');await game();await moving()})
+cases.push(async()=>{await simulatePad({axes:[.35,-1,1],buttons:[]});await field('wheel').check();await field('captions').check();await game();await moving();await p.evaluate(()=>window.simPad.axes=[0,1,-1]);await el('#captions24').filter({hasText:'Braking'}).waitFor()})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)
