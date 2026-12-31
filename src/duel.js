@@ -169,7 +169,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);drivers28?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -1056,13 +1056,27 @@ import {specimen} from './structures17.mjs'
 import * as labs23 from './labs23.mjs'
 let trial23
 let mobile22
+import * as traffic28 from './traffic28.mjs'
+let drivers28
+const driverButton=document.createElement('button')
+driverButton.id='drivers28';driverButton.textContent='Drivers 28'
+driverButton.onclick=()=>traffic28.edit(g.traffic28,(c,course)=>{
+ checkpoint()
+ if(course){
+  g=project();g.title='Relay · Junction Park';g.course28=true;g.soil='Rigid';g.land=Array(4225).fill(0)
+  const car=(name,role,x,z,yaw,color)=>({...item('Rig',role,x,.16,z,[1,1,1],color,name),r:[0,yaw,0],rig:demoRig()})
+  g.objects=[car('Player','Player',4,18,0,'#ff963a'),car('Apex','Decor',0,16,0,'#37cabb'),car('Cross','Decor',-18,0,-90,'#bc85ed')]
+  // fleet28
+ }
+ g.traffic28=c;build();world()
+})
 let district21
 const perfButton=document.createElement('button')
 perfButton.id='perf19';perfButton.textContent='Runtime';visual18.after(perfButton)
 const devButton=document.createElement('button')
 devButton.id='tools20';devButton.textContent='Developer';devButton.onclick=tools20;perfButton.after(devButton)
 const townButton=document.createElement('button')
-townButton.id='world21';townButton.textContent='Living world';devButton.after(townButton)
+townButton.id='world21';townButton.textContent='Living world';devButton.after(townButton);townButton.after(driverButton)
 const garage22=document.createElement('button')
 garage22.id='garage22';garage22.textContent='Vehicles';townButton.after(garage22)
 const labsButton=document.createElement('button')
@@ -1152,6 +1166,7 @@ function begin19(){
  const old=sum();stamp(x,z,r,-amount);return Math.max(0,old-sum())
 },driver:()=>rig,ground:groundSample,stamp,keys:()=>keys})
  mobile22=vehicles22.start({g,scene,player,meshes,boxes,keys:()=>keys,pad:()=>pad,ground:groundSample,stamp,water:()=>waterLine})
+ drivers28=traffic28.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample})
  district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
   reset,controls:()=>keys,
@@ -1239,7 +1254,7 @@ function begin16(){
  })
 }
 function clearRuntime(){
-trial23?.close();trial23=null;mobile22?.close();mobile22=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
+trial23?.close();trial23=null;mobile22?.close();mobile22=null;drivers28?.close();drivers28=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
 live16?.close();live16=null
@@ -1875,6 +1890,7 @@ s.braking=keys.Space||pad.brake;s.lock=keys.ShiftLeft||pad.hand>.05
 let input=clamp((keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-pad.turn,-1,1)
 if(s!==rig){s.gas=s.obj.behavior==='Accelerate'?1:0;s.braking=s.obj.behavior==='Brake';s.lock=false;input=0}
 if(s.ai21&&s!==rig){s.gas=s.ai21.gas;s.braking=s.ai21.brake;input=s.ai21.turn}
+if(s.ai28&&s!==rig){s.gas=s.ai28.gas;s.braking=s.ai28.brake;input=s.ai28.turn}
 s.steer+=(input*r.steer*rad/(1+.043*s.speed)-s.steer)*(1-Math.exp(-dt*8))
 const driven=drive14.driven(s)
 const sum=driven.reduce((v,u)=>v+(u.n.split??1),0)||1

@@ -15,7 +15,7 @@ Build 3D games offline, sculpt terrain, script gameplay and test custom node-and
 
 [Browse the read-only roadmap on GitHub](ROADMAP.md). Expand any phase to see individual statuses. For live search and filters, open **roadmap.html** from the extracted project.
 
-The 509 entries across 27 phases include 419 feature goals, 15 editors, 33 test tools, 39 current capabilities and three deferred items. Some goals overlap with tools. Counts describe entries, not a percentage of engineering work completed. Partial means a related capability exists with limits, such as tire compression without a full tire carcass simulation.
+The 529 entries across 28 phases include 439 feature goals, 15 editors, 33 test tools, 39 current capabilities and three deferred items. Some goals overlap with tools. Counts describe entries, not a percentage of engineering work completed. Partial means a related capability exists with limits, such as tire compression without a full tire carcass simulation.
 
 | Phases | Focus |
 | --- | --- |
@@ -31,6 +31,7 @@ The 509 entries across 27 phases include 419 feature goals, 15 editors, 33 test 
 | 25 | Next-generation vehicle physics |
 | 26 | Advanced crash and mechanical simulation |
 | 27 | Advanced vehicle realism |
+| 28 | Advanced AI, traffic and driving intelligence |
 
 ### Run a roadmap task
 

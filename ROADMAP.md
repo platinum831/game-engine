@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 27 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
+Browse the 28 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **482** ・ 🟡 Partial **15** ・ 🔵 Planned **9** ・ ⚪ Later **3**
+🟢 Available **484** ・ 🟡 Partial **15** ・ 🔵 Planned **27** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 509 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 529 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -290,7 +290,7 @@ Partial means a narrower version exists. The 509 entries include overlapping goa
 | Script autocomplete | AI & scripting | 🔵 Planned |
 | Live debugging and breakpoints | AI & scripting | 🔵 Planned |
 | Navigation meshes | AI & scripting | 🔵 Planned |
-| AI racing drivers | AI & scripting | 🔵 Planned |
+| AI racing drivers | AI & scripting | 🟢 Available |
 | Intelligent traffic intersections | AI & scripting | 🔵 Planned |
 | AI vehicle recovery | AI & scripting | 🔵 Planned |
 | Animation Studio | Dedicated editors | 🟡 Partial |
@@ -732,5 +732,33 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Vehicle fire propagation and extinguishing | Advanced vehicle realism | 🟢 Available |
 | Collision debris with physical interactions | Advanced vehicle realism | 🟢 Available |
 | Vehicle recovery and towing physics | Advanced vehicle realism | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>28 · Advanced AI, traffic and driving intelligence</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| AI racing drivers | Advanced AI, traffic and driving intelligence | 🟢 Available |
+| Adjustable AI difficulty | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Individual driving personalities | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Dynamic overtaking | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Defensive racing behavior | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| AI vehicle recovery | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| AI mechanical damage awareness | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Intelligent traffic intersections | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Working traffic lights | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Stop signs and right-of-way rules | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Lane changing and merging | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Speed limit enforcement | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Emergency vehicle responses | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Traffic accidents and road closures | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Dynamic traffic density | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Navigation mesh generation | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Road-based GPS navigation | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Dynamic route recalculation | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| AI obstacle avoidance | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| AI convoy and vehicle-following systems | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 
 </details>

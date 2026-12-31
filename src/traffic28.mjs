@@ -1,0 +1,94 @@
+import * as T from 'three'
+const V=T.Vector3,{clamp}=T.MathUtils,systems=[]
+const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z)
+export function edit(old,save){
+ const d=document.createElement('dialog')
+ d.id='traffic28'
+ d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
+ <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
+ <label><input type="checkbox" name="on" checked> AI drivers</label>
+ <!-- fields -->
+ <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
+ const fields=[...d.querySelectorAll('[name]')]
+ for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
+ d.onclick=e=>{
+  const id=e.target.id
+  if(!['course28','apply28','cancel28'].includes(id))return
+  if(id!=='cancel28')save(Object.fromEntries(fields.map(f=>[f.name,f.type==='checkbox'?f.checked:f.value])),id==='course28')
+  d.close()
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+function block(w,x,y,z,width,height,length,color){
+ const m=new T.Mesh(new T.BoxGeometry(width,height,length),new T.MeshStandardMaterial({color}))
+ m.position.set(x,y,z);w.root.add(m);return m
+}
+const routes=[
+ [[0,-18],[4,-22],[16,-22],[20,-18],[20,18],[16,22],[4,22],[0,18]],
+ [[16,0],[20,4],[20,18],[16,22],[-16,22],[-20,18],[-20,4],[-16,0]],
+ [[-20,-18],[-16,-22],[16,-22],[20,-18],[20,18],[16,22],[-16,22],[-20,18]]
+]
+export function start(api){
+ const c=api.g.traffic28
+ if(!c?.on||!api.fleet.length)return
+ const root=new T.Group();api.scene.add(root)
+ const hud=document.createElement('details');hud.id='live28';hud.open=true
+ hud.style.cssText='position:fixed;left:12px;top:12%;max-height:62vh;max-width:330px;overflow:auto;z-index:88;padding:12px;border-radius:10px;background:#0d2232ef;color:#dcf6ff;font:13px/1.55 system-ui;border-top:3px solid #62dec1'
+ hud.innerHTML='<summary style="cursor:pointer">Traffic control · 28</summary><div style="white-space:pre-line"></div>'
+ document.body.append(hud)
+ const w={...api,root,c,time:0,dt:0,stats:{},action(label,fn){
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(w);hud.append(b)
+ }}
+ const traffic=api.fleet.filter(s=>s!==api.driver())
+ w.cars=[...traffic,api.driver()].filter(Boolean).map((s,i)=>{
+  const p=s.mesh.position,path=s.obj.waypoints
+  const route=path?.length>1?path.map(q=>new V(q.x,0,q.z)):routes[i%3].map(([x,z])=>new V(x,0,z))
+  return {s,i,p,route,index:0,spawn:p.clone(),rotation:s.rotation.clone(),travel:0,last:p.clone()}
+ })
+ w.lead=w.cars[0]
+ if(api.g.course28){
+  for(const x of [-20,0,20])block(w,x,.002,0,10,.01,54,0x414d57)
+  for(const z of [-22,0,22])block(w,0,.004,z,50,.01,10,0x414d57)
+  for(const x of [-20,0,20])for(let z=-25;z<26;z+=4)if(Math.abs(z)>5&&Math.abs(z)<18)block(w,x+2,.017,z,.1,.01,2,0xf4d075)
+ }
+ for(const m of systems)m.init?.(w)
+ let next=0
+ return {step(dt){
+  w.dt=dt;w.time+=dt
+  for(const m of systems)m.tick?.(w)
+  for(const a of w.cars){
+   const {s,p,route}=a
+   a.travel+=dist(p,a.last);a.last.copy(p)
+   if(s===api.driver()){delete s.ai28;continue}
+   if(dist(p,route[a.index])<4)a.index=(a.index+1)%route.length
+   a.target=route[a.index].clone();a.speed=10;a.stop=false;a.offset=0;a.reason='Racing'
+   for(const m of systems)m.plan?.(w,a)
+   const delta=a.target.clone().sub(p);delta.y=0;delta.normalize()
+   const turn=clamp(-delta.dot(s.side)*2.3-a.offset*.32,-1,1)
+   const speed=a.stop?0:Math.max(0,a.speed)
+   s.ai28={gas:s.speed<speed?clamp((speed-s.speed)*.55,.14,1):0,brake:a.stop||s.speed>speed+.6,turn}
+   if(speed>0){s.asleep19=false;s.idle19=0}
+  }
+  if(w.time>=next){
+   next=w.time+.08
+   const lines=w.cars.filter(a=>a.s!==api.driver()).map(a=>'Car '+(a.i+1)+' · '+(a.reason||'Race')+' · '+Math.round(a.s.speed*3.6)+' km/h · '+a.travel.toFixed(1)+' m')
+   hud.querySelector('div').textContent=[...lines,...Object.values(w.stats)].join('\n')||'Add a second rig'
+  }
+ },close(){
+  for(const s of api.fleet)delete s.ai28
+  root.removeFromParent();root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});hud.remove()
+ }}
+}
+export function raceSpeed(p,target,next,pace){
+ const x=target.x-p.x,z=target.z-p.z,d=Math.hypot(x,z)
+ const u=next.x-target.x,v=next.z-target.z
+ const cosine=(x*u+z*v)/(d*Math.hypot(u,v)||1)
+ return Math.min(pace,Math.sqrt(16*Math.max(0,d-2)+4+pace**2*Math.max(0,cosine)**4))
+}
+systems.push({
+ plan(w,a){
+  a.speed=raceSpeed(a.p,a.target,a.route[(a.index+1)%a.route.length],11)
+  if(a===w.lead)w.stats.race='Race waypoint '+(a.index+1)
+ }
+})
+// extensions
