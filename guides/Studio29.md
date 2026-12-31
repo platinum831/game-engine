@@ -14,7 +14,7 @@ The browser recognizes a single message assignment per line, optionally guarded 
 if (s.time < 5) output.message = "Green flag";
 ```
 
-Set one or more comma-separated breakpoints on preview messages or driving rules. Use Watch for live variables, Step for one simulation tick, Continue to move on and Rearm to repeat. **Live source → Reload preview** changes preview rules for the current run only. Unknown C# is outside the preview. Edit in Studio and apply to persist. Breakpoints and live reload do not attach to a compiled .NET process.
+Set one or more comma-separated breakpoints on preview messages or driving rules. Use Watch for live variables, Step for one simulation tick, Continue to move on and Rearm to repeat. **Live source → Reload preview** changes preview rules for the current run only. Unknown C# is outside the preview. Edit in Studio and apply to persist. The browser debugger operates on preview rules. For full C# hot reload, launch the exported Windows player with `Game.exe --dev-plugin "C:\MyGame\Drive.cs"` and confirm the trusted local file. Saving the file recompiles and replaces its single Plugin class. Syntax errors leave the previous instance active. The window title reports failures. Successful reload resets the plugin's fields and retains the running scene. This developer mode is independent of the scripts compiled into Game.exe. Avoid compiling the same file twice. Restart periodically during long editing sessions because .NET Framework keeps loaded assemblies until exit.
 
 ### Rig controls
 

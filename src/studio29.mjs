@@ -223,6 +223,7 @@ systems.push({
   box.append(src);w.panel.append(box)
   button(box,'reload29','Reload preview',()=>{
    const errors=diagnostics(src.value),rules=compile(src.value)
+   if(src.value.split('\n').some((line,i)=>line.trim().startsWith('// @drive')&&!rules.some(r=>r.line===i+1)))errors.push('Invalid driving directive')
    if(errors.length||!rules.length){w.stats.reload='Rejected · '+(errors[0]||'No preview rules');render(w);return}
    w.rules=rules;w.hit=null;w.hits.clear();w.stats.message=''
    w.stats.script='Browser preview · '+rules.length+' rules';w.stats.reload='Reloaded at '+w.time.toFixed(2)+' s'

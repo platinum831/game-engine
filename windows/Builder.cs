@@ -10,7 +10,7 @@ class Builder {
   var compiler=new CSharpCodeProvider();var opt=new CompilerParameters();
   opt.GenerateExecutable=true;opt.GenerateInMemory=false;opt.OutputAssembly=file;
   opt.CompilerOptions="/target:winexe /platform:x64 /optimize+ /main:"+(game?"Relay.Game":"Installer");
-  opt.ReferencedAssemblies.AddRange(new[]{"System.dll","System.Core.dll","System.Drawing.dll","System.Windows.Forms.dll","System.Web.Extensions.dll"});
+  opt.ReferencedAssemblies.AddRange(new[]{"System.dll","System.Core.dll","System.Drawing.dll","System.Windows.Forms.dll","System.Web.Extensions.dll","Microsoft.CSharp.dll"});
   if(game)foreach(string f in Directory.GetFiles(kit,"Microsoft.Web.WebView2.*.dll"))opt.ReferencedAssemblies.Add(f);
   var files=new[]{Path.Combine(kit,source)}.Concat(mods).ToArray();
   var result=compiler.CompileAssemblyFromFile(opt,files);

@@ -23,6 +23,44 @@ namespace Relay {
   static extern void SteamAPI_RunCallbacks();
   [System.Runtime.InteropServices.DllImport("steam_api64.dll", CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
   static extern void SteamAPI_Shutdown();
+  // Only an explicit developer launch may select a local C# file.
+  // Project JSON, browser messages and installed mods cannot select source.
+  Plugin livePlugin;
+  Timer reloadTimer;
+  void WatchPlugin(){
+   var args=Environment.GetCommandLineArgs();
+   int index=Array.IndexOf(args,"--dev-plugin");
+   if(index<0)return;
+   if(index+1>=args.Length)throw new ArgumentException("Choose a trusted local .cs file.");
+   string file=Path.GetFullPath(args[index+1]);
+   if(!String.Equals(Path.GetExtension(file),".cs",StringComparison.OrdinalIgnoreCase)
+      ||new Uri(file).IsUnc||!File.Exists(file))throw new ArgumentException("Expected a local .cs file.");
+   if(!test&&MessageBox.Show("Compile this trusted C# source and reload it whenever saved? It runs with your Windows permissions.\n"+file,"Relay developer mode",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+   string previous=null;
+   Action reload=()=>{
+    try{
+     string source=File.ReadAllText(file);
+     if(previous==source)return;
+     previous=source;
+     using(var compiler=new Microsoft.CSharp.CSharpCodeProvider()){
+      var opt=new System.CodeDom.Compiler.CompilerParameters();
+      opt.GenerateInMemory=true;
+      opt.ReferencedAssemblies.AddRange(new[]{"System.dll","System.Core.dll",typeof(Plugin).Assembly.Location});
+      var result=compiler.CompileAssemblyFromSource(opt,source);
+      if(result.Errors.HasErrors)throw new Exception(result.Errors.Cast<System.CodeDom.Compiler.CompilerError>().First(err=>!err.IsWarning).ToString());
+      var type=result.CompiledAssembly.GetTypes().Single(t=>!t.IsAbstract&&typeof(Plugin).IsAssignableFrom(t));
+      var next=(Plugin)Activator.CreateInstance(type);
+      livePlugin=next;
+      Text="Relay · Reloaded "+Path.GetFileName(file);
+     }
+    }catch(Exception error){Text="Reload failed · "+error.Message;}
+   };
+   reload();
+   reloadTimer=new Timer{Interval=750};
+   reloadTimer.Tick+=(sender,e)=>reload();
+   FormClosed+=(sender,e)=>reloadTimer.Dispose();
+   reloadTimer.Start();
+  }
   WebView2 view=new WebView2();
   JavaScriptSerializer json=new JavaScriptSerializer();
   List<Plugin> mods=new List<Plugin>();
@@ -93,10 +131,14 @@ namespace Relay {
 #endif
       var state=json.Deserialize<State>(e.WebMessageAsJson);var output=new Output();
       foreach(var mod in mods)mod.Tick(state,output);
+      if(livePlugin!=null){
+       try{livePlugin.Tick(state,output);}catch(Exception problem){livePlugin=null;Text="Developer plugin · "+problem.Message;}
+      }
       if(output.message!=null||output.item!=null||output.next||output.points!=0||output.win)view.CoreWebView2.PostWebMessageAsJson(json.Serialize(output));
       if(test&&state.time>.12&&(!expectScore||state.score==25)){Environment.ExitCode=0;BeginInvoke(new Action(Close));}
      }catch(Exception ex){mods.Clear();Text="Plugin error - "+ex.Message;}
     };
+    WatchPlugin();
     view.CoreWebView2.Navigate(url);
     if(test){
      var timer=new Timer{Interval=12000};timer.Tick+=(s,e)=>{timer.Stop();Close();};timer.Start();
