@@ -20,6 +20,7 @@ export function edit(old,save){
 <label>Test structure<select name="structure"><option>Bridge</option><option>Frame</option><option>Building</option></select></label>
 <label>Drag coefficient<input name="cd" type="number" min=".1" max="2" value=".36" required step=".01"></label><label>Frontal m²<input name="areaAir" type="number" min=".2" max="15" step=".1" value="2.3" required></label>
 <label>Liquid liters<input name="liters" type="number" min="20" max="400" value="240" required></label>
+<label>Test lane soil<select name="soil"><option>Loam</option><option>Sand</option><option>Mud</option><option>Packed dirt</option></select></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -229,6 +230,27 @@ lab('fluid','Fluid dynamics',w=>{
   w.force(s.forward.clone().multiplyScalar(reaction))
   w.force(new V(0,-mass*9.81,0))
   w.stats.fluid='Slosh '+(angle*57.3).toFixed(1)+'° · baffles '+(baffles?'on':'off')+'\nEnd pressures '+(cells[0].scale.y*9.81).toFixed(2)+' / '+(cells[11].scale.y*9.81).toFixed(2)+' kPa'
+ })
+})
+lab('soils','Soil mechanics',w=>{
+ let down=false,volume=0,next=0,load=0
+ const blade=box(w,0xe4a131,0,0,0,2.25,.46,.19)
+ w.action('Toggle blade',()=>down=!down)
+ w.ticks.push(()=>{
+  const s=w.s,p=blade.position.copy(s.mesh.position).addScaledVector(s.forward,2.62)
+  blade.quaternion.copy(s.rotation)
+  p.y=w.ground(p.x,p.z)+(down?.16:.86)
+  const resistance={Mud:4500,Sand:8400,Loam:13000,'Packed dirt':31000}[w.g.soil]||0
+  if(w.time>=next){
+   next=w.time+.1;load=0
+   if(down&&w.v>.15&&resistance){
+    const cut=w.cut(p.x,p.z,1.18,.12)
+    volume+=cut;load=Math.min(10000,cut*resistance/Math.max(.2,w.v*.1))
+   }
+  }
+  if(down&&s.vel.dot(s.forward)>.1)w.force(s.forward.clone().multiplyScalar(-load))
+  const stress=s.hubs.reduce((n,h)=>n+(h.load||0),0)/Math.max(1,35*s.hubs.length)
+  w.stats.soils=w.g.soil+' · '+volume.toFixed(3)+' m³ removed\nBlade '+Math.round(load)+' N · contact '+stress.toFixed(1)+' kPa est.'
  })
 })
 // tools

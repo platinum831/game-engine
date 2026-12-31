@@ -1068,7 +1068,7 @@ labsButton.id='labsButton23';labsButton.textContent='Labs';garage22.after(labsBu
 labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
  checkpoint()
  if(range){
-  g=project();g.title='Relay proving ground';g.soil='Rigid';g.land=Array(4225).fill(0)
+  g=project();g.title='Relay proving ground';g.soil=c.soils?c.soil:'Rigid';g.land=Array(4225).fill(0)
   g.objects=[{...item('Rig','Player',0,.16,20,[1,1,1],'#ea8d35','Test vehicle'),rig:demoRig()}]
   for(let i=0;i<12;i++)for(const side of [-1,1])g.objects.push(item('Box','Decor',side*4,.33,24-4*i,[.25,.66,.25],i%2?'#f1ac32':'#edfafe','Marker'))
   g.objects.push(item('Box','Solid',0,1.6,-22,[9,3.2,1],'#b25235','Impact barrier'))
@@ -1130,7 +1130,15 @@ perfButton.onclick=()=>runtime19.editor(g.runtime19,(c,range)=>{
  g.runtime19=c;build();world()
 })
 function begin19(){
- trial23=labs23.start({g,scene,structure:live17,driver:()=>rig,ground:groundSample,stamp,keys:()=>keys})
+ trial23=labs23.start({g,scene,structure:live17,cut(x,z,r,amount){
+ const a=Math.round(128+x*scaleLand),b=Math.round(128+z*scaleLand),radius=Math.ceil(r*scaleLand)
+ function sum(){
+  let result=0
+  for(let i=Math.max(0,a-radius);i<=Math.min(256,a+radius);i++)for(let j=Math.max(0,b-radius);j<=Math.min(256,b+radius);j++)result+=surface[i+j*N]
+  return result/(scaleLand*scaleLand)
+ }
+ const old=sum();stamp(x,z,r,-amount);return Math.max(0,old-sum())
+},driver:()=>rig,ground:groundSample,stamp,keys:()=>keys})
  mobile22=vehicles22.start({g,scene,player,meshes,boxes,keys:()=>keys,pad:()=>pad,ground:groundSample,stamp,water:()=>waterLine})
  district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
