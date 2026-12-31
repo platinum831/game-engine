@@ -1926,6 +1926,7 @@ u.camber=(u.upright||n.layout==='Independent'?u.camber||0:0)+aligned.camber
 u.steer=aligned.yaw+Math.sign(n.x)*(+n.toe||0)*rad+(u.kick||0)
 u.kick=(u.kick||0)*Math.exp(-dt*12)
 u.steer+=(u.toe25||0)+(u.rod26||0)
+if(s.r27)realism27.align(s.r27,u)
 u.axis=s.forward.clone().applyAxisAngle(s.up,u.steer)}
 }
 const norm=new V(),localPoint=new V(),facePoint=new V(),tangent=new V(),across=new V(),vtmp=new V(),diff=new V()

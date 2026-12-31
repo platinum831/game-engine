@@ -302,4 +302,25 @@ systems.push({
  load(d,x){d.s.hubs.forEach((u,i)=>u.leak27=x.leaks?.[i]||0)},
  read:d=>'Slow leaks '+d.s.hubs.filter(u=>u.leak27&&!u.flat).length+' · air '+Math.round(100*Math.min(1,...d.s.hubs.map(u=>u.air??1)))+'%'
 })
+export function align(d,u){
+ const s=d.s
+ const mount=u.mount27
+ if(!mount)return
+ const delta=mount.p.clone().sub(u.p),sign=Math.sign(u.n.x||1)
+ const travel=clamp(mount.n.y-u.n.y-delta.dot(s.up),-.22,.22)
+ const lateral=clamp(delta.dot(s.side)-mount.n.x+u.n.x,-.2,.2)
+ const toe=clamp(sign*travel*.14+lateral*.31+(u.bias27||0),-.22,.22)
+ u.steer+=toe;u.camber=(u.camber||0)+sign*travel*.26+lateral*.32
+ u.toe27=toe
+}
+systems.push({
+ init(d){
+  for(const u of d.s.hubs){
+   const b=d.s.beams.find(b=>b.e.type==='Spring'&&(b.a===u||b.b===u))
+   if(b)u.mount27=b.a===u?b.b:b.a
+  }
+ },
+ actions:{'Adjust toe':d=>{const u=d.s.hubs.find(u=>u.mount27);if(u)u.bias27=u.bias27?0:.08}},
+ read:d=>'Dynamic toe '+(57.296*Math.max(0,...d.s.hubs.map(u=>Math.abs(u.toe27||0)))).toFixed(2)+'°'
+})
 // extensions
