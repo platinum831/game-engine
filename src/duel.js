@@ -167,7 +167,7 @@ player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -1807,7 +1807,7 @@ bars.count=count
 for(let m of [bars,markers]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingBox();m.computeBoundingSphere()}
 let a=geom.attributes
 r.faces.forEach((f,i)=>{let indices=[f.a,f.b,f.c];tint.set(f.color)
-if(state&&indices.some((id,j)=>state.broken.has(edgeId(id,indices[(j+1)%3]))))indices.fill(f.a)
+if(state?.d25?.loose.has(i)||state&&indices.some((id,j)=>state.broken.has(edgeId(id,indices[(j+1)%3]))))indices.fill(f.a)
 indices.forEach((id,j)=>{const u=state?.nodes[id]
 a.wearMask.setXY(3*i+j,u?.scuff||0,(state?.grime||0)*Math.max(.15,Math.min(1,1.5-r.nodes[id].y)))
 a.position.setXYZ(3*i+j,...pos[id].toArray());a.color.setXYZ(3*i+j,tint.r,tint.g,tint.b)})})
@@ -3018,6 +3018,7 @@ o.p[1]+=Math.max(0,groundSample(o.p[0],o.p[2]));add(o);$('focus').click()
 $('rigPick').replaceChildren(new Option('Load preset…',''),...products.map((v,i)=>new Option(v[0],i)))
 $('rigPick').onchange=e=>{if(e.target.value==='')return;saveLab();plan=preset(+e.target.value);e.target.value='';projection=$('viewLab').value='Orbit';resetLab()}
 function setupFleet(){
+dynamics25.dispose()
 resetTape()
 fleet=[];driverIndex=0;firstTouch=-1;matchCam=!!g.match;autoFreeze=g.pauseAfter===true;freezeAt=0
 for(let [i,o] of g.objects.entries())if(o.rig){
@@ -3027,7 +3028,7 @@ let speed=clamp(+o.launch||0,0,140)/3.6
 for(let [j,u] of s.nodes.entries()){
 u.id=j;u.own=s;u.v.copy(s.forward).multiplyScalar(speed);u.omega=u.n.hub?speed/u.n.r:0;u.heat=24;u.wear=0;u.alpha=0;u.pressure=u.n.psi||s.def.psi;u.traction=0;u.sx=0;u.sy=0;u.grip=0
 }
-if(g.physics25)dynamics25.start(s)
+if(g.physics25)dynamics25.start(s,scene,groundSample)
 s.speed=speed;s.touches=0;s.fold=0;s.area=new B();s.selfPairs=[];s.skin=[];s.fresh=false
 let z=s.hubs.map(q=>q.n.z)
 s.base=Math.max(.8,Math.max(...z)-Math.min(...z))
@@ -3174,7 +3175,7 @@ for(let s of fleet){
 s.area.makeEmpty();s.travel=0
 for(let u of s.nodes){s.area.expandByPoint(u.p).expandByPoint(u.old);s.travel=Math.max(s.travel,u.old.distanceTo(u.p))}
 s.area.expandByScalar(s.maxRadius)
-for(let f of s.skin){f.live=!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
+for(let [index,f] of s.skin.entries()){f.live=!s.d25?.loose.has(index)&&!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
 if(!s.asleep19&&s.def.self!==false)contacts(s,s)}
 for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++){
 let a=fleet[i],b=fleet[j];if(!a.area.intersectsBox(b.area))continue

@@ -19,6 +19,7 @@ cases.push(async()=>{await act('Curb strike');await check(/Failed suspension lin
 cases.push(async()=>{await act('Shock driveline');await p.keyboard.down('w');await check(/Shaft broken · 0 Nm/);await p.keyboard.up('w')})
 cases.push(async()=>{await act('Rupture lines');await check(/Oil 0\.0 L · coolant 0\.0 L .*seized/)})
 cases.push(async()=>{await check(/Collision loss [1-9].*peak [1-9].*set (?!0\.0)/);await p.keyboard.press('v');await p.click('#dynamics25 summary');await check(/Collision loss [1-9].*peak [1-9].*set (?!0\.0)/)})
+cases.push(async()=>{await act('Release panel');await check(/Released faces [1-9].*debris [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

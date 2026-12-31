@@ -16,8 +16,8 @@ export function configure(after,get,save){
   d.onclose=()=>d.remove();d.showModal()
  }
 }
-export function start(s){
- s.d25={s}
+export function start(s,scene,ground){
+ s.d25={s,scene,ground}
  for(const m of systems)m.init?.(s.d25)
 }
 export function tick(s,dt,fleet){
@@ -200,5 +200,52 @@ export function impact(a,b,closing,inverseMass){
 systems.push({
  init(d){d.lost=d.contactPeak=0},
  read:d=>'Collision loss '+Math.round(d.lost)+' J · peak '+Math.round(d.contactPeak)+' Ns · set '+(d.s.damage*100).toFixed(1)+'%'
+})
+const debris=new Set()
+function remove(part){
+ part.removeFromParent();part.geometry.dispose();part.material.dispose();debris.delete(part)
+}
+export function dispose(){for(const part of debris)remove(part)}
+function release(d,i){
+ if(d.loose.has(i)||debris.size>=120)return
+ const face=d.s.def.faces[i],verts=[face.a,face.b,face.c].map(id=>d.s.nodes[id])
+ const center=new T.Vector3(),velocity=new T.Vector3()
+ for(const u of verts){center.addScaledVector(u.p,1/3);velocity.addScaledVector(u.v,1/3)}
+ const geom=new T.BufferGeometry().setFromPoints(verts.map(u=>u.p.clone().sub(center)))
+ geom.computeVertexNormals()
+ const part=new T.Mesh(geom,new T.MeshStandardMaterial({color:face.color,side:T.DoubleSide}))
+ part.position.copy(center);d.scene.add(part);debris.add(part)
+ d.parts.push({part,velocity,spin:3,age:0});d.loose.add(i)
+}
+systems.push({
+ init(d){d.parts=[];d.loose=new Set();d.count=0},
+ label:'Release panel',
+ test(d){
+  const f=d.s.def.faces.findIndex((_,i)=>!d.loose.has(i))
+  if(f<0)return
+  const face=d.s.def.faces[f]
+  const ids=[face.a,face.b,face.c]
+  d.s.def.faces.forEach((q,i)=>{
+   if(q.color===face.color&&[q.a,q.b,q.c].filter(id=>ids.includes(id)).length>=2)release(d,i)
+  })
+ },
+ step(d,dt){
+  if(d.count!==d.s.broken.size){
+   d.count=d.s.broken.size
+   d.s.skin.forEach((f,i)=>{if(f.ends.some(k=>d.s.broken.has(k)))release(d,i)})
+  }
+  d.parts=d.parts.filter(p=>{
+   const {part,velocity:v}=p
+   v.y-=9.81*dt;part.position.addScaledVector(v,dt)
+   const pos=part.position,floor=(d.ground(pos.x,pos.z)||0)+.05
+   if(pos.y<floor){
+    pos.y=floor;v.multiplyScalar(.88);v.y=Math.abs(v.y)*.26;p.spin*=.8
+   }
+   part.rotateX(p.spin*dt);part.rotateZ(p.spin*.42*dt)
+   if((p.age+=dt)>18){remove(part);return false}
+   return true
+  })
+ },
+ read:d=>'Released faces '+d.loose.size+' · debris '+d.parts.length+' · loose nodes '+d.s.detached
 })
 // extensions
