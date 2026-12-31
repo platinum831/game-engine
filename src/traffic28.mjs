@@ -162,7 +162,8 @@ function recover(w,a){
   .find(p=>w.cars.every(b=>b===a||dist(b.p,p)>=5)&&!w.g.objects.some(o=>o.role==='Solid'&&Math.abs(p.x-o.p[0])<o.s[0]/2+2&&Math.abs(p.z-o.p[2])<o.s[2]/2+3))
  if(!spawn)return false
  const elevation=w.ground(spawn.x,spawn.z)
- if(Number.isFinite(elevation))spawn.y=elevation+a.spawn.y-(w.ground(a.spawn.x,a.spawn.z)||0)
+ const base=w.ground(a.spawn.x,a.spawn.z)
+ if(Number.isFinite(elevation)&&Number.isFinite(base))spawn.y+=elevation-base
  const s=a.s,q=a.rotation.clone().multiply(s.rotation.clone().invert())
  for(const u of s.nodes)if(u.active){
   u.p.sub(a.p).applyQuaternion(q).add(spawn);u.old.copy(u.p)
@@ -279,5 +280,31 @@ systems.push({
   }
  },
  plan(w,a){if(w.city&&w.control==='Stop'&&a.entry.inbound&&!a.cleared)hold(a,'Stop sign')}
+})
+systems.push({
+ init(w){w.action('Merge lane',()=>{w.lead.request=w.lead.shift?0:-2.8;w.lead.manualLane=true})},
+ plan(w,a){
+  if(!w.city||a.disabled)return
+  const list=neighbors(w,a)
+  const slow=list.find(t=>t.z>3&&t.z<13&&t.closing>1&&Math.abs(t.x)<2)
+  if(slow&&!a.manualLane&&!a.shift&&a.entry.range>10)a.request=2.8
+  if(a.request!=null){
+   const shift=a.request-(a.shift||0)
+   if(free(list,shift)){
+    a.shift=a.request;a.request=null
+    w.stats.lane='Lane target '+a.shift.toFixed(1)+' m'
+   }else{a.speed=Math.min(a.speed,3);w.stats.lane='Waiting for gap'}
+  }
+  if(a.shift){
+   if(!a.manualLane&&a.entry.range<8&&free(list,-a.shift))a.shift=0
+   else{
+    const from=a.index?a.route[a.index-1]:a.spawn
+    const normal=a.target.clone().sub(from).cross(new V(0,1,0)).normalize()
+    const offset=a.p.clone().sub(from).dot(normal)
+    a.target.addScaledVector(normal,a.shift)
+    lane(a,offset,a.shift)
+   }
+  }
+ }
 })
 // extensions
