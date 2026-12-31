@@ -13,13 +13,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  cases.push(async()=>{await wait(/Native node steps [1-9]/);await wait(/constraints/)})
 cases.push(async()=>{await wait(/Impact workers 2 · batches [1-9]/)})
 cases.push(async()=>{await wait(/Contact resolution [1-9]/)})
+cases.push(async()=>{const stamp=async()=>{await wait(/Fixed tick 24/);return (await el('live19').innerText()).match(/Fixed tick 24 · (\w+)/)[1]}
+ const a=await stamp();await click('play');await click('play');assert.equal(await stamp(),a);await drive()})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  await click('fresh');await click('perf19');await click('range19');await click('physicsBtn31')
  await p.locator('#physics31 input[type=checkbox]').nth(i).check()
- await click('apply31');await click('play');await drive();await test()
+ await click('apply31');await click('play');if(i!==3)await drive();await test()
  await click('play');assert.deepEqual(errors,[]);console.log('Physics',i+1,'passed')
  }
  }finally{await browser.close()}

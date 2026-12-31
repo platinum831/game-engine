@@ -26,6 +26,7 @@ export function attach(c,api,features19){
  const cfg=api.g.physics31||{},enabled=features.filter(f=>cfg[f.id])
  if(!enabled.length)return c
  const config={...c,physics31:true}
+ if(cfg.lock||cfg.replay){config.workers=false;config.repeatRun=false;config.bench=false;config.regression=false}
  for(const f of enabled)for(const key of f.needs)config[key]=true
  features19.push({id:'physics31',start(w){
  w.cfg=cfg
@@ -93,4 +94,18 @@ add('refine','Adaptive contact resolution',w=>{
  return n
  }
 },['adaptive'])
+function stamp(w){
+ let hash=2166136261
+ const feed=x=>hash=Math.imul(hash^Math.round(x*1e6),16777619)
+ for(const s of w.fleet){
+ for(const u of s.nodes){feed(u.p.x);feed(u.p.y);feed(u.p.z);feed(u.v.x);feed(u.v.y);feed(u.v.z);feed(u.omega||0)}
+ for(const b of s.beams)feed(b.broken?-1:b.rest)
+ }
+ return (hash>>>0).toString(16)
+}
+function fixed(w){
+ w.dt=1/120;w.substeps=()=>6
+ w.post.push(()=>{if(w.steps===24)w.stats.lock='Fixed tick 24 · '+stamp(w)})
+}
+add('lock','Deterministic vehicle ticks',fixed)
 // extensions
