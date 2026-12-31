@@ -308,4 +308,29 @@ tools.push(({bar,playing})=>{
  btn(d,'log30','Download log',()=>{const a=node('a',d);a.download='Relay-errors.txt';a.href=URL.createObjectURL(new Blob([log.textContent]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);a.remove()})
  render()
 })
+tools.push(({bar})=>{
+ const version=30,root='https://raw.githubusercontent.com/platinum831/game-engine/main/'
+ const d=panel('manager30','Relay updates','<p>Installed editor · '+version+'</p><p>Back up your project JSON before switching versions. Updates download a separate HTML editor. Open the file manually.</p><output></output><hr>')
+ const out=d.querySelector('output')
+ const get=async path=>{const r=await fetch(root+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('GitHub returned '+r.status);return r}
+ const check=btn(d,'check30','Check GitHub',async()=>{
+ check.disabled=true;download.disabled=true;out.textContent='Checking…'
+ try{
+ const data=await (await get('release.json')).json()
+ if(!Number.isInteger(data.version))throw Error('Invalid release file')
+ out.textContent=(data.version>version?'Update available':'Up to date')+' · '+data.version+' · '+data.notes
+ download.disabled=data.version<version
+ }catch(e){out.textContent='Check failed · '+e.message}finally{check.disabled=false}
+ })
+ const download=btn(d,'download30','Download editor',async()=>{
+ download.disabled=true
+ try{
+ const data=await (await get('Relay-Collision-Range.html')).blob()
+ if(!(await data.slice(0,1024).text()).includes('Relay 3D Studio'))throw Error('Unexpected file')
+ const a=node('a',d);a.download='Relay-Collision-Range.html';a.href=URL.createObjectURL(data);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);a.remove()
+ }catch(e){out.textContent='Download failed · '+e.message}finally{download.disabled=false}
+ })
+ download.disabled=true
+ btn(bar,'updates30','Updates',()=>d.showModal())
+})
 // extensions

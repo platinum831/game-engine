@@ -27,6 +27,17 @@ cases.push(async()=>{await click('play');await click('tune30');await fill('live3
 cases.push(async()=>{await click('play');await click('tune30');await fill('live30steer','42');await click('keepTune30');assert.match(await el('keepTune30').innerText(),/Kept/);await click('play');await click('play');await click('tune30');assert.equal(await el('live30steer').inputValue(),'42')})
 cases.push(async()=>{await click('learn30');await click('next30');await click('try30');assert.equal(await p.evaluate(()=>document.activeElement.id),'space30')})
 cases.push(async()=>{await el('file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{')});await p.waitForFunction(()=>document.querySelector('#issues30').textContent.endsWith('1'));await click('issues30');assert.match(await el('errors30').innerText(),/Editor/);await click('clear30');await p.keyboard.press('Escape')})
+cases.push(async()=>{const root='https://raw.githubusercontent.com/platinum831/game-engine/main/'
+ if(!process.env.LIVE30){
+ await p.route(root+'release.json',r=>r.fulfill({json:{version:31,notes:'Test release'},headers:{'access-control-allow-origin':'*'}}))
+ await p.route(root+'Relay-Collision-Range.html',r=>r.fulfill({path:'Relay-Collision-Range.html',headers:{'access-control-allow-origin':'*'}}))
+ }
+ await click('updates30');await click('check30')
+ const out=p.locator('#manager30 output')
+ await out.filter({hasText:/Update available|Up to date|failed/}).waitFor({timeout:25000})
+ console.log(await out.innerText());assert.match(await out.innerText(),process.env.LIVE30?/Up to date/:/Update available/)
+ const download=p.waitForEvent('download',{timeout:30000});await click('download30');assert(fs.statSync(await(await download).path()).size>500000)
+ await p.keyboard.press('Escape')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue
@@ -36,6 +47,20 @@ cases.push(async()=>{await el('file').setInputFiles({name:'bad.json',mimeType:'a
  if(!await el('play').innerText().then(x=>x.includes('Stop')))await click('play')
  await drive()
  assert.deepEqual(errors,[])
+ if(i===19){
+ await click('play')
+ await p.screenshot({path:'../Editor30.png'})
+ await click('publishButton24')
+ await p.setInputFiles('#kit24',require('path').resolve('windows/Runtime24.zip'))
+ const event=p.waitForEvent('download');await click('windows24')
+ const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+ const bytes=fs.readFileSync(await (await event).path())
+ if(process.env.GAME30)fs.writeFileSync(process.env.GAME30,bytes)
+ const file=require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(),'relay30-')),'Game.html')
+ fs.writeFileSync(file,unzipSync(bytes)['Game.html'])
+ await p.goto(require('url').pathToFileURL(file).href);await drive()
+ assert.equal(await el('work30').count(),0);assert.deepEqual(errors,[])
+ }
  console.log('Editor',i+1,'passed')
  }
  }finally{await browser.close()}
