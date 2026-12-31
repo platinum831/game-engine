@@ -39,6 +39,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Professional publishing](guides/Publish24.md) explains game packages, release channels, driving controls and display setup.
+
 [Simulation laboratories](guides/Labs23.md) covers the proving ground, fault injection, live measurements and downloadable reports.
 
 [Vehicle garage](guides/Vehicles22.md) covers vehicle types, operating controls, matching test courses and the custom vehicle SDK.

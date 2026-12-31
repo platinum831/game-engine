@@ -59,6 +59,16 @@ cases.push(async()=>{await simulatePad({axes:[0],buttons:[]});await field('hapti
 cases.push(async()=>{await simulatePad({axes:[0],buttons:[0,0,0]});await field('hshift').check();await field('gears').fill('0,1,2,3,4,5,6');await game();await el('#devices24').filter({hasText:'Gear N'}).waitFor();await p.evaluate(()=>window.simPad.buttons[1]=1);await drive();await el('#devices24').filter({hasText:'Gear 1'}).waitFor();await p.evaluate(()=>window.simPad.buttons=[1]);await el('#devices24').filter({hasText:'Gear R'}).waitFor()})
 cases.push(async()=>{await simulatePad({axes:[0,0,0,-1],buttons:[]});await field('hand').check();await game();await drive();await p.evaluate(()=>window.simPad.axes[3]=.5);await el('#devices24').filter({hasText:'Handbrake 75%'}).waitFor()})
 cases.push(async()=>{await field('vr').check();await game();await click('previewVR24');await p.waitForSelector('canvas[data-stereo]');await drive();await click('previewVR24');await p.waitForSelector('canvas[data-stereo]',{state:'detached'})})
+cases.push(async()=>{await field('sides').check();await game()
+ const screens=[]
+ for(const name of ['Left','Right']){
+  const event=p.waitForEvent('popup');await click('side'+name+'24')
+  const win=await event;screens.push(win)
+  await win.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>2)
+ }
+ await p.bringToFront();await drive()
+ for(const win of screens)await win.close()
+ await p.waitForTimeout(300)})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)

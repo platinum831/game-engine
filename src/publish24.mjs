@@ -45,6 +45,7 @@ export function edit(g,apply,build){
 <section><b>H-pattern shifter</b><label><input name="hshift" type="checkbox">Manual rig gearbox</label><label>Shifter device<input name="shiftIndex" type="number" min="0" max="15" value="0"></label><label>R,1–6 buttons<input name="gears" value="13,7,8,9,10,11,12" pattern="[0-9]+(,[0-9]+){6}"></label><p>No gear selected opens the clutch. X for clutch.</p></section>
 <section><b>Analog handbrake</b><label><input name="hand" type="checkbox">Rear wheel brake</label><label>Device index<input name="handIndex" type="number" min="0" max="15" value="0"></label><label>Axis<input name="handAxis" type="number" min="0" max="63" value="3"></label><label><input type="checkbox" name="handInvert">Rest at +1</label></section>
 <section><b>VR</b><label><input type="checkbox" name="vr">WebXR and stereo preview</label></section>
+<section><b>Multi-monitor</b><label><input type="checkbox" name="sides">Separate side windows</label><label>Angle in degrees<input name="angle" type="number" min="15" max="130" value="70"></label></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -461,6 +462,45 @@ hooks.push((c,{renderer:r,camera,scene},g)=>{
    r.domElement.dataset.stereo='on'
   }finally{r.setScissorTest(false);r.setViewport(0,0,size.x,size.y)}
   return true
+ }
+})
+export let sides
+hooks.push((c,{scene,camera})=>{
+ if(!c.sides)return
+ const displays=new Map()
+ function release(id){
+  const d=displays.get(id)
+  if(!d)return
+  displays.delete(id)
+  d.r.dispose();d.r.forceContextLoss()
+  if(!d.w.closed)d.w.close()
+ }
+ for(const [name,sign] of [['Left',1],['Right',-1]]){
+  viewButton('side'+name+'24',name+' display',b=>{
+   release(name)
+   const w=window.open('','_blank','popup,width=800,height=540')
+   if(!w){b.textContent='Allow popups · '+name;return}
+   w.document.title='Relay · '+name
+   w.document.body.style.cssText='margin:0;background:black;overflow:hidden'
+   const r=new T.WebGLRenderer({canvas:w.document.createElement('canvas')})
+   w.document.body.append(r.domElement)
+   displays.set(name,{r,w,sign,cam:camera.clone(),frames:0})
+   window.focus()
+  })
+ }
+ window.addEventListener('pagehide',()=>{for(const name of displays.keys())release(name)})
+ sides=()=>{
+  for(const [name,d] of displays){
+   const {r,w,sign,cam}=d
+   if(w.closed){release(name);continue}
+   const width=w.innerWidth,height=w.innerHeight
+   if(!width||!height)continue
+   if(width!==r.domElement.width||height!==r.domElement.height)r.setSize(width,height)
+   cam.copy(camera,false);cam.aspect=width/height;cam.updateProjectionMatrix()
+   cam.rotateY(sign*c.angle*Math.PI/180)
+   r.render(scene,cam)
+   r.domElement.dataset.frames=++d.frames
+  }
  }
 })
 // tools
