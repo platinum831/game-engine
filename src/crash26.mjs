@@ -373,4 +373,20 @@ modules.push({
  },
  read:d=>'Ground effect '+(d.groundForce||0).toFixed(1)+' N'
 })
+modules.push({
+ step(d,dt,fleet){
+  const s=d.s
+  d.wake=0
+  for(const lead of fleet){
+   if(lead===s||lead.forward.dot(s.forward)<.75||lead.vel.dot(lead.forward)<3)continue
+   const gap=lead.mesh.position.clone().sub(s.mesh.position)
+   const ahead=gap.dot(lead.forward),side=Math.abs(gap.dot(lead.side))
+   if(ahead<=2||ahead>45||Math.abs(gap.y)>2)continue
+   const width=1.15+ahead*.038
+   d.wake=Math.max(d.wake,.42*Math.exp(-ahead/18)*clamp(1-side/width,0,1))
+  }
+  d.q*=1-d.wake
+ },
+ read:d=>'Draft pressure reduction '+Math.round((d.wake||0)*100)+'%'
+})
 // extensions

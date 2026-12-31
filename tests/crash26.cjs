@@ -27,6 +27,7 @@ cases.push(async()=>{await act('Bend tie rod');await check(/Tie rod toe error [1
 cases.push(async()=>{await act('Heat brakes');await p.keyboard.down('Space');await check(/boiling · braking 1\d%/);await p.keyboard.up('Space')})
 cases.push(async()=>{await act('Cut brake line');await p.keyboard.down('Space');await check(/Brake circuits 0% \/ 100%/);await p.keyboard.up('Space')})
 cases.push(async()=>{await p.keyboard.down('w');await check(/Ground effect [1-9]/);await p.keyboard.up('w')})
+cases.push(async()=>{await check(/Draft pressure reduction [1-9]\d%/);await p.keyboard.press('v');await p.click('#live26 summary');await check(/Draft pressure reduction 0%/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -36,6 +37,15 @@ cases.push(async()=>{await p.keyboard.down('w');await check(/Ground effect [1-9]
   if(i===3)await p.fill('#setup26 [name=sheet]','1.6')
   // configure
   await p.locator('#setup26 button').first().click()
+  if(i===15){
+   const event=p.waitForEvent('download');await click('save')
+   const data=JSON.parse(fs.readFileSync(await (await event).path()))
+   assert.ok(data.crash26.enabled)
+   const [a,b]=data.objects.filter(o=>o.rig)
+   a.launch=b.launch=54;b.p=[0,.16,2];data.title='Drafting pair'
+   await p.setInputFiles('#file',{name:'pair.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
+   await p.waitForFunction(()=>document.querySelector('#name').value==='Drafting pair')
+  }
   // scene
   await click('play');await p.keyboard.down('w')
   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
