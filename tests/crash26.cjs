@@ -13,6 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  }
  const cases=[]
 cases.push(async()=>{await act('Load chassis');await check(/peak (?!0\.00)\d/)})
+cases.push(async()=>{await act('Compress column');await check(/Buckled [1-9].*loss [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

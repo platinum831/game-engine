@@ -4,7 +4,7 @@
 
 Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **426** ・ 🟡 Partial **15** ・ 🔵 Planned **45** ・ ⚪ Later **3**
+🟢 Available **428** ・ 🟡 Partial **15** ・ 🔵 Planned **43** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -335,7 +335,7 @@ Partial means a narrower version exists. The 489 entries include overlapping goa
 | Feature | Area | Status |
 | --- | --- | --- |
 | Real-time chassis flex under load | Advanced vehicle physics | 🟢 Available |
-| Structural metal buckling | Advanced vehicle physics | 🔵 Planned |
+| Structural metal buckling | Advanced vehicle physics | 🟢 Available |
 | Material-specific deformation curves | Advanced vehicle physics | 🔵 Planned |
 | Sheet metal thickness simulation | Advanced vehicle physics | 🔵 Planned |
 | Structural stress propagation | Advanced vehicle physics | 🔵 Planned |
@@ -687,7 +687,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Feature | Area | Status |
 | --- | --- | --- |
 | Real-time chassis flex under load | Advanced crash and mechanical simulation | 🟢 Available |
-| Structural metal buckling | Advanced crash and mechanical simulation | 🔵 Planned |
+| Structural metal buckling | Advanced crash and mechanical simulation | 🟢 Available |
 | Material-specific deformation curves | Advanced crash and mechanical simulation | 🔵 Planned |
 | Sheet metal thickness simulation | Advanced crash and mechanical simulation | 🔵 Planned |
 | Structural stress propagation | Advanced crash and mechanical simulation | 🔵 Planned |

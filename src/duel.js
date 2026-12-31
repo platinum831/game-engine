@@ -2055,7 +2055,7 @@ function cycleDamage(b,strain){
  }
  if(Math.abs(ratio)>.5&&Math.abs(ratio)>Math.abs(b.cycle||0))b.cycle=ratio
 }
-function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))*(b.hardening25??1)}
+function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))*(b.hardening25??1)*(b.column26??1)}
 function soften(b){
  if(b.e.type!=='Crush')return
  const compression=clamp((1-b.rest/b.initial)/.45,0,1)
@@ -2318,7 +2318,7 @@ function yieldFrame(s,dt,sub,h){
 for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
-let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=b.failure25||jointFailure(b)||tearFailure(b,strain)
+let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);if(s.c26)crash26.column(s.c26,b,strain,h);const failed=b.failure25||jointFailure(b)||tearFailure(b,strain)
 b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'&&!b.e.stroke){
 if(s.d25){dynamics25.plastic(s.d25,b,l,h);soften(b);continue}

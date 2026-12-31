@@ -80,4 +80,24 @@ modules.push({
  },
  read:d=>'Flex '+(1000*d.flex).toFixed(2)+' mm · peak '+(1000*d.peak).toFixed(2)+' mm'
 })
+// Euler load using EA = kL and an effective radius of gyration.
+export function column(d,b,strain,h){
+ if(!frame(b)||strain>=0)return
+ const critical=Math.PI**2*b.e.k*.024**2/Math.max(.1,b.initial)
+ const ratio=-strain*b.e.k*b.rest/critical
+ if(ratio<=1)return
+ if(b.column26==null)d.buckles++
+ b.column26=Math.max(.24,(b.column26??1)*Math.exp(-h*4*Math.min(10,ratio-1)))
+ b.rest=Math.max(b.initial*.4,b.rest*(1-h*Math.min(1,ratio*.025)))
+ d.fold=Math.max(d.fold,1-b.column26)
+}
+modules.push({
+ init(d){d.fold=d.buckles=0},
+ label:'Compress column',
+ test(d){
+  const b=d.beams.filter(frame).sort((a,b)=>b.initial-a.initial)[0]
+  if(b)column(d,b,-.09,.02)
+ },
+ read:d=>'Buckled '+d.buckles+' · peak stiffness loss '+Math.round(d.fold*100)+'%'
+})
 // extensions
