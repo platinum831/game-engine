@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -193,6 +193,38 @@ systems.push({
   else if(flats||s.damage>.08||s.broken.size>2){
    a.speed=Math.min(a.speed,3.5);a.reason='Limp mode';a.pass=null
   }
+ }
+})
+function approach(a){
+ const {x,z}=a.p
+ const ns=Math.abs(a.s.forward.z)>.7
+ const ahead=-x*a.s.forward.x-z*a.s.forward.z
+ return {ns,range:ns?Math.abs(z):Math.abs(x),inbound:ahead>0&&Math.abs(ns?x:z)<5&&ahead<15}
+}
+function hold(a,why){
+ a.speed=Math.min(a.speed,Math.sqrt(7*Math.max(0,a.entry.range-6)))
+ if(a.entry.range<6.6)a.stop=true
+ a.reason=why
+}
+systems.push({
+ init(w){
+  w.city=w.c.mode==='City'
+  w.action('Race / city',()=>{w.city=!w.city;w.owner=null})
+ },
+ tick(w){
+  for(const a of w.cars){
+   a.entry=approach(a)
+   if(a.entry.inbound&&!a.parked)a.arrived??=w.time
+   else a.arrived=null
+  }
+  if(!w.city){w.stats.junction='Race mode';return}
+  const inside=w.cars.find(a=>!a.parked&&Math.max(Math.abs(a.p.x),Math.abs(a.p.z))<4.7)
+  const queue=w.cars.filter(a=>a.arrived!=null&&!a.disabled&&(!w.allowed||w.allowed(a))).sort((a,b)=>a.arrived-b.arrived||a.entry.range-b.entry.range)
+  w.owner=inside||queue[0]
+  w.stats.junction='Junction · '+(w.owner?'reserved '+(w.owner.i+1):'clear')
+ },
+ plan(w,a){
+  if(w.city&&a.entry.inbound&&w.owner!==a&&!a.disabled)hold(a,'Yielding')
  }
 })
 // extensions

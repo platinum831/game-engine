@@ -4,7 +4,7 @@
 
 Browse the 28 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **491** ・ 🟡 Partial **15** ・ 🔵 Planned **20** ・ ⚪ Later **3**
+🟢 Available **493** ・ 🟡 Partial **15** ・ 🔵 Planned **18** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 529 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -291,7 +291,7 @@ Partial means a narrower version exists. The 529 entries include overlapping goa
 | Live debugging and breakpoints | AI & scripting | 🔵 Planned |
 | Navigation meshes | AI & scripting | 🔵 Planned |
 | AI racing drivers | AI & scripting | 🟢 Available |
-| Intelligent traffic intersections | AI & scripting | 🔵 Planned |
+| Intelligent traffic intersections | AI & scripting | 🟢 Available |
 | AI vehicle recovery | AI & scripting | 🟢 Available |
 | Animation Studio | Dedicated editors | 🟡 Partial |
 | Logic Editor | Dedicated editors | 🟡 Partial |
@@ -747,7 +747,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Defensive racing behavior | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | AI vehicle recovery | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | AI mechanical damage awareness | Advanced AI, traffic and driving intelligence | 🟢 Available |
-| Intelligent traffic intersections | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Intelligent traffic intersections | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Working traffic lights | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 | Stop signs and right-of-way rules | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 | Lane changing and merging | Advanced AI, traffic and driving intelligence | 🔵 Planned |
