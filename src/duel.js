@@ -2008,7 +2008,7 @@ if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){
-let brake=(s.braking?n.brake*(s===rig&&!keys.Space?(pad.pedal??1):1):0)+(s.lock&&!n.turn?(s===rig&&!keys.ShiftLeft?pad.hand??1:1):0),powered=!!u.drive14&&u.active
+let brake=(s.braking?n.brake*(u.hydraulic26??1)*(s===rig&&!keys.Space?(pad.pedal??1):1):0)+(s.lock&&!n.turn?(s===rig&&!keys.ShiftLeft?pad.hand??1:1):0),powered=!!u.drive14&&u.active
 u.flexDepth=P4.ringStep(u,h)
 tireAir(u,clamp(Number(n.psi)||Number(r.psi)||32,5,80),h)
 let I=.56*n.m*(n.r*(u.flat?.61:1))**2
@@ -2017,6 +2017,7 @@ let tc=r.tc&&Math.abs(u.slip)>.17&&u.load>0?.32:1
 u.omega+=(powered?s.perWheel*u.drive14:0)*tc*h/I
 if(s.obj.ramp)brake=clamp(((s.testTime||0)-.25)/s.obj.ramp,0,1)*n.brake
 brake*=s.lab23?.brake??1
+if(s.c26)crash26.brakeHeat(u,r.brake*brake,h)
 if(r.abs&&!s.lock&&Math.abs(u.slip)>.2&&u.slip*u.v.dot(u.axis)<0&&s.speed>3)brake*=.14
 u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(u.bearingDrag26||0)+(powered&&!s.gas?24:1))*h/I)
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)

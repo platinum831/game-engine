@@ -24,6 +24,7 @@ cases.push(async()=>{await act('Overload mount');await check(/Mount failures [1-
 cases.push(async()=>{await act('Strike rim');await check(/Rim runout [1-9].*cracks [1-9]/)})
 cases.push(async()=>{await act('Contaminate bearing');await check(/Bearing drag 1400 Nm · seized hubs [1-9]/)})
 cases.push(async()=>{await act('Bend tie rod');await check(/Tie rod toe error [1-9]/)})
+cases.push(async()=>{await act('Heat brakes');await p.keyboard.down('Space');await check(/boiling · braking 1\d%/);await p.keyboard.up('Space')})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

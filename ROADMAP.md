@@ -4,7 +4,7 @@
 
 Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **448** ・ 🟡 Partial **15** ・ 🔵 Planned **23** ・ ⚪ Later **3**
+🟢 Available **450** ・ 🟡 Partial **15** ・ 🔵 Planned **21** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -347,7 +347,7 @@ Partial means a narrower version exists. The 489 entries include overlapping goa
 | Wheel rim bending and cracking | Advanced vehicle physics | 🟢 Available |
 | Wheel bearing failure | Advanced vehicle physics | 🟢 Available |
 | Steering linkage deformation | Advanced vehicle physics | 🟢 Available |
-| Brake fade and brake fluid boiling | Advanced vehicle physics | 🔵 Planned |
+| Brake fade and brake fluid boiling | Advanced vehicle physics | 🟢 Available |
 | Brake line rupture | Advanced vehicle physics | 🔵 Planned |
 | Realistic vehicle aerodynamics | Advanced vehicle physics | 🔵 Planned |
 | Ground effect and downforce | Advanced vehicle physics | 🔵 Planned |
@@ -698,7 +698,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Wheel rim bending and cracking | Advanced crash and mechanical simulation | 🟢 Available |
 | Wheel bearing failure | Advanced crash and mechanical simulation | 🟢 Available |
 | Steering linkage deformation | Advanced crash and mechanical simulation | 🟢 Available |
-| Brake fade and brake fluid boiling | Advanced crash and mechanical simulation | 🔵 Planned |
+| Brake fade and brake fluid boiling | Advanced crash and mechanical simulation | 🟢 Available |
 | Brake line rupture | Advanced crash and mechanical simulation | 🔵 Planned |
 | Ground effect and downforce | Advanced crash and mechanical simulation | 🔵 Planned |
 | Vehicle drafting | Advanced crash and mechanical simulation | 🔵 Planned |

@@ -325,4 +325,23 @@ modules.push({
  },
  read:d=>'Tie rod toe error '+(57.296*Math.max(0,...d.s.hubs.map(u=>Math.abs(u.rod26||0)))).toFixed(1)+'°'
 })
+export function brakeHeat(u,torque,h){
+ const watts=Math.abs(torque*u.omega)
+ u.disc26+=h*(watts/3300-(u.disc26-22)*(.012+.0015*u.own.speed))
+ u.fluid26+=h*((u.disc26-u.fluid26)*.035-(u.fluid26-22)*.022)
+}
+modules.push({
+ init(d){for(const u of d.s.hubs)u.disc26=u.fluid26=22},
+ label:'Heat brakes',
+ test(d){for(const u of d.s.hubs){u.disc26=715;u.fluid26=208}},
+ step(d){
+  for(const u of d.s.hubs){
+   const pad=clamp(1-(u.disc26-390)/530,.21,1)
+   const vapour=clamp(1-(u.fluid26-180)/42,.06,1)
+   u.hydraulic26=pad*vapour
+  }
+ },
+ read:d=>'Rotor '+Math.round(Math.max(22,...d.s.hubs.map(u=>u.disc26)))+' °C · fluid '+
+  (d.s.hubs.some(u=>u.fluid26>180)?'boiling':'liquid')+' · braking '+Math.round(Math.min(1,...d.s.hubs.map(u=>u.hydraulic26??1))*100)+'%'
+})
 // extensions
