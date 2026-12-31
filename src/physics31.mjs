@@ -124,4 +124,29 @@ add('guard','Finite state recovery',w=>{
  }
  w.draw.push(()=>w.stats.guard='Stability checks '+checks+' · recovered '+recoveries)
 })
+add('gpu','GPU kinetic energy + debris',w=>{
+ const r=w.renderer
+ if(!r.capabilities.isWebGL2||!r.extensions.has('EXT_color_buffer_float')){w.stats.gpu='GPU energy unavailable';return}
+ const data=new Float32Array(512*4),tex=new T.DataTexture(data,512,1,T.RGBAFormat,T.FloatType)
+ const out=new T.WebGLRenderTarget(1,1,{type:T.FloatType,depthBuffer:false})
+ const geo=new T.PlaneGeometry(2,2),material=new T.ShaderMaterial({
+ uniforms:{states:{value:tex}},
+ vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:'uniform sampler2D states;void main(){float e=0.;for(int i=0;i<512;i++){vec4 s=texelFetch(states,ivec2(i,0),0);e+=.5*s.w*dot(s.xyz,s.xyz);}gl_FragColor=vec4(e,0.,0.,1.);}'})
+ const mesh=new T.Mesh(geo,material),camera=new T.Camera(),result=new Float32Array(4)
+ mesh.frustumCulled=false
+ w.draw.push(()=>{
+ if(w.frames%8!==1)return
+ const old=r.getRenderTarget();let total=0,ref=0
+ try{
+ for(const s of w.fleet)for(let start=0;start<s.nodes.length;start+=512){
+ data.fill(0)
+ s.nodes.slice(start,start+512).forEach((u,i)=>{u.v.toArray(data,4*i);data[i*4+3]=1/u.w;ref+=.5*u.v.lengthSq()/u.w})
+ tex.needsUpdate=true;r.setRenderTarget(out);r.render(mesh,camera);r.readRenderTargetPixels(out,0,0,1,1,result);total+=result[0]
+ }
+ }finally{r.setRenderTarget(old)}
+ w.stats.gpu='GPU kinetic '+total.toFixed(1)+' J · '+(Math.abs(total-ref)<.001*Math.max(1,ref)?'verified':'mismatch')
+ })
+ w.clean.push(()=>{tex.dispose();out.dispose();material.dispose();geo.dispose()})
+},['compute'])
 // extensions

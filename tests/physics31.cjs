@@ -16,6 +16,7 @@ cases.push(async()=>{await wait(/Contact resolution [1-9]/)})
 cases.push(async()=>{const stamp=async()=>{await wait(/Fixed tick 24/);return (await el('live19').innerText()).match(/Fixed tick 24 · (\w+)/)[1]}
  const a=await stamp();await click('play');await click('play');assert.equal(await stamp(),a);await drive()})
 cases.push(async()=>{await wait(/Stability checks [1-9]\d* · recovered 0/)})
+cases.push(async()=>{await wait(/GPU kinetic [1-9][\d.]* J · verified/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
