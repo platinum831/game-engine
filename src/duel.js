@@ -228,6 +228,7 @@ let offset=new V(Math.sin(theta)*Math.cos(pitch),Math.sin(pitch),Math.cos(theta)
 if(rig&&matchCam)sideCamera();else if(inspectCar){target.y-=.7;camera.position.copy(target).addScaledVector(offset,5.7);camera.lookAt(target)}else if(g.cam==='First person'){camera.position.copy(target);camera.lookAt(target.sub(offset))}
 else{camera.position.copy(target).add(g.cam==='Overhead'?new V(0,16,3):offset.multiplyScalar(mobile22?mobile22.camera:car?9:7));camera.lookAt(target)}
 $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'  ·  ':'')+(won?'Level complete!   ·   R to replay':(remaining?remaining+(remaining===1?' pickup left   ·   ':' pickups left   ·   '):'')+(mobile22?'Vehicles · R reset':rig?Math.round(rig.speed*3.6)+' km/h · WASD drive · Space brake · R reset':car?Math.round(body.velocity.length()*3.6)+' km/h  ·  WASD drive  ·  Space brake  ·  R reset':'WASD move   ·   Space jump   ·   Drag to look   ·   R reset')))
+if(standalone)publish24.localize($('hud'))
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now

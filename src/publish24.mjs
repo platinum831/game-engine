@@ -31,6 +31,7 @@ export function edit(g,apply,build){
 <section><b>Incremental patch</b><p>Choose the previous Release JSON. Host the patch at the same feed URL. Distribute a full release to clients that missed a patch.</p><input type="file" id="base24" accept=".json"><button id="patch24">Create delta</button></section>
 <section><b>DLC library</b><p>Package this driving scene or install trusted packs to offer extra courses in the exported game.</p><button id="dlc24">Create pack</button><input type="file" id="install24" accept=".json"><div id="packs24"></div></section>
 <section><b>Asset bundles</b><p>ZIP the scene and deduplicate embedded resources. Rebuild a standalone game from a trusted bundle.</p><button id="bundle24">Bundle</button><input type="file" id="assets24" accept=".zip"><button id="restore24">Build bundle</button></section>
+<section><b>Localization</b><label>Language code<input name="locale" placeholder="auto" maxlength="12"></label><p>Edit language → source text → translation. Applies to driving HUD and launcher.</p><textarea name="translations">{"es":{"WASD drive":"WASD conducir","Space brake":"Espacio frenar","R reset":"R reiniciar","Drive":"Conducir"}}</textarea><button id="translate24">Check translations</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -166,7 +167,7 @@ hooks.push(async(c,api,g)=>{
   if(select.selectedIndex<0)select.selectedIndex=1
   d.append('Graphics ',select)
   button(d,'Full screen',()=>document.documentElement.requestFullscreen?.().catch(()=>{}))
-  const b=button(d,c.launch||'Drive',()=>{g.detailPreset=select.value;d.remove();resolve()})
+  const b=button(d,translate(c.launch||'Drive'),()=>{g.detailPreset=select.value;d.remove();resolve()})
   b.style.background=c.accent;b.style.color='#102330';b.focus()
  })
 })
@@ -294,5 +295,26 @@ tools.push(({g,read,action,q,build})=>{
   })
   const result=build(scene);if(result)save('Game.html',result)
  })
+})
+let dictionary=[]
+function languages(c){
+ const all=JSON.parse(c.translations||'{}')
+ if(!all||Array.isArray(all)||typeof all!=='object'||Object.values(all).some(m=>!m||Array.isArray(m)||typeof m!=='object'||Object.entries(m).some(([k,v])=>!k||typeof v!=='string')))throw Error('Expected language dictionaries')
+ return all
+}
+tools.push(({read,say,action})=>action('translate24',()=>say('Languages · '+Object.keys(languages(read())).join(', '))))
+function translate(text){
+ for(const [k,v] of dictionary)text=text.replaceAll(k,()=>v)
+ return text
+}
+export function localize(el){
+ if(dictionary.length)el.textContent=translate(el.textContent)
+}
+hooks.unshift(c=>{
+ try{
+  const all=languages(c),code=c.locale||navigator.language
+  dictionary=Object.entries(all[code]||all[code.split('-')[0]]||{}).sort((a,b)=>b[0].length-a[0].length)
+  if(dictionary.length)document.documentElement.lang=code
+ }catch{dictionary=[]}
 })
 // tools
