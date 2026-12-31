@@ -108,4 +108,20 @@ function fixed(w){
  w.post.push(()=>{if(w.steps===24)w.stats.lock='Fixed tick 24 · '+stamp(w)})
 }
 add('lock','Deterministic vehicle ticks',fixed)
+add('guard','Finite state recovery',w=>{
+ let checks=0,recoveries=0
+ w.capture31=s=>{
+ const buf=s.safe31??=new Float64Array(s.nodes.length*7)
+ s.nodes.forEach((u,i)=>{u.p.toArray(buf,i*7);u.v.toArray(buf,i*7+3);buf[i*7+6]=u.omega||0})
+ }
+ w.guard31=(s,h)=>{
+ checks++
+ const invalid=s.nodes.some(u=>!Number.isFinite(u.p.lengthSq()+u.v.lengthSq()+(u.omega??0))||u.p.distanceToSquared(u.old)>(h*180+.5)**2)
+ if(!invalid)return
+ recoveries++
+ s.nodes.forEach((u,i)=>{u.p.fromArray(s.safe31,i*7);u.old.copy(u.p);u.v.fromArray(s.safe31,i*7+3).multiplyScalar(.5);u.omega=s.safe31[i*7+6]*.5})
+ for(const b of s.beams)b.lambda=0
+ }
+ w.draw.push(()=>w.stats.guard='Stability checks '+checks+' · recovered '+recoveries)
+})
 // extensions
