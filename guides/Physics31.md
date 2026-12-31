@@ -12,7 +12,7 @@ Choose Runtime and create the test range, or open a scene with a node-and-beam d
 - Passive tire impulses account for translation, wheel rotation and dissipated heat. Full energy accounting for fracture, contact projection and other losses is still open.
 - Corner transfer combines acceleration and center height with measured contact load for tire sensitivity. Shift cargo relocates the configured payload between chassis ends. Set calibration mass to the total loaded mass if both options are enabled.
 - High frequency requests 240 control ticks and at least 1,440 integration steps per simulated second. This is a target in simulation time. Sleep skips idle vehicles and anticipates nearby moving bodies. The budget stops additional catch-up ticks after the chosen frame budget and reports discarded backlog over 250 ms.
-- The independent worker drives a second, cyan C++ comparison chassis on a simplified ground plane. It runs at 240 Hz independently of drawing. The main interactive fleet still runs on the browser main thread.
+- The independent worker drives a second, cyan C++ comparison chassis on a simplified ground plane. It runs at 240 Hz independently of drawing. A separate worker solves the primary fleet’s supported C++ constraint batches. The renderer can draw during those solves. The main thread retains control, contact handling and JavaScript fallback spring types. Snapshot transfer can cost more than solving small vehicles locally. Check Worker fleet batches to verify offload.
 
 ## Measurement
 

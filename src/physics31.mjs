@@ -427,7 +427,42 @@ function chassisThread(){
  },1000/60)
  }
 }
-add('thread','Independent chassis comparison',w=>{
+function constraintThread(){
+ let core,x,y
+ self.onmessage=({data})=>{
+ if(data.bytes){
+ core=new WebAssembly.Instance(new WebAssembly.Module(data.bytes)).exports
+ x=new Float64Array(core.memory.buffer,core.positions(),350*7)
+ y=new Float64Array(core.memory.buffer,core.links(),3200*10)
+ return
+ }
+ const {nodes,beams,h}=data
+ x.set(nodes);y.set(beams)
+ const n=core.solve(nodes.length/7,beams.length/10,h)
+ nodes.set(x.subarray(0,nodes.length));beams.set(y.subarray(0,beams.length))
+ self.postMessage({nodes,beams,n},[nodes.buffer,beams.buffer])
+ }
+}
+add('thread','Worker vehicle solver + comparison',w=>{
+ const path=URL.createObjectURL(new Blob(['('+constraintThread.toString()+')()'],{type:'text/javascript'}))
+ const solver=new Worker(path);URL.revokeObjectURL(path)
+ solver.postMessage({bytes:Uint8Array.from(atob(wasm),c=>c.charCodeAt(0))})
+ let count=0,pending,failed=false
+ solver.onmessage=({data})=>{
+ if(!pending)return
+ const {x,y,resolve}=pending;pending=null
+ x.set(data.nodes);y.set(data.beams)
+ w.stats.solver31='Worker fleet batches '+(++count)
+ resolve(data.n)
+ }
+ solver.onerror=()=>{failed=true;pending?.resolve(-1);pending=null;w.stats.solver31='Worker unavailable · JS fallback'}
+ w.worker31=(x,y,n,m,h)=>new Promise(resolve=>{
+ if(failed){resolve(-1);return}
+ const nodes=x.slice(0,n*7),beams=y.slice(0,m*10)
+ pending={x,y,resolve}
+ solver.postMessage({nodes,beams,h},[nodes.buffer,beams.buffer])
+ })
+ w.clean.push(()=>{solver.terminate();pending?.resolve(-1);pending=null})
  const s=w.driver()
  if(!s||s.nodes.length>350||s.beams.length>3200){w.stats.thread='Comparison requires ≤350 nodes and ≤3200 beams';return}
  const url=URL.createObjectURL(new Blob(['('+chassisThread.toString()+')()'],{type:'text/javascript'}))
@@ -450,12 +485,15 @@ add('thread','Independent chassis comparison',w=>{
  snapshot=null
  })
  w.clean.push(()=>{worker.terminate();mesh.removeFromParent();geo.dispose();mesh.material.dispose()})
-})
+},['native'])
 add('debug','Native solver inspector',w=>{
  const core=w.native31,solve=w.solve
  let batches=0,failed=0,peak=0,at=-1,last=null
  w.solve=(s,h)=>{
- if(!solve(s,h)){failed++;return false}
+ const result=solve(s,h)
+ return result?.then?result.then(inspect):inspect(result)
+ function inspect(ok){
+ if(!ok){failed++;return false}
  batches++
  const lambda=new Float64Array(core.memory.buffer,core.links(),10*s.beams.length)
  if(s===w.driver()){
@@ -466,6 +504,7 @@ add('debug','Native solver inspector',w=>{
  }
  }
  return true
+ }
  }
  w.draw.push(()=>w.stats.debug='C++ batches '+batches+' · JS fallback '+failed+' · peak beam '+at+' · '+Math.round(peak)+' N')
  w.action('Reset peaks',()=>{peak=0;at=-1})

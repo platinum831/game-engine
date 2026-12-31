@@ -89,12 +89,15 @@ add('native','C++ beam solver',w=>{
    y[i++]=e.c*Math.sqrt(1+(e.layers||0));y[i++]=b.initial
    y[i++]=+(e.type==='Spring');y[i++]=b.previous;y[i++]=0;y[i++]=e.stroke?(b.maxForce??(e.ramForce??80)*1000)*h*h:0
   }
-  const n=core.solve(s.nodes.length,s.beams.length,h)
+  if(w.worker31)return w.worker31(x,y,s.nodes.length,s.beams.length,h).then(commit)
+  return commit(core.solve(s.nodes.length,s.beams.length,h))
+  function commit(n){
   if(n<0){fallback++;return false}
   solved+=n
   s.nodes.forEach((u,j)=>u.p.fromArray(x,7*j))
   s.beams.forEach((b,j)=>b.lambda=y[j*10+8])
   return true
+  }
  }
  w.draw.push(()=>statsLine())
  function statsLine(){w.stats.native='C++ / Wasm · '+solved+' constraints · '+fallback+' fallback batches'}

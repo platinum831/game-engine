@@ -4,7 +4,7 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **568** ・ 🟡 Partial **18** ・ 🔵 Planned **133** ・ ⚪ Later **3**
+🟢 Available **569** ・ 🟡 Partial **17** ・ 🔵 Planned **133** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 722 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -824,7 +824,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 <details>
 <summary><strong>31 · Next-generation physics engine</strong> — 20 entries</summary>
 
-[Driving setup and test limits](guides/Physics31.md). Tire energy accounting covers slip and heat. The independent worker runs a comparison chassis. The primary fleet still shares the rendering thread.
+[Driving setup and test limits](guides/Physics31.md). Tire energy accounting covers slip and heat. The independent worker solves supported fleet beam batches while the renderer draws. Contact response and special spring fallback stay on the main thread.
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -846,7 +846,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 | Real-world vehicle data calibration | Next-generation physics engine | 🟢 Available |
 | Large-scale collision handling | Next-generation physics engine | 🟢 Available |
 | Physics performance budgets | Next-generation physics engine | 🟢 Available |
-| Independent physics and rendering threads | Next-generation physics engine | 🟡 Partial |
+| Independent physics and rendering threads | Next-generation physics engine | 🟢 Available |
 | Native physics debugging tools | Next-generation physics engine | 🟢 Available |
 
 </details>
