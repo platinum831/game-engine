@@ -3245,7 +3245,9 @@ s.area.expandByScalar(s.maxRadius)
 for(let [index,f] of s.skin.entries()){f.live=!s.d25?.loose.has(index)&&!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
 perf?.index31?.(s)
 if(!s.asleep19&&s.def.self!==false)contacts(s,s)}
-for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++){
+const pairs31=perf?.pairs31?.(fleet)
+for(let i=0;i<fleet.length;i++)for(let k=pairs31?0:i+1;k<(pairs31?pairs31[i].length:fleet.length);k++){
+const j=pairs31?pairs31[i][k]:k
 let a=fleet[i],b=fleet[j];if(!a.area.intersectsBox(b.area))continue
 a.asleep19=b.asleep19=false;a.idle19=b.idle19=0
 for(let u of a.nodes)for(let v of b.nodes)pairImpact(u,v)

@@ -27,11 +27,21 @@ cases.push(async()=>{await wait(/Idle skips [1-9]/);await act('Wake fleet');awai
 cases.push(async()=>{await wait(/Recorded ticks [1-9]\d/);await act('Replay from reset');await wait(/Replay .*verified/)})
 cases.push(async()=>{await act('Run three tests');await wait(/Suite complete/);for(const label of ['Acceleration','Slalom','Stopping'])await wait(new RegExp(label+' .*p95'))})
 cases.push(async()=>{await wait(/Calibrated 1537 kg · effective μ 0.787/)})
+cases.push(async()=>{await wait(/Fleet sweep 8 vehicles · culled [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
- await click('fresh');await click('perf19');await click('range19');await click('physicsBtn31')
+ await click('fresh');await click('perf19');await click('range19')
+ if(i===16){
+ const ev=p.waitForEvent('download');await click('save')
+ const scene=JSON.parse(fs.readFileSync(await(await ev).path(),'utf8'))
+ for(let j=0;j<6;j++){const obj=structuredClone(scene.objects[1]);delete obj.nodeId;obj.p=[10+j*6,.16,3];scene.objects.push(obj)}
+ scene.title='Fleet stress'
+ await el('file').setInputFiles({name:'fleet.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(scene))})
+ await p.waitForFunction(()=>document.querySelector('#name').value==='Fleet stress')
+ }
+ await click('physicsBtn31')
  await p.locator('#physics31 input[type=checkbox]').nth(i).check()
  if(i===15)await p.locator('#physics31 [name=measuredMass]').fill('1537')
  await click('apply31');await click('play');if(i!==3)await drive();await test()

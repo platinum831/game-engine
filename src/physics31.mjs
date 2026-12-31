@@ -357,4 +357,23 @@ add('calibrate','Measured mass and braking calibration',w=>{
  }
  })
 })
+add('fleet','Fleet sweep and prune',w=>{
+ let tests=0,culled=0
+ w.pairs31=fleet=>{
+ const pairs=fleet.map(()=>[])
+ const sorted=fleet.map((s,i)=>({i,box:s.area})).sort((a,b)=>a.box.min.z-b.box.min.z)
+ for(let j=0;j<sorted.length;j++){
+ const a=sorted[j]
+ for(let k=j+1;k<sorted.length;k++){
+ const b=sorted[k]
+ if(b.box.min.z>a.box.max.z){culled+=sorted.length-k;break}
+ tests++
+ if(!a.box.intersectsBox(b.box)){culled++;continue}
+ pairs[Math.min(a.i,b.i)].push(Math.max(a.i,b.i))
+ }
+ }
+ return pairs.map(row=>row.sort((a,b)=>a-b))
+ }
+ w.draw.push(()=>w.stats.fleet='Fleet sweep '+w.fleet.length+' vehicles · culled '+culled+' · overlap checks '+tests)
+})
 // extensions
