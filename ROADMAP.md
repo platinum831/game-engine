@@ -4,7 +4,7 @@
 
 Browse the 25 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **420** ・ 🟡 Partial **14** ・ 🔵 Planned **34** ・ ⚪ Later **3**
+🟢 Available **421** ・ 🟡 Partial **14** ・ 🔵 Planned **33** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 471 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -671,7 +671,7 @@ Partial means a narrower version exists. The 471 entries include overlapping goa
 | Tire sidewall deformation and blowouts | Next-generation vehicle physics | 🟢 Available |
 | Suspension component breakage | Next-generation vehicle physics | 🟢 Available |
 | Dynamic drivetrain damage | Next-generation vehicle physics | 🟢 Available |
-| Fluid leaks and mechanical failures | Next-generation vehicle physics | 🔵 Planned |
+| Fluid leaks and mechanical failures | Next-generation vehicle physics | 🟢 Available |
 | Improved multi-vehicle collisions | Next-generation vehicle physics | 🔵 Planned |
 | Detachable body panels and components | Next-generation vehicle physics | 🔵 Planned |
 | Advanced vehicle aerodynamics | Next-generation vehicle physics | 🔵 Planned |

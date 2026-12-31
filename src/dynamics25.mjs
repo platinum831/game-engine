@@ -165,4 +165,24 @@ systems.push({
  },
  read:({s,driveWear})=>'Shaft '+(s.shaftBroken?'broken':Math.round(driveWear*100)+'% worn')+' · '+Math.round(s.perWheel||0)+' Nm'
 })
+systems.push({
+ init(d){d.oil=4.5;d.coolant=8;d.temp=88;d.oilLoss=d.waterLoss=0},
+ label:'Rupture lines',
+ test(d){d.oilLoss=4;d.waterLoss=5},
+ step(d,dt){
+  const s=d.s
+  if(s.impact>9&&s.damage>.035){
+   d.waterLoss=Math.max(d.waterLoss,Math.min(2,s.damage*4))
+   if(s.damage>.12)d.oilLoss=Math.max(d.oilLoss,s.damage*2)
+  }
+  d.oil=Math.max(0,d.oil-d.oilLoss*dt)
+  d.coolant=Math.max(0,d.coolant-d.waterLoss*dt)
+  const heat=.6+Math.abs(s.gas)*s.rpm/1400
+  d.temp+=dt*(heat-(d.temp-80)*(.09+s.speed*.004)*d.coolant/8)
+  if(d.temp>142||d.oil<.45)d.seized=true
+  s.perWheel*=d.seized?0:clamp(d.oil/2,0,1)*clamp((140-d.temp)/36,.18,1)
+  if(d.seized)s.rpm=0
+ },
+ read:d=>'Oil '+d.oil.toFixed(1)+' L · coolant '+d.coolant.toFixed(1)+' L · '+Math.round(d.temp)+' °C'+(d.seized?' · seized':'')
+})
 // extensions
