@@ -1,0 +1,78 @@
+[
+  {
+    "id": "trail-grip",
+    "torque": 1.06,
+    "rules": [
+      {
+        "key": "speed",
+        "op": ">",
+        "n": 0,
+        "action": "Grip",
+        "value": "1.3"
+      }
+    ],
+    "version": 1,
+    "enabled": true,
+    "format": "relay-mod",
+    "api": 1,
+    "kind": "tune",
+    "requires": []
+  },
+  {
+    "id": "training-limiter",
+    "torque": 0.9,
+    "rules": [
+      {
+        "key": "speed",
+        "op": ">",
+        "n": 9,
+        "action": "Brake",
+        "value": "1"
+      }
+    ],
+    "version": 1,
+    "enabled": true,
+    "format": "relay-mod",
+    "api": 1,
+    "kind": "tune",
+    "requires": []
+  },
+  {
+    "id": "track-aero",
+    "torque": 1.08,
+    "rules": [
+      {
+        "key": "speed",
+        "op": ">",
+        "n": 6,
+        "action": "Downforce",
+        "value": "950"
+      }
+    ],
+    "version": 1,
+    "enabled": true,
+    "format": "relay-mod",
+    "api": 1,
+    "kind": "tune",
+    "requires": []
+  },
+  {
+    "id": "towing-boost",
+    "torque": 1.32,
+    "rules": [
+      {
+        "key": "speed",
+        "op": ">",
+        "n": 0,
+        "action": "Grip",
+        "value": "1.12"
+      }
+    ],
+    "version": 1,
+    "enabled": true,
+    "format": "relay-mod",
+    "api": 1,
+    "kind": "tune",
+    "requires": []
+  }
+]

@@ -39,7 +39,7 @@ Use m/s for speed and newtons for downforce. Brake activates the service brake. 
 
 ### Plugin catalog
 
-Search the built-in tuning plugins and click Install. The marketplace can also load a trusted HTTPS JSON catalog that permits cross-origin reads. It accepts a list of up to 100 tuning manifests. Here is a minimal catalog.
+Search the built-in tuning plugins and click Install. **Load catalog** fetches the [official catalog](https://raw.githubusercontent.com/platinum831/game-engine/main/plugins/catalog.json) from GitHub. Install trail-grip, training-limiter, track-aero or towing-boost, then Apply. To propose a free plugin, export its JSON and contribute the manifest to plugins/catalog.json through a pull request. Use a unique ID and test the effect in a driving scene first. The marketplace can also load a trusted HTTPS JSON catalog that permits cross-origin reads. It accepts a list of up to 100 tuning manifests. Here is a minimal catalog.
 
 ```json
 [{"format":"relay-mod","api":1,"kind":"tune","id":"forest-run","version":1,"requires":[],"enabled":true,"torque":1.08,"rules":[]}]
