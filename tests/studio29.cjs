@@ -24,6 +24,9 @@ cases.push(async()=>{await click('effect29');await click('condition29');await p.
 cases.push(async()=>{await click('example29');await play();await check(/Throttle 0.75/);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))})
 cases.push(async()=>{await click('physicsRule29');await play();await drive();await check(/Torque ×1.2 · grip ×1.1 · 500 N/)})
 cases.push(async()=>{await click('create29');await play();await check(/Mods · my-tune/);await check(/Torque ×1.15/);await drive()})
+cases.push(async()=>{await click('create29');const data=await download('save_my-tune');await click('remove_my-tune')
+ await el('modFile29').setInputFiles({name:'tune.json',mimeType:'application/json',buffer:data})
+ await click('toggle_my-tune');await play();await check(/Mods · none/);await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

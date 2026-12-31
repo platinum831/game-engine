@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><div id="library29"></div></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -324,6 +324,9 @@ tools.push(ctx=>{
    const row=document.createElement('div')
    row.style.cssText='padding:6px;border-bottom:1px solid #466070'
    row.append(m.id+' · '+m.kind+' v'+m.version+' ')
+   button(row,'toggle_'+m.id,m.enabled?'Disable':'Enable',()=>{m.enabled=!m.enabled;ctx.list()})
+   button(row,'remove_'+m.id,'Remove',()=>{ctx.mods.splice(ctx.mods.indexOf(m),1);ctx.list()})
+   button(row,'save_'+m.id,'Save JSON',()=>download(m.id+'.json',JSON.stringify(m)))
    // mod controls
    box.append(row)
   }
@@ -337,4 +340,29 @@ tools.push(ctx=>{
  })
  ctx.list()
 })
+function validateMod(m){
+ if(!m||m.format!=='relay-mod'||m.api!==1||typeof m.id!=='string'||m.version!==1||!Array.isArray(m.requires))throw Error('Unsupported mod manifest')
+ manifest(m.id,m.kind,{})
+ if(m.kind==='tune'){
+  if(!Number.isFinite(m.torque)||m.torque<.1||m.torque>3||!Array.isArray(m.rules))throw Error('Invalid tune')
+  for(const r of m.rules)if(!r||!['Message','Throttle','Brake','Torque','Grip','Downforce'].includes(r.action)||typeof r.value!=='string')throw Error('Unknown driving rule')
+  return
+ }
+ // mod kinds
+ throw Error('Unsupported mod type')
+}
+function upload(ctx,id,fn){
+ const input=ctx.q(id)
+ input.onchange=async()=>{
+  const file=input.files[0]
+  try{
+   if(!file)return
+   if(file.size>32000000)throw Error('Maximum size 32 MB')
+   await fn(file)
+  }catch(e){ctx.note(e.message)}finally{input.value=''}
+ }
+}
+tools.push(ctx=>upload(ctx,'modFile29',async file=>{
+ const m=JSON.parse(await file.text());validateMod(m);install(ctx,m)
+}))
 // extensions
