@@ -194,4 +194,22 @@ tools.push(({bar,playing,queueSave,flushSave})=>{
  cadence.onchange()
  btn(bar,'snapshot30','Save snapshot',()=>{if(!playing()){queueSave();flushSave()}})
 })
+tools.push(({bar,library,openEntry})=>{
+ const d=panel('restore30','Recover a driving project','<p>Try the newest readable snapshot first. Opening a snapshot can be undone.</p><div></div>')
+ const box=d.querySelector('div')
+ btn(bar,'recover30','Recovery',async()=>{
+ d.showModal();box.textContent='Reading save history…'
+ try{
+ const rows=(await library('getAll')).filter(x=>x.kind==='auto').sort((a,b)=>b.time-a.time)
+ box.textContent=rows.length?'':'No snapshots on this device.'
+ for(const row of rows){
+ const line=node('p',box)
+ const b=btn(line,'','Restore',async()=>{
+ try{await openEntry(row);d.close()}catch(e){b.disabled=true;line.append(' · Unreadable · '+e.message)}
+ })
+ line.append('  '+row.title+' · '+new Date(row.time).toLocaleString())
+ }
+ }catch(e){box.textContent=e.message}
+ })
+})
 // extensions
