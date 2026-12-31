@@ -31,6 +31,7 @@ export function init(s,env){
  if(!s.c26||!env.g.realism27)return
  const d=s.r27={s,env,tools:[],age:0}
  for(const m of systems)m.init?.(d)
+ restore(d,s.obj.damage27)
 }
 export function step(s,dt,fleet){
  const d=s.r27
@@ -219,5 +220,50 @@ function tires(d){
 }
 systems.push({
  actions:{'Replace glass':replaceGlass,'Service wheels':tires,'Full repair & restart':d=>d.env.repair()}
+})
+function snapshot(d){
+ const s=d.s,inv=s.rotation.clone().invert()
+ const state={
+  beams:s.beams.map(b=>[b.rest/b.initial,!!b.broken,b.fatigue||0]),
+  body:s.nodes.map(u=>u.p.clone().sub(s.mesh.position).applyQuaternion(inv).toArray()),
+  wheels:s.hubs.map(u=>[u.air??1,!!u.punctured,!!u.flat,u.wear,u.bend26||0,u.bearing26||0]),
+  panels:d.panels.map(p=>p.shattered?3:p.free?2:p.lines?1:0),
+  drive:s.c26.pack.map(p=>!!p.detached),shaft:!!s.shaftBroken,tears:d.tears
+ }
+ for(const m of systems)m.save?.(d,state)
+ return state
+}
+function restore(d,x){
+ const s=d.s
+ if(!x||x.beams?.length!==s.beams.length||x.body?.length!==s.nodes.length)return
+ s.nodes.forEach((u,i)=>{
+  const xyz=x.body[i]
+  if(!Array.isArray(xyz)||xyz.length!==3||!xyz.every(Number.isFinite))return
+  u.p.fromArray(xyz).applyQuaternion(s.rotation).add(s.mesh.position)
+  u.old.copy(u.p)
+ })
+ s.beams.forEach((b,i)=>{
+  const [ratio,broken,fatigue]=x.beams[i]
+  b.rest=b.initial*clamp(+ratio||1,.25,1.85);b.fatigue=clamp(+fatigue||0,0,1)
+  if(broken){b.broken=true;s.broken.add(Math.min(b.e.a,b.e.b)*1000+Math.max(b.e.a,b.e.b))}
+ })
+ d.env.rebuild()
+ s.hubs.forEach((u,i)=>{
+  const w=x.wheels?.[i]
+  if(w){[u.air,u.punctured,u.flat,u.wear,u.bend26,u.bearing26]=w}
+ })
+ d.panels.forEach((p,i)=>{
+  const state=x.panels?.[i]
+  if(state===1)crack(d,p)
+  if(state>=2){p.free=true;p.shattered=state===3;for(const k of p.group)s.d25.loose.add(k);if(p.hinge)remove(p.hinge)}
+ })
+ s.c26.pack.forEach((p,i)=>{if(x.drive?.[i]){p.detached=true;p.mesh.visible=false}})
+ s.shaftBroken=!!x.shaft;d.tears=+x.tears||0
+ for(const m of systems)m.load?.(d,x)
+ d.restored=true
+}
+systems.push({
+ actions:{'Save damage':d=>d.env.save(snapshot)},
+ read:d=>d.restored?'Damage restored':'Fresh build'
 })
 // extensions

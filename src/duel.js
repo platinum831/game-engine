@@ -3054,7 +3054,17 @@ for(let b of s.rods){b.ignore=new Set();let line=new T.Line3(b.a.p,b.b.p)
 for(let u of s.nodes)if(u===b.a||u===b.b||adj.has(edgeId(u.id,b.a.id))||adj.has(edgeId(u.id,b.b.id))||line.closestPointToPoint(u.p,true,new V()).distanceTo(u.p)<u.n.r+.035)b.ignore.add(u)}
 if(o.role==='Player')driverIndex=fleet.length
 crash26.init(s,g.realism27?{...g.crash26,enabled:true}:g.crash26)
-realism27.init(s,{g,wave,reset,repair:()=>{delete o.damage27;reset()}})
+realism27.init(s,{g,wave,reset,repair:()=>{
+ delete o.damage27
+ if(initialGame)delete scenes(initialGame)[stage].objects[i].damage27
+ reset()
+},save:f=>{
+ const levels=scenes(initialGame||g)
+ for(const car of fleet)if(car.r27)levels[stage].objects[car.index].damage27=f(car.r27)
+ const saved=unpack(levels,stage)
+ if(initialGame)initialGame=saved
+ download(JSON.stringify(saved),'json')
+},rebuild:()=>components(s)})
 fleet.push(s)
 }
 selectDriver(driverIndex)
