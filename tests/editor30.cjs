@@ -21,6 +21,7 @@ cases.push(async()=>{const download=p.waitForEvent('download');await click('save
 cases.push(async()=>{await click('projects30');await click('saveCopy');await el('kind30').selectOption('project');await p.locator('#records .row:visible').first().waitFor();await fill('projectQuery30','zzzzzzzz');assert.equal(await p.locator('#records .row:visible').count(),0);await p.keyboard.press('Escape')})
 cases.push(async()=>{await el('auto30').selectOption('5000');await fill('name','Delayed save');await el('name').blur();await p.waitForFunction(()=>document.querySelector('#saveState').textContent.includes('Autosaved'));await click('projects30');await p.locator('#records span').filter({hasText:'Delayed save'}).first().waitFor();await p.keyboard.press('Escape')})
 cases.push(async()=>{await fill('name','Recovery check');await el('name').blur();await click('snapshot30');await p.waitForFunction(()=>document.querySelector('#saveState').textContent.includes('Autosaved'));await p.reload();await click('recover30');await p.locator('#restore30 p').filter({hasText:'Recovery check'}).first().locator('button').click();await p.waitForFunction(()=>document.querySelector('#name').value==='Recovery check')})
+cases.push(async()=>{await click('short30');await click('bindrotate');await p.keyboard.press('q');await p.keyboard.press('Escape');await p.keyboard.press('q');assert(await el('rotate').evaluate(b=>b.classList.contains('active')))})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue

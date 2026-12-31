@@ -212,4 +212,30 @@ tools.push(({bar,library,openEntry})=>{
  }catch(e){box.textContent=e.message}
  })
 })
+tools.push(({bar,playing})=>{
+ const defaults={translate:'KeyW',rotate:'KeyE',scale:'KeyR',focus:'KeyF',snap:'KeyX',grid:'KeyG'}
+ const d=panel('keys30','Scene shortcuts','<p>Choose an action, then press a letter. Duplicate assignments swap. Driving keys are separate.</p>')
+ let map=JSON.parse(localStorage.getItem('relay.keys30')||'null')||{...defaults}
+ const rows=node('div',d)
+ function refresh(){
+ rows.replaceChildren()
+ for(const action of Object.keys(defaults)){
+ const b=btn(rows,'bind'+action,action+' · '+map[action].slice(3),()=>{b.textContent='Press a letter…';b.focus()})
+ b.onkeydown=e=>{
+ if(!/^Key[A-Z]$/.test(e.code))return
+ e.preventDefault();e.stopPropagation()
+ const other=Object.keys(map).find(k=>map[k]===e.code)
+ if(other)map[other]=map[action]
+ map[action]=e.code;localStorage.setItem('relay.keys30',JSON.stringify(map));refresh()
+ }
+ }
+ }
+ btn(d,'default30','Reset keys',()=>{map={...defaults};localStorage.removeItem('relay.keys30');refresh()})
+ btn(bar,'short30','Shortcuts',()=>{refresh();d.showModal()})
+ addEventListener('keydown',e=>{
+ if(playing()||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select,[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey)return
+ const action=Object.keys(map).find(k=>map[k]===e.code)
+ if(action||Object.values(defaults).includes(e.code)){e.stopImmediatePropagation();e.preventDefault();if(action&&!e.repeat)$(action).click()}
+ },true)
+})
 // extensions
