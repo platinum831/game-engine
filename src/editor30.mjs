@@ -177,4 +177,13 @@ tools.push(({view,playing})=>{
  }
  })
 })
+tools.push(({bar})=>{
+ const box=$('records'),q=node('input',$('library'),'','projectQuery30')
+ q.placeholder='Search local projects…'
+ const kind=node('select',$('library'),'<option value="">All saves</option><option value="project">Named projects</option><option value="auto">Recovery snapshots</option>','kind30')
+ box.before(q,kind)
+ const filter=()=>{for(const row of box.children)row.style.display=(!kind.value||row.dataset.kind===kind.value)&&row.textContent.toLowerCase().includes(q.value.toLowerCase())?'':'none'}
+ q.oninput=kind.onchange=filter;new MutationObserver(filter).observe(box,{childList:true})
+ btn(bar,'projects30','Projects',()=>{$('projects').click();q.focus()})
+})
 // extensions

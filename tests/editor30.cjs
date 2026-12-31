@@ -18,6 +18,7 @@ cases.push(async()=>{await click('space30');assert.equal(await el('space30').inn
 cases.push(async()=>{const rename=async title=>{await fill('name',title);await el('name').blur()};await rename('Before');await rename('After');await click('history30');await click('jumpundo0');assert.equal(await el('name').inputValue(),'Before');await click('redo');assert.equal(await el('name').inputValue(),'After')})
 cases.push(async()=>{await click('assets30');await el('asset30').selectOption('Cone');await p.locator('#browser30 canvas').waitFor();await click('insert30');await p.locator('#list').getByText(/Cone/).first().waitFor()})
 cases.push(async()=>{const download=p.waitForEvent('download');await click('save');const obj=JSON.parse(fs.readFileSync(await(await download).path(),'utf8'));obj.title='Dropped project';await el('view').evaluate((v,data)=>{const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(data)],'relay.json'));v.dispatchEvent(new DragEvent('drop',{dataTransfer:dt}))},obj);await p.waitForFunction(()=>document.querySelector('#name').value==='Dropped project')})
+cases.push(async()=>{await click('projects30');await click('saveCopy');await el('kind30').selectOption('project');await p.locator('#records .row:visible').first().waitFor();await fill('projectQuery30','zzzzzzzz');assert.equal(await p.locator('#records .row:visible').count(),0);await p.keyboard.press('Escape')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue

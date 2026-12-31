@@ -3431,8 +3431,9 @@ async function showLibrary(){
  const entries=allEntries.filter(x=>x.kind==='project'||x.kind==='auto').sort((a,b)=>b.time-a.time)
  if(!entries.length)container.textContent='No local projects yet. Save a copy above.'
  for(const entry of entries){
-  const line=row(container),label=document.createElement('span')
+  const line=row(container),label=document.createElement('span');line.dataset.kind=entry.kind;line.dataset.time=entry.time
   label.textContent=(entry.kind==='auto'?'Autosave · ':'')+entry.title+' · '+new Date(entry.time).toLocaleString()
+  label.textContent+=' · '+entry.data.objects.length+' objects'
   line.append(label)
   button(line,'Open',()=>openEntry(entry).catch(localError))
   button(line,'Rename',async()=>{const title=prompt('Project title',entry.title)?.trim()
