@@ -4,7 +4,7 @@
 
 Browse the 28 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **494** ・ 🟡 Partial **15** ・ 🔵 Planned **17** ・ ⚪ Later **3**
+🟢 Available **495** ・ 🟡 Partial **15** ・ 🔵 Planned **16** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 529 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -749,7 +749,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | AI mechanical damage awareness | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Intelligent traffic intersections | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Working traffic lights | Advanced AI, traffic and driving intelligence | 🟢 Available |
-| Stop signs and right-of-way rules | Advanced AI, traffic and driving intelligence | 🔵 Planned |
+| Stop signs and right-of-way rules | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | Lane changing and merging | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 | Speed limit enforcement | Advanced AI, traffic and driving intelligence | 🔵 Planned |
 | Emergency vehicle responses | Advanced AI, traffic and driving intelligence | 🔵 Planned |

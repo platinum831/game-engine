@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option></select></label><!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -254,5 +254,30 @@ systems.push({
  plan(w,a){
   if(w.city&&a.entry.inbound&&!w.allowed(a))hold(a,'Red light')
  }
+})
+systems.push({
+ init(w){
+  w.signs=[]
+  for(const t of [-1,1])for(const ns of [true,false]){
+   const x=t*(ns?4.5:5.6),z=t*(ns?5.6:-4.5)
+   const post=block(w,x,.76,z,.08,1.52,.08,0xdddddd)
+   const sign=new T.Mesh(new T.CircleGeometry(.65,8),new T.MeshBasicMaterial({color:0xd92920,side:T.DoubleSide}))
+   sign.position.set(x,1.8,z);if(!ns)sign.rotation.y=Math.PI/2
+   w.root.add(sign);w.signs.push(sign,post)
+  }
+  w.action('All-way stop',()=>w.control='Stop')
+  const signal=w.allowed
+  w.allowed=a=>w.control==='Stop'?a.cleared:signal(a)
+ },
+ tick(w){
+  const active=w.city&&w.control==='Stop'
+  w.signs.forEach(m=>m.visible=active)
+  for(const a of w.cars){
+   if(!active||!a.entry.inbound){a.wait=0;a.cleared=false;continue}
+   if(a.entry.range<8&&a.s.speed<.6)a.wait=(a.wait||0)+w.dt
+   if(a.wait>=.8){a.cleared=true;w.stats.stop='Full stop served · car '+(a.i+1)}
+  }
+ },
+ plan(w,a){if(w.city&&w.control==='Stop'&&a.entry.inbound&&!a.cleared)hold(a,'Stop sign')}
 })
 // extensions

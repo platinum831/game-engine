@@ -20,6 +20,7 @@ cases.push(async()=>{await check(/Car 1 .* [2-9]\.\d m/);await act('Recover AI')
 cases.push(async()=>{await act('Puncture AI tire');await check(/Car 1 · Limp mode/);await act('Puncture AI tire');await check(/Car 1 · Disabled/)})
 cases.push(async()=>{await check(/Junction · reserved [12]/);await check(/Car [12] · Yielding/)})
 cases.push(async()=>{await check(/N\/S green/);await check(/Car 2 · Red light/);await act('Switch lights');await check(/E\/W green/);await check(/Car 1 · Red light/)})
+cases.push(async()=>{await check(/Stop sign/);await check(/Full stop served/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -27,6 +28,7 @@ cases.push(async()=>{await check(/N\/S green/);await check(/Car 2 · Red light/)
   if(i===1)await p.selectOption('#traffic28 [name=skill]','Expert')
   if(i>=7)await p.selectOption('#traffic28 [name=mode]','City')
   if(i===8)await p.selectOption('#traffic28 [name=junction]','Signals')
+  if(i===9)await p.selectOption('#traffic28 [name=junction]','Stop')
   // setup
   await click('course28')
   if([3,4].includes(i)){
