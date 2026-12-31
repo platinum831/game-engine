@@ -15,6 +15,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 cases.push(async()=>{await fill('source29',(await el('source29').inputValue()).replace('Ready','Green flag'))
  const cs=await download('cs29');assert.match(cs.toString(),/Green flag/);fs.writeFileSync('../Drive29.cs',cs)
  await play();await check(/Green flag/);await drive()})
+cases.push(async()=>{await fill('source29','output.m');await el('source29').press('Tab');assert.equal(await el('source29').inputValue(),'output.message')
+ await fill('source29','output.message = "Complete";');await play();await check(/Complete/);await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

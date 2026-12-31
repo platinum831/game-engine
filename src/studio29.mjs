@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -113,5 +113,28 @@ systems.push({
    w.stats.message=r.text
   }
  }
+})
+tools.push(({q})=>{
+ const src=q('source29'),box=q('suggest29')
+ function suggest(){
+  box.replaceChildren()
+  const before=src.value.slice(0,src.selectionStart)
+  const prefix=before.match(/[\w.]+$/)?.[0]
+  if(!prefix)return
+  const words=['using','public','class','override','void','return','if','else','bool','double','string','Plugin','State','Output','Tick',
+   ...'dt time x y z score damage level'.split(' ').map(k=>'s.'+k),
+   ...'message item points next win'.split(' ').map(k=>'output.'+k),
+   ...Array.from(before.matchAll(/\b(?:var|int|bool|double|string)\s+(\w+)/g),m=>m[1])]
+  for(const word of new Set(words))if(word.startsWith(prefix)&&word!==prefix){
+   button(box,'hint29_'+box.children.length,word,()=>{
+    src.setRangeText(word.slice(prefix.length),src.selectionStart,src.selectionEnd,'end')
+    src.focus();src.dispatchEvent(new Event('input'))
+   })
+  }
+ }
+ for(const ev of ['input','click','select'])src.addEventListener(ev,suggest)
+ src.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&box.firstChild){e.preventDefault();box.firstChild.click()}
+ })
 })
 // extensions
