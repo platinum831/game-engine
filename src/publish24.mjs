@@ -28,6 +28,7 @@ export function edit(g,apply,build){
 <section><b>Steam Deck</b><p>1280×800 layout, controller and balanced rendering. Uses Desktop Mode browser.</p><button id="deck24">Deck ZIP</button></section>
 <section><b>Game launcher</b><label><input type="checkbox" name="launcher">Show on startup</label><label>Heading<input name="heading" maxlength="60"></label><label>Accent<input type="color" name="accent" value="#6ae0bb"></label><label>Launch text<input name="launch" value="Drive"></label></section>
 <section><b>Automatic game updates</b><label>Build number<input name="version" type="number" value="1" min="1" max="99999999" required></label><label>Trusted HTTPS feed<input name="feed" type="url" placeholder="https://…/release.json"></label><p>Publish the release JSON at your trusted URL with CORS enabled. Updates replace scene data on launch.</p><button id="release24">Release JSON</button></section>
+<section><b>Incremental patch</b><p>Choose the previous Release JSON. Host the patch at the same feed URL. Distribute a full release to clients that missed a patch.</p><input type="file" id="base24" accept=".json"><button id="patch24">Create delta</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -173,7 +174,8 @@ function assignProject(g,data,c){
 }
 function release(g,c){return {format:'relay-release-1',version:c.version,data:project(g)}}
 tools.push(({read,g,action})=>action('release24',()=>save('release.json',JSON.stringify(release(g,read())))))
-async function resolveUpdate(file,g,c){
+async function resolveUpdate(file,g,c,cached){
+ if(file.format==='relay-delta-1')return cached?.version===file.base?applyDelta(file,cached.data,cached.version):applyDelta(file,project(g),c.version)
  if(file.format!=='relay-release-1')throw Error('Unsupported release')
  return file.data
 }
@@ -195,7 +197,7 @@ hooks.unshift(async(c,api,g)=>{
    if(Number.isSafeInteger(remote.version)&&remote.version>(file?.version||c.version))file=remote
   }catch{if(!file)throw Error('Offline')}
   if(file?.version>c.version){
-   const update=await resolveUpdate(file,g,c)
+   const update=await resolveUpdate(file,g,c,JSON.parse(localStorage.getItem(key)||'null'))
    await api.prepare(update)
    if(!update.objects.some(o=>o.role==='Player'))throw Error('Player missing')
    assignProject(g,update,c);c.version=file.version
@@ -205,4 +207,24 @@ hooks.unshift(async(c,api,g)=>{
  }catch{status.textContent='Update unavailable · bundled build '+c.version}
  setTimeout(()=>status.remove(),6000)
 })
+async function digest(s){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',strToU8(s)))
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+}
+tools.push(({g,read,action,q})=>action('patch24',async()=>{
+ const previous=JSON.parse(await q('#base24').files[0].text()),next=release(g,read())
+ if(previous.format!==next.format||previous.version>=next.version)throw Error('Choose an older release')
+ const a=JSON.stringify(previous.data),b=JSON.stringify(next.data)
+ let first=0,last=0,min=Math.min(a.length,b.length)
+ while(first<min&&a[first]===b[first])first++
+ while(last<min-first&&a.at(-1-last)===b.at(-1-last))last++
+ save('patch.json',JSON.stringify({format:'relay-delta-1',version:next.version,base:previous.version,hash:await digest(a),result:await digest(b),first,last,insert:b.slice(first,b.length-last)}))
+}))
+async function applyDelta(file,data,version){
+ const s=JSON.stringify(data)
+ if(version!==file.base||await digest(s)!==file.hash)throw Error('Wrong base')
+ const result=s.slice(0,file.first)+file.insert+s.slice(s.length-file.last)
+ if(await digest(result)!==file.result)throw Error('Invalid result')
+ return JSON.parse(result)
+}
 // tools
