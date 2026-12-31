@@ -32,6 +32,7 @@ export function edit(g,apply,build){
 <section><b>DLC library</b><p>Package this driving scene or install trusted packs to offer extra courses in the exported game.</p><button id="dlc24">Create pack</button><input type="file" id="install24" accept=".json"><div id="packs24"></div></section>
 <section><b>Asset bundles</b><p>ZIP the scene and deduplicate embedded resources. Rebuild a standalone game from a trusted bundle.</p><button id="bundle24">Bundle</button><input type="file" id="assets24" accept=".zip"><button id="restore24">Build bundle</button></section>
 <section><b>Localization</b><label>Language code<input name="locale" placeholder="auto" maxlength="12"></label><p>Edit language → source text → translation. Applies to driving HUD and launcher.</p><textarea name="translations">{"es":{"WASD drive":"WASD conducir","Space brake":"Espacio frenar","R reset":"R reiniciar","Drive":"Conducir"}}</textarea><button id="translate24">Check translations</button></section>
+<section><b>Accessibility</b><label>HUD scale %<input type="number" name="scaleHUD" value="100" min="80" max="200"></label><label><input type="checkbox" name="contrast">High contrast</label><label><input type="checkbox" name="motion">Reduce motion</label><label><input type="checkbox" name="captions">Driving captions</label></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -316,5 +317,22 @@ hooks.unshift(c=>{
   dictionary=Object.entries(all[code]||all[code.split('-')[0]]||{}).sort((a,b)=>b[0].length-a[0].length)
   if(dictionary.length)document.documentElement.lang=code
  }catch{dictionary=[]}
+})
+let captions
+export function caption(rig,brake){
+ if(!captions)return
+ const next=rig?.impact>4?'Impact detected':brake?'Braking':rig?.rpm>5000?'High engine speed':rig?.speed>1?'Engine running':'Idle'
+ if(captions.textContent!==next)captions.textContent=translate(next)
+}
+hooks.push((c,api,g)=>{
+ const style=document.createElement('style')
+ style.textContent='body.game #hud,body.game #drive14,body.game #drive22{font-size:'+Math.min(32,Math.max(12,(+c.scaleHUD||100)*.16))+'px!important;'+(c.contrast?'color:white!important;background:#000!important;border:2px solid white;':'')+'}'+(c.motion?'*{animation:none!important;transition:none!important}':'')
+ document.head.append(style)
+ if(c.motion){g.cam='Overhead';g.mirror='Off'}
+ if(c.captions){
+  captions=document.createElement('output');captions.id='captions24';captions.setAttribute('aria-live','polite')
+  captions.style.cssText='position:fixed;bottom:10%;left:40%;z-index:55;font-size:22px;color:white;background:black;padding:6px 12px'
+  document.body.append(captions)
+ }
 })
 // tools
