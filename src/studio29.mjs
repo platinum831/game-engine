@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><!-- map --></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><label>Map project <input type="file" id="map29" accept=".json"></label></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -349,6 +349,7 @@ function validateMod(m){
   return
  }
  if(m.kind==='vehicle'&&m.rig)return
+ if(m.kind==='map'&&m.scene)return
  // mod kinds
  throw Error('Unsupported mod type')
 }
@@ -380,14 +381,23 @@ export async function assets(data,rigCheck,prepare){
    rigCheck(m.rig)
    if(m.rig.binding)throw Error('Import an unbound vehicle rig')
   }
-  // map assets
+  if(m.kind==='map'){
+   if(m.scene.studio29||m.scene.levels||!m.scene.objects?.some(o=>o.role==='Player'&&o.rig))throw Error('Expected a single map with a player rig')
+   await prepare(m.scene)
+  }
  }
 }
 export function mount(g){
  if(!g.studio29?.enabled)return false
  const car=selected(g.studio29,'vehicle')
  let changed=false
- // map mount
+ const map=selected(g.studio29,'map')
+ if(map){
+  const {studio29,levels,current,publish24}=g
+  for(const k of Object.keys(g))delete g[k]
+  Object.assign(g,structuredClone(map.scene),{studio29,levels,current,publish24})
+  changed=true
+ }
  if(car){
   const i=g.objects.findIndex(o=>o.role==='Player')
   const p=g.objects[i]
@@ -411,4 +421,11 @@ tools.push(ctx=>{
  })
 })
 systems.push({tick(w){if(w.s)w.stats.car='Rig · '+w.s.def.name}})
+tools.push(ctx=>upload(ctx,'map29',async file=>{
+ const scene=JSON.parse(await file.text())
+ for(const k of ['studio29','levels','current','publish24','csSource','__proto__'])delete scene[k]
+ await ctx.prepare(scene)
+ content(ctx,'map',{scene})
+}))
+systems.push({init(w){w.stats.map='Map · '+w.g.title}})
 // extensions

@@ -28,6 +28,7 @@ cases.push(async()=>{await click('create29');const data=await download('save_my-
  await el('modFile29').setInputFiles({name:'tune.json',mimeType:'application/json',buffer:data})
  await click('toggle_my-tune');await play();await check(/Mods · none/);await drive()})
 cases.push(async()=>{await el('toggle_vehicle-1').waitFor();await play();await check(/Rig · Coupe 29/);await drive()})
+cases.push(async()=>{await el('toggle_map-1').waitFor();await play();await check(/Map · Imported pass/);await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
