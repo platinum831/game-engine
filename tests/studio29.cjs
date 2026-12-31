@@ -33,6 +33,10 @@ cases.push(async()=>{await fill('requires29','base');await click('create29');awa
  await p.locator('#studio29 output').filter({hasText:'needs base'}).waitFor()
  await fill('requires29','');await fill('modId29','base');await click('create29')
  await play();await check(/Mods · base, my-tune/);await drive()})
+cases.push(async()=>{await el('modFile29').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from('{"api":2}')})
+ await p.locator('#studio29 output').filter({hasText:'Incompatible API'}).waitFor()
+ await click('create29');await click('audit29');await p.locator('#studio29 output').filter({hasText:'1 compatible'}).waitFor()
+ await play();await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
