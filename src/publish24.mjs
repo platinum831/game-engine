@@ -30,6 +30,7 @@ export function edit(g,apply,build){
 <section><b>Automatic game updates</b><label>Build number<input name="version" type="number" value="1" min="1" max="99999999" required></label><label>Trusted HTTPS feed<input name="feed" type="url" placeholder="https://…/release.json"></label><p>Publish the release JSON at your trusted URL with CORS enabled. Updates replace scene data on launch.</p><button id="release24">Release JSON</button></section>
 <section><b>Incremental patch</b><p>Choose the previous Release JSON. Host the patch at the same feed URL. Distribute a full release to clients that missed a patch.</p><input type="file" id="base24" accept=".json"><button id="patch24">Create delta</button></section>
 <section><b>DLC library</b><p>Package this driving scene or install trusted packs to offer extra courses in the exported game.</p><button id="dlc24">Create pack</button><input type="file" id="install24" accept=".json"><div id="packs24"></div></section>
+<section><b>Asset bundles</b><p>ZIP the scene and deduplicate embedded resources. Rebuild a standalone game from a trusted bundle.</p><button id="bundle24">Bundle</button><input type="file" id="assets24" accept=".zip"><button id="restore24">Build bundle</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -42,7 +43,7 @@ export function edit(g,apply,build){
  }
  const html=(override={})=>{const h=build({...g,publish24:{...read(),...override}});if(!h)throw Error('Check player');return h}
  const action=(id,fn)=>q('#'+id).onclick=async()=>{try{say('');await fn()}catch(e){say(e.message)}}
- for(const tool of tools)tool({d,q,g,read,say,action,html,packs})
+ for(const tool of tools)tool({d,q,g,read,say,action,html,packs,build})
  action('back24',()=>d.close())
  action('apply24',()=>{apply(read());d.close()})
  d.onclose=()=>d.remove();d.showModal()
@@ -261,6 +262,37 @@ hooks.push(async(c,api,g)=>{
   for(const pack of list)button(d,pack.data.title,async()=>{
    try{await api.prepare(pack.data);assignProject(g,pack.data,c);done()}catch(e){d.append(e.message)}
   })
+ })
+})
+tools.push(({g,read,action,q,build})=>{
+ action('bundle24',async()=>{
+  const unique=new Map(),files={}
+  const scene=JSON.stringify({...g,publish24:read()},(k,v)=>{
+   if(typeof v!=='string'||!v.startsWith('data:')||!v.includes(';base64,'))return v
+   if(!unique.has(v))unique.set(v,'assets/'+unique.size+'.data')
+   return {relayResource24:unique.get(v)}
+  })
+  const index={}
+  for(const [content,name] of unique){index[name]=await digest(content);files[name]=content}
+  save('Bundle.zip',pack({...files,'project.json':scene,'index.json':JSON.stringify(index)}))
+ })
+ action('restore24',async()=>{
+  const file=q('#assets24').files[0]
+  if(!file)throw Error('Choose a bundle')
+  let size=0
+  const files=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:e=>(size+=e.originalSize)<250000000})
+  const index=JSON.parse(strFromU8(files['index.json'])),resources=new Map()
+  for(const [k,h] of Object.entries(index)){
+   const content=strFromU8(files[k])
+   if(await digest(content)!==h)throw Error('Damaged resource '+k)
+   resources.set(k,content)
+  }
+  const scene=JSON.parse(strFromU8(files['project.json']),(k,v)=>{
+   if(!v?.relayResource24)return v
+   if(!resources.has(v.relayResource24))throw Error('Missing resource')
+   return resources.get(v.relayResource24)
+  })
+  const result=build(scene);if(result)save('Game.html',result)
  })
 })
 // tools
