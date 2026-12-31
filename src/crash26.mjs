@@ -296,4 +296,19 @@ modules.push({
  },
  read:d=>'Rim runout '+(Math.max(0,...d.s.hubs.map(u=>u.bend26||0))*1000).toFixed(1)+' mm · cracks '+d.s.hubs.filter(u=>u.crack26).length
 })
+modules.push({
+ label:'Contaminate bearing',
+ test(d){const u=d.s.hubs.find(u=>!(u.bearing26>=1));if(u)u.grit26=true},
+ step(d,dt){
+  for(const u of d.s.hubs){
+   const spin=Math.abs(u.omega)
+   const load=Math.max(0,u.load||0)/5000
+   u.bearing26=Math.min(1,(u.bearing26||0)+dt*((u.grit26?1.8:0)+
+     load**2*spin*.0000003+(u.bend26||0)*spin*.001)+Math.max(0,u.impact26-8)*.018)
+   u.bearingDrag26=u.bearing26>=1?1400:u.bearing26**2*95
+   if(u.bearing26>=1)u.omega=0
+  }
+ },
+ read:d=>'Bearing drag '+Math.round(Math.max(0,...d.s.hubs.map(u=>u.bearingDrag26||0)))+' Nm · seized hubs '+d.s.hubs.filter(u=>u.bearing26>=1).length
+})
 // extensions

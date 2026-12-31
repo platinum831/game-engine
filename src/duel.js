@@ -2018,7 +2018,7 @@ u.omega+=(powered?s.perWheel*u.drive14:0)*tc*h/I
 if(s.obj.ramp)brake=clamp(((s.testTime||0)-.25)/s.obj.ramp,0,1)*n.brake
 brake*=s.lab23?.brake??1
 if(r.abs&&!s.lock&&Math.abs(u.slip)>.2&&u.slip*u.v.dot(u.axis)<0&&s.speed>3)brake*=.14
-u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(powered&&!s.gas?24:1))*h/I)
+u.omega=Math.sign(u.omega)*Math.max(0,Math.abs(u.omega)-(r.brake*brake+(u.bearingDrag26||0)+(powered&&!s.gas?24:1))*h/I)
 u.omega=clamp(u.omega,-320,320);u.angle-=u.omega*h;u.load=0;u.squash=0;u.heat-=(u.heat-24)*h*(.012+s.speed*.0008)
 }
 u.p.addScaledVector(u.v,h)}
