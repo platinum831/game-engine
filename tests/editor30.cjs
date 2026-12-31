@@ -9,6 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const drive=async()=>{await p.keyboard.down('w');await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent));await p.keyboard.up('w')}
  const cases=[]
  cases.push(async()=>{await click('wide30');assert(!await el('props').isVisible());await click('wide30');assert(await el('props').isVisible())})
+cases.push(async()=>{await click('dock30');assert((await el('props').boundingBox()).x<300);const b=await el('grip301').boundingBox();await p.mouse.move(b.x+3,b.y+50);await p.mouse.down();await p.mouse.move(330,b.y+50);await p.mouse.up();assert((await el('props').boundingBox()).width>285)})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue

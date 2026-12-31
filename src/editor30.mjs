@@ -37,4 +37,28 @@ tools.push(({bar,left,right})=>{
  $('wide30').textContent=hide?'Show panels':'Focus scene'
  })
 })
+tools.push(({bar,left,right,main})=>{
+ const layout={swap:false,a:245,b:280}
+ const redraw=()=>{
+ const {swap,a,b}=layout
+ main.style.gridTemplateColumns=left.hidden?'1fr':Math.min(a,innerWidth*.31)+'px minmax(0,1fr) '+Math.min(b,innerWidth*.31)+'px'
+ left.style.order=swap?1:-1;right.style.order=swap?-1:1
+ }
+ main.layout30=layout;main.redraw30=redraw
+ btn(bar,'dock30','Swap docks',()=>{layout.swap=!layout.swap;redraw()})
+ for(const [i,side] of [left,right].entries()){
+ const grip=node('div',document.body,'','grip30'+i)
+ grip.title='Drag to resize panel'
+ grip.style.cssText='position:fixed;cursor:col-resize;width:7px;z-index:4;touch-action:none'
+ const place=()=>{const r=side.getBoundingClientRect();Object.assign(grip.style,{top:r.top+'px',height:r.height+'px',left:((i===+layout.swap?r.right:r.left)-4)+'px'})}
+ new ResizeObserver(place).observe(side)
+ grip.onpointerdown=e=>grip.setPointerCapture(e.pointerId)
+ grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId)){
+ const l=i===+layout.swap;layout[l?'a':'b']=Math.max(180,l?e.clientX:innerWidth-e.clientX);redraw()}}
+ grip.onmouseenter=()=>grip.style.background='#75dfcc'
+ grip.onmouseleave=()=>grip.style.background=''
+ bar.addEventListener('click',()=>requestAnimationFrame(place))
+ }
+ $('wide30').addEventListener('click',redraw);addEventListener('resize',redraw);redraw()
+})
 // extensions
