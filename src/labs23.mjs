@@ -329,4 +329,40 @@ lab('dummy','Crash dummy',w=>{
   w.stats.dummy=(belt?'Belted':'Unbelted')+' · peak vehicle '+peak.toFixed(1)+' g\nHead excursion '+Math.round(excursion*1000)+' mm · contacts '+hits
  })
 })
+lab('noise','Noise and vibration',w=>{
+ const graph=document.createElement('canvas')
+ graph.width=264;graph.height=70;graph.style.cssText='display:block;position:static;width:100%;height:70px'
+ w.panel.append(graph)
+ const ctx=graph.getContext('2d'),samples=[]
+ let last=0,next=0,isolated=false
+ const node=w.s.nodes.find(n=>n.n.mount==='Engine')||w.s.nodes[0]
+ w.action('Mount isolation',()=>isolated=!isolated)
+ w.ticks.push(dt=>{
+  const s=w.s,speed=node.v.dot(s.up)-s.vel.dot(s.up)
+  const sample=(speed-last)/dt*(isolated?.42:1)
+  last=speed;samples.push(sample)
+  if(samples.length>128)samples.shift()
+  if(w.time<next||samples.length<32)return
+  next=w.time+.2
+  const N=samples.length,avg=samples.reduce((a,b)=>a+b)/N
+  const rms=Math.sqrt(samples.reduce((a,b)=>a+(b-avg)**2,0)/N)
+  let dominant=0,peak=0
+  const bands=[]
+  for(let k=1;k<=N/2;k++){
+   let re=0,im=0
+   samples.forEach((v,i)=>{
+    const angle=i*k*2*Math.PI/N,hann=.5-.5*Math.cos(2*Math.PI*i/(N-1))
+    re+=(v-avg)*hann*Math.cos(angle);im-=(v-avg)*hann*Math.sin(angle)
+   })
+   const amp=2*Math.hypot(re,im)/N
+   if(amp>peak){peak=amp;dominant=k/(N*dt)}
+   bands.push(amp)
+  }
+  ctx.fillStyle='#071720';ctx.fillRect(0,0,264,70);ctx.fillStyle='#52cfbb'
+  bands.forEach((amp,i)=>ctx.fillRect(i*264/bands.length,70,264/bands.length-1,-66*amp/Math.max(peak,.0001)))
+  const level=20*Math.log10(Math.max(.000001,rms)/.000001)
+  const proxy=20*Math.log10(Math.max(.001,s.rpm/1000*(.2+Math.abs(s.gas))*(isolated?.42:1)))
+  w.stats.noise='Mount '+(isolated?'isolated':'direct')+' · '+rms.toFixed(3)+' m/s² RMS\nPeak '+dominant.toFixed(1)+' Hz · vibration '+level.toFixed(1)+' dB re 1 µm/s²\nEngine noise index '+proxy.toFixed(1)+' dB relative'
+ })
+})
 // tools

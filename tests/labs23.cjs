@@ -31,6 +31,7 @@ cases.push(async()=>{await drive('weather');await act('Rain');await wait(/Surfac
 cases.push(async()=>{await drive('wear');await wait(/tires (?!0\.00)/);await act('Service');await wait(/services 1/)})
 cases.push(async()=>{await drive('fuel');await wait(/empty \d/);await act('Toggle payload');await wait(/Payload 750/);await wait(/loaded \d/)})
 cases.push(async()=>{await drive('dummy');await act('Toggle belt');await wait(/Unbelted/);await wait(/Head excursion [1-9]\d\d mm/);await wait(/contacts [1-9]/)})
+cases.push(async()=>{await drive('noise');await wait(/Peak [1-9].* Hz · vibration/);await act('Mount isolation');await wait(/Mount isolated/)})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
