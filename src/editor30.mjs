@@ -186,4 +186,12 @@ tools.push(({bar})=>{
  q.oninput=kind.onchange=filter;new MutationObserver(filter).observe(box,{childList:true})
  btn(bar,'projects30','Projects',()=>{$('projects').click();q.focus()})
 })
+tools.push(({bar,playing,queueSave,flushSave})=>{
+ const cadence=node('select',bar,'<option value="950">Auto · 1s</option><option value="5000">Auto · 5s</option><option value="15000">Auto · 15s</option>','auto30')
+ cadence.title='Background save delay after changes'
+ cadence.value=localStorage.getItem('relay.auto30')||'950'
+ cadence.onchange=()=>{document.body.dataset.save30=cadence.value;localStorage.setItem('relay.auto30',cadence.value)}
+ cadence.onchange()
+ btn(bar,'snapshot30','Save snapshot',()=>{if(!playing()){queueSave();flushSave()}})
+})
 // extensions
