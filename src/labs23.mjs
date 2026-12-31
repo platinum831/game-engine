@@ -19,6 +19,7 @@ export function edit(old,save){
 <label>Weld throat mm<input name="throat" type="number" value="4" min=".5" step=".5" max="25" required></label><label>Seam length mm<input name="seam" type="number" min="2" max="500" value="50" required></label>
 <label>Test structure<select name="structure"><option>Bridge</option><option>Frame</option><option>Building</option></select></label>
 <label>Drag coefficient<input name="cd" type="number" min=".1" max="2" value=".36" required step=".01"></label><label>Frontal m²<input name="areaAir" type="number" min=".2" max="15" step=".1" value="2.3" required></label>
+<label>Liquid liters<input name="liters" type="number" min="20" max="400" value="240" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -205,6 +206,29 @@ lab('air','Aerodynamics',w=>{
    m.visible=speed>.4
   })
   w.stats.air='Air '+speed.toFixed(1)+' m/s · wind '+wind+' m/s\nDynamic '+pressure.toFixed(1)+' Pa · drag '+drag.toFixed(1)+' N'
+ })
+})
+lab('fluid','Fluid dynamics',w=>{
+ const holder=new T.Group();w.root.add(holder)
+ const cells=Array.from({length:12},(_,i)=>box(w,0x3495d9,0,0,(i-5.5)*.1,.78,1,.1,holder))
+ const tank=box(w,0x8ccddd,0,.27,0,.84,.56,1.25,holder)
+ tank.material.transparent=true;tank.material.opacity=.23;tank.material.depthWrite=false
+ let angle=0,rate=0,baffles=false
+ w.action('Baffles',()=>baffles=!baffles)
+ const mass=w.c.liters||240,depth=mass/960
+ w.ticks.push(dt=>{
+  const s=w.s
+  holder.position.copy(s.mesh.position).addScaledVector(s.up,1.2)
+  holder.quaternion.copy(s.rotation)
+  const accel=clamp(w.a,-11,11)
+  rate+=dt*(accel*.95-16*angle-(baffles?9:1.15)*rate)
+  angle=clamp(angle+rate*dt,-.62,.62)
+  const slope=clamp(Math.tan(angle),-Math.min(depth,.54-depth)/.56,Math.min(depth,.54-depth)/.56)
+  for(const m of cells){m.scale.y=depth+slope*m.position.z;m.position.y=m.scale.y/2}
+  const reaction=-mass*(9.81*slope+.36*rate)
+  w.force(s.forward.clone().multiplyScalar(reaction))
+  w.force(new V(0,-mass*9.81,0))
+  w.stats.fluid='Slosh '+(angle*57.3).toFixed(1)+'° · baffles '+(baffles?'on':'off')+'\nEnd pressures '+(cells[0].scale.y*9.81).toFixed(2)+' / '+(cells[11].scale.y*9.81).toFixed(2)+' kPa'
  })
 })
 // tools

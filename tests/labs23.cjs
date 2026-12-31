@@ -25,6 +25,7 @@ cases.push(async()=>{for(const kind of ['Frame','Building','Bridge']){
  if(kind!=='Bridge'){await up('w');await click('play')}
 }})
 cases.push(async()=>{await drive('air');await act('Crosswind');await wait(/wind 16 m\/s/);await wait(/Dynamic [1-9]\d\d\./)})
+cases.push(async()=>{await drive('fluid');await wait(/Slosh -?[1-9]/);await act('Baffles');await wait(/baffles on/);const m=(await el('#live23').textContent()).match(/pressures ([\d.]+) \/ ([\d.]+)/);assert.notEqual(m[1],m[2])})
 // cases
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){

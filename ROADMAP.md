@@ -4,7 +4,7 @@
 
 Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **397** ・ 🟡 Partial **4** ・ 🔵 Planned **57** ・ ⚪ Later **3**
+🟢 Available **398** ・ 🟡 Partial **4** ・ 🔵 Planned **56** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -622,7 +622,7 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Welding Lab — joint strength and failure | Simulation laboratories | 🟢 Available |
 | Structural Lab — buildings, frames and bridges | Simulation laboratories | 🟢 Available |
 | Aerodynamics Lab — airflow and pressure | Simulation laboratories | 🟢 Available |
-| Fluid Dynamics Lab — liquid movement and pressure | Simulation laboratories | 🔵 Planned |
+| Fluid Dynamics Lab — liquid movement and pressure | Simulation laboratories | 🟢 Available |
 | Soil Mechanics Lab — excavation and ground interaction | Simulation laboratories | 🔵 Planned |
 | Weather Lab — environmental effects | Simulation laboratories | 🔵 Planned |
 | Durability Lab — extended vehicle usage | Simulation laboratories | 🔵 Planned |
