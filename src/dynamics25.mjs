@@ -146,4 +146,23 @@ systems.push({
  },
  read:d=>'Failed suspension links '+d.snapped
 })
+systems.push({
+ init(d){d.driveWear=0;d.lastTorque=0},
+ label:'Shock driveline',
+ test(d){d.shock=36000},
+ step(d,dt){
+  const s=d.s
+  const torque=s.perWheel||0
+  const jump=Math.abs(torque-d.lastTorque)
+  d.lastTorque=torque
+  const rated=Math.max(3200,s.mass*3.8)
+  const overload=Math.max(0,(Math.abs(torque)+jump*.35+(d.shock||0))/rated-1)
+  d.shock=0
+  d.driveWear=Math.min(1,d.driveWear+overload**2*dt*4+
+    dt*Math.max(0,Math.abs(s.twist||0)-.32)*1.5)
+  if(d.driveWear>=1)s.shaftBroken=true
+  s.perWheel=s.shaftBroken?0:torque*(1-d.driveWear*.6)
+ },
+ read:({s,driveWear})=>'Shaft '+(s.shaftBroken?'broken':Math.round(driveWear*100)+'% worn')+' · '+Math.round(s.perWheel||0)+' Nm'
+})
 // extensions
