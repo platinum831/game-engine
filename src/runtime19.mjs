@@ -84,10 +84,10 @@ add('native','C++ beam solver',w=>{
   i=0
   for(const b of s.beams){
    const e=b.e
-   // Node indices, rest length, stiffness, damping, spring flag, initial and previous lengths, multiplier, force cap.
+   // Node indices, rest length, stiffness, damping, initial length, spring flag, previous length, multiplier, force cap.
    y[i++]=b.broken?-1:e.a;y[i++]=e.b;y[i++]=b.rest;y[i++]=w.rate(b)
-   y[i++]=e.c*Math.sqrt(1+(e.layers||0));y[i++]=+(e.type==='Spring')
-   y[i++]=b.initial;y[i++]=b.previous;y[i++]=0;y[i++]=e.stroke?(b.maxForce??(e.ramForce??80)*1000)*h*h:0
+   y[i++]=e.c*Math.sqrt(1+(e.layers||0));y[i++]=b.initial
+   y[i++]=+(e.type==='Spring');y[i++]=b.previous;y[i++]=0;y[i++]=e.stroke?(b.maxForce??(e.ramForce??80)*1000)*h*h:0
   }
   const n=core.solve(s.nodes.length,s.beams.length,h)
   if(n<0){fallback++;return false}

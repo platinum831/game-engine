@@ -9,6 +9,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const el=id=>p.locator('#'+id),click=id=>el(id).click(),act=t=>el('live19').getByText(t,{exact:true}).click()
  const wait=async re=>{try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#live19 div')?.textContent),re.source)}catch(e){console.log(await el('live19').innerText({timeout:700}));throw e}}
  const drive=async()=>{await p.keyboard.down('w');await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent));await p.keyboard.up('w')}
+ const parked=async()=>{
+ await wait(/constraints/)
+ await p.waitForTimeout(1200)
+ const rows=(await el('carsNow').textContent()).trim().split('\n')
+ assert.equal(rows.length,2)
+ for(const line of rows)assert.match(line,/\s0 broken/)
+ }
  const cases=[]
  cases.push(async()=>{await wait(/Native node steps [1-9]/);await wait(/constraints/)})
 cases.push(async()=>{await wait(/Impact workers 2 · batches [1-9]/)})
@@ -30,6 +37,10 @@ cases.push(async()=>{await wait(/Calibrated 1537 kg · effective μ 0.787/)})
 cases.push(async()=>{await wait(/Fleet sweep 8 vehicles · culled [1-9]/)})
 cases.push(async()=>{await wait(/Budget 8 ms · deferred \d+/)})
 cases.push(async()=>{await wait(/Worker chassis · [1-9]/)})
+cases.push(async()=>{await wait(/C\+\+ batches [1-9]/)
+ const event=p.waitForEvent('download');await act('Dump solver')
+ const dump=JSON.parse(fs.readFileSync(await(await event).path(),'utf8'));assert(dump.batches>0&&dump.peak>0);assert.equal(dump.nodes.length,dump.last.nodes);assert.equal(dump.constraints.length,dump.last.beams)
+ await act('Reset peaks')})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
@@ -46,8 +57,33 @@ cases.push(async()=>{await wait(/Worker chassis · [1-9]/)})
  await click('physicsBtn31')
  await p.locator('#physics31 input[type=checkbox]').nth(i).check()
  if(i===15)await p.locator('#physics31 [name=measuredMass]').fill('1537')
- await click('apply31');await click('play');if(i!==3)await drive();await test()
+ await click('apply31');await click('play');if(i===0||i===19)await parked()
+ if(i!==3)await drive();await test()
  await click('play');assert.deepEqual(errors,[]);console.log('Physics',i+1,'passed')
+ }
+ if(!process.argv[2]||process.argv[2]==='combined'){
+ await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+ await click('fresh');await click('perf19');await click('range19');await click('physicsBtn31')
+ const all=p.locator('#physics31 input[type=checkbox]');assert.equal(await all.count(),20)
+ for(const b of await all.all())await b.check()
+ await p.screenshot({path:'../Physics31.png'})
+ await click('apply31')
+ const save=p.waitForEvent('download');await click('save')
+ const scene=JSON.parse(fs.readFileSync(await(await save).path(),'utf8'))
+ assert.equal(Object.values(scene.physics31).filter(v=>v===true).length,20)
+ await click('play');await parked();await drive()
+ await wait(/Worker chassis · [1-9]/);await wait(/C\+\+ batches [1-9]/);await wait(/GPU kinetic .*verified/)
+ await wait(/Fixed tick 24/);assert(!/NaN|Infinity/.test(await el('live19').innerText()))
+ await p.screenshot({path:'../Drive31.png'})
+ await click('play');await click('publishButton24')
+ await p.setInputFiles('#kit24',require('path').resolve('windows/Runtime24.zip'))
+ const event=p.waitForEvent('download');await click('windows24')
+ const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+ const bytes=fs.readFileSync(await(await event).path());fs.writeFileSync('../Game31.zip',bytes)
+ const file=require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(),'relay31-')),'Game.html')
+ fs.writeFileSync(file,unzipSync(bytes)['Game.html'])
+ await p.goto(require('url').pathToFileURL(file).href);await drive();await wait(/Native node steps [1-9]/)
+ assert.deepEqual(errors,[]);console.log('Combined drive and exported game passed')
  }
  }finally{await browser.close()}
 })()

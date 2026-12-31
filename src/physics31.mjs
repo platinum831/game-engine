@@ -438,7 +438,7 @@ add('thread','Independent chassis comparison',w=>{
  mesh.frustumCulled=false;mesh.visible=false;mesh.position.x=2.6;w.scene.add(mesh)
  worker.postMessage({bytes:Uint8Array.from(atob(wasm),c=>c.charCodeAt(0)),
  nodes:s.nodes.map(u=>[...u.p.toArray(),u.w,u.n.r+w.ground(u.p.x,u.p.z)]),
- links:s.beams.map(b=>[b.e.a,b.e.b,b.rest,w.rate(b),b.e.c,+(b.e.type==='Spring'),b.initial,b.initial,0,0])})
+ links:s.beams.map(b=>[b.e.a,b.e.b,b.rest,w.rate(b),b.e.c,b.initial,+(b.e.type==='Spring'),b.initial,0,0])})
  let snapshot
  worker.onmessage=e=>snapshot=e.data
  w.draw.push(()=>{
@@ -451,4 +451,30 @@ add('thread','Independent chassis comparison',w=>{
  })
  w.clean.push(()=>{worker.terminate();mesh.removeFromParent();geo.dispose();mesh.material.dispose()})
 })
+add('debug','Native solver inspector',w=>{
+ const core=w.native31,solve=w.solve
+ let batches=0,failed=0,peak=0,at=-1,last=null
+ w.solve=(s,h)=>{
+ if(!solve(s,h)){failed++;return false}
+ batches++
+ const lambda=new Float64Array(core.memory.buffer,core.links(),10*s.beams.length)
+ if(s===w.driver()){
+ last={tick:w.steps,h,nodes:s.nodes.length,beams:s.beams.length}
+ for(let j=0;j<s.beams.length;j++){
+ const force=Math.abs(lambda[j*10+8])/(h*h)
+ if(force>peak){peak=force;at=j}
+ }
+ }
+ return true
+ }
+ w.draw.push(()=>w.stats.debug='C++ batches '+batches+' · JS fallback '+failed+' · peak beam '+at+' · '+Math.round(peak)+' N')
+ w.action('Reset peaks',()=>{peak=0;at=-1})
+ w.action('Dump solver',()=>{
+ const s=w.driver()
+ if(!s)return
+ const record={last,batches,failed,peak,at,hash:stamp(w),nodes:s.nodes.map(u=>[...u.p.toArray(),...u.v.toArray(),u.w]),constraints:s.beams.map(b=>[b.e.a,b.e.b,b.rest,b.lambda,b.broken])}
+ const a=document.createElement('a');a.download='Relay-solver.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(record)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ })
+},['native'])
 // extensions
