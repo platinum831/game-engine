@@ -442,4 +442,46 @@ systems.push({
  },
  tick(w){w.stats.mesh='Nav triangles '+w.grid.length*2+(w.nav.visible?' visible':' hidden')}
 })
+function pathTo(w,p,goal,exclude=()=>false){
+ const closest=point=>w.grid.reduce((a,v)=>exclude(v)?a:!a||dist(point,v)<dist(point,a)?v:a,null)
+ const start=closest(p),end=closest(goal)
+ if(!start||!end)return []
+ const queue=[start],parent=new Map([[start,null]])
+ for(const node of queue){
+  if(node===end){
+   const result=[]
+   for(let v=node;v;v=parent.get(v))result.push(v)
+   return result.reverse()
+  }
+  for(const v of node.links)if(!parent.has(v)&&!exclude(v)){parent.set(v,node);queue.push(v)}
+ }
+ return []
+}
+function gps(w){
+ const points=w.destination?pathTo(w,w.driver().mesh.position,w.destination,w.exclude):[]
+ w.route=points
+ w.line.geometry.dispose()
+ w.line.geometry=new T.BufferGeometry().setFromPoints(points.map(v=>new V(v.x,v.y+.11,v.z)))
+ w.line.visible=points.length>1
+ w.gpsNext=w.time+.65
+}
+systems.push({
+ init(w){
+  w.line=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x31e9ff}))
+  w.line.visible=false;w.root.add(w.line)
+  const origin=w.g.course28?new V():w.driver().mesh.position.clone()
+  for(const [label,x,z] of [['GPS north',0,-22],['GPS east',20,0],['GPS west',-20,0]]){
+   w.action(label,()=>{w.destination=origin.clone().add(new V(x,0,z));gps(w)})
+  }
+  w.action('End route',()=>{w.destination=null;gps(w)})
+ },
+ tick(w){
+  if(!w.destination){w.stats.gps='';return}
+  if(w.time>=w.gpsNext)gps(w)
+  const r=w.route,a=r[0],b=r[Math.min(3,r.length-1)]
+  if(!a){w.stats.gps='GPS · no path';return}
+  const heading=Math.abs(b.x-a.x)>Math.abs(b.z-a.z)?b.x>a.x?'east':'west':b.z>a.z?'south':'north'
+  w.stats.gps=r.length<2?'GPS · arrived':'GPS · '+heading+' · '+(r.length-1)*2+' m'
+ }
+})
 // extensions

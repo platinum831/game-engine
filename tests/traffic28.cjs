@@ -27,6 +27,7 @@ cases.push(async()=>{await act('Dispatch emergency');await check(/Emergency car 
 cases.push(async()=>{await act('Report crash');await check(/road closed/);await check(/Car 1 · Closure/);await act('Clear road');await check(/Road open/)})
 cases.push(async()=>{await check(/Normal · moving fleet 2/);await act('Traffic density');await check(/Light · moving fleet 1/);await check(/Car 2 · Parked/);await act('Traffic density');await check(/Adaptive · moving fleet 2/)})
 cases.push(async()=>{await act('Navigation mesh');await check(/Nav triangles [1-9]\d{2,} visible/);await act('Navigation mesh');await check(/triangles \d+ hidden/)})
+cases.push(async()=>{await act('GPS north');await check(/GPS · \w+ · [1-9]\d+ m/);await act('GPS east');await check(/GPS · \w+ · [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
