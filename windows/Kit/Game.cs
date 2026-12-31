@@ -18,6 +18,15 @@ namespace Relay {
   string url;
   public Game(bool check){
    test=check;expectScore=Environment.GetCommandLineArgs().Contains("--expect-score");Text="Relay Game";Width=1200;Height=760;
+   view.KeyDown+=(sender,e)=>{
+    if(e.KeyCode==Keys.F11){
+     bool enter=FormBorderStyle!=FormBorderStyle.None;
+     WindowState=FormWindowState.Normal;
+     FormBorderStyle=enter?FormBorderStyle.None:FormBorderStyle.Sizable;
+     if(enter)WindowState=FormWindowState.Maximized;
+     e.Handled=true;
+    }
+   };
    view.Dock=DockStyle.Fill;Controls.Add(view);Shown+=Launch;
   }
   async void Launch(object sender, EventArgs args){

@@ -1,0 +1,50 @@
+import {zipSync,unzipSync,strToU8,strFromU8} from './package/examples/jsm/libs/fflate.module.js'
+const tools=[],hooks=[]
+function save(name,data){
+ const a=document.createElement('a')
+ a.download=name;a.href=URL.createObjectURL(new Blob([data]))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function pack(files){return zipSync(Object.fromEntries(Object.entries(files).map(([k,v])=>[k,typeof v==='string'?strToU8(v):v])),{level:5})}
+export function edit(g,apply,build){
+ const d=document.createElement('dialog')
+ d.id='publish24'
+ d.innerHTML=`<style>
+ #publish24{background:#102331;color:#def0fa;border:1px solid #466576;width:min(780px,94vw);padding:18px;border-radius:14px;max-height:88vh;overflow:auto}
+ #publish24 article{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #publish24 section{padding:10px;background:#1d3748;border-radius:7px;min-width:0}
+ #publish24 label{display:flex;gap:6px;align-items:center;margin:5px;color:#e2f1fb}
+ #publish24 input,#publish24 select{width:145px;max-width:100%;margin-left:auto}
+ #publish24 input[type=checkbox]{width:16px;margin:0;accent-color:#7ee4c0}
+ #publish24 textarea{width:100%;height:100px;font:13px monospace}
+ #publish24 button{margin:4px}#publish24 footer{position:sticky;bottom:0;background:#102331}
+ #publish24 output{color:#ffca85}
+ </style><h2>Publish game</h2><p>Save settings before using regular Export. Package buttons use the current form. Test your game on each target.</p>
+ <article><section><b>Windows x64</b><p>Select your trusted Runtime24.zip from Relay for the WebView2 desktop player. F11 toggles full screen.</p><input id="kit24" type="file" accept=".zip"><button id="windows24">Windows ZIP</button></section>
+<!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
+ document.body.append(d)
+ const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
+ const fields=[...d.querySelectorAll('[name]')]
+ for(const e of fields)if(g.publish24?.[e.name]!=null)e[e.type==='checkbox'?'checked':'value']=g.publish24[e.name]
+ const read=()=>{
+  if(fields.some(e=>!e.reportValidity()))throw Error('Check the fields')
+  return Object.fromEntries(fields.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value]))
+ }
+ const html=()=>{const h=build({...g,publish24:read()});if(!h)throw Error('Check player');return h}
+ const action=(id,fn)=>q('#'+id).onclick=async()=>{try{say('');await fn()}catch(e){say(e.message)}}
+ for(const tool of tools)tool({d,q,g,read,say,action,html})
+ action('back24',()=>d.close())
+ action('apply24',()=>{apply(read());d.close()})
+ d.onclose=()=>d.remove();d.showModal()
+}
+export async function boot(g,api){
+ if(!g.publish24)return
+ for(const fn of hooks)await fn(g.publish24,api,g)
+}
+tools.push(({q,action,html})=>action('windows24',async()=>{
+ const f=q('#kit24').files[0];if(!f||f.size>32000000)throw Error('Select Runtime24.zip')
+ const files=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:e=>e.originalSize<16000000})
+ for(const k of ['Game.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','LICENSE.txt','NOTICE.txt'])if(!files[k])throw Error('Missing '+k)
+ save('Windows.zip',pack({...files,'Game.html':html()}))
+}))
+// tools

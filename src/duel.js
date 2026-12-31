@@ -246,9 +246,9 @@ click('export',()=>publish(false))
 import {addProtectedExport} from './protect.mjs'
 if(!standalone)addProtectedExport($('export'),exportPage,download)
 function publish(exe){const html=exportPage();if(html)download(html,'html')}
-function exportPage(){
+function exportPage(source=g){
 if(scenes(g).some(s=>!s.objects.some(o=>o.role==='Player')))return alert('Every scene needs a player.')
-const output=dev20.buildProfile(g)
+const output=dev20.buildProfile(source?.objects?source:g)
 let page=template.cloneNode(true);page.querySelector('canvas')?.remove();page.querySelector('title').textContent=output.title;page.querySelector('#data').textContent=JSON.stringify(output).replaceAll('<','\\u003c');
 let html='<!doctype html>'+page.outerHTML
 return html}
@@ -1065,6 +1065,10 @@ const garage22=document.createElement('button')
 garage22.id='garage22';garage22.textContent='Vehicles';townButton.after(garage22)
 const labsButton=document.createElement('button')
 labsButton.id='labsButton23';labsButton.textContent='Labs';garage22.after(labsButton)
+import * as publish24 from './publish24.mjs'
+const publishButton=document.createElement('button')
+publishButton.id='publishButton24';publishButton.textContent='Publish';labsButton.after(publishButton)
+publishButton.onclick=()=>publish24.edit(g,c=>{checkpoint();g.publish24=c},exportPage)
 labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
  checkpoint()
  if(range){
@@ -3604,4 +3608,4 @@ const playTools=gameplay({
 
 })
 let loading20
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()

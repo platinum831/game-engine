@@ -1,0 +1,36 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),url=require('url')
+;(async()=>{
+ const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950},deviceScaleFactor:.6}),errors=[]
+ p.on('dialog',d=>d.accept());p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.setDefaultTimeout(15000)
+ const el=s=>p.locator(s),click=id=>el('#'+id).click(),field=name=>el('#publish24 [name='+name+']')
+ const folder=fs.mkdtempSync(path.join(require('os').tmpdir(),'relay24-'))
+ const download=async id=>{
+  const event=p.waitForEvent('download');await click(id)
+  return fs.readFileSync(await (await event).path())
+ }
+ const open=async(bytes,dir=folder)=>{
+  const f=path.join(dir,'Game.html');fs.writeFileSync(f,bytes)
+  await p.goto(url.pathToFileURL(f).href)
+ }
+ const game=async()=>{await click('apply24');await open(await download('export'))}
+ const moving=()=>p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
+ const drive=async()=>{await p.keyboard.down('w');await moving();await p.keyboard.up('w')}
+ const cases=[]
+cases.push(async()=>{await el('#kit24').setInputFiles(path.resolve('windows/Runtime24.zip'))
+ const archive=await download('windows24'),files=unzipSync(archive)
+ for(const k of ['Game.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll'])assert.deepEqual(Buffer.from(files[k]),fs.readFileSync('windows/Runtime24/'+k))
+ await open(files['Game.html']);await drive()
+ if(process.env.WIN24)fs.writeFileSync(process.env.WIN24,archive)})
+// cases
+ for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
+  await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)
+  await click('fresh');await click('perf19');await click('range19');await click('publishButton24')
+  await test();assert.deepEqual(errors,[]);console.log('Publishing',i+1,'passed')
+  await p.goto('about:blank')
+ }
+ }finally{await browser.close()}
+})()
