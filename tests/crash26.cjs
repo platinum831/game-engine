@@ -20,6 +20,7 @@ cases.push(async()=>{await act('Impulse rail');await check(/Adjacent stressed be
 cases.push(async()=>{await act('Toggle rear ballast');await check(/CG shift [1-9]\d{2,} mm/);await act('Toggle rear ballast');await check(/CG shift \d{1,2} mm/)})
 cases.push(async()=>{await act('Load crush zone');await check(/absorbed [1-9]/)})
 cases.push(async()=>{await act('Mount impact');await check(/Engine [1-9]\d+ mm torn · Gearbox [1-9]\d+ mm torn/)})
+cases.push(async()=>{await act('Overload mount');await check(/Mount failures [1-9].*severed [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

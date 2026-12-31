@@ -251,4 +251,32 @@ modules.push({
  },
  read:d=>d.pack.map(p=>p.name+' '+Math.round(p.peak*1000)+' mm'+(p.torn?' torn':'')).join(' · ')
 })
+modules.push({
+ init(d){
+  d.mounts=[]
+  for(const u of d.s.hubs){
+   const links=d.s.beams.filter(b=>(b.a===u||b.b===u)&&['Arm','Spring'].includes(b.e.type))
+   const joint=links.find(b=>b.e.type==='Spring')||links[0]
+   if(!joint)continue
+   const anchor=joint.a===u?joint.b:joint.a
+   const attachments=d.s.beams.filter(b=>(b.a===anchor||b.b===anchor)&&(b.a.n.hub||b.b.n.hub))
+   d.mounts.push({u,anchor,attachments,damage:0})
+  }
+ },
+ label:'Overload mount',
+ test(d){const m=d.mounts.find(m=>!m.failed);if(m)m.pulse=140000},
+ step(d,dt){
+  for(const m of d.mounts){
+   if(m.failed)continue
+   const force=m.attachments.reduce((f,b)=>f+(b.broken?0:Math.abs(b.force||0)),m.pulse||0)
+   m.pulse=0
+   m.damage+=dt*Math.max(0,force/30000-1)**3
+   if(m.damage<1&&force<110000&&m.anchor.active)continue
+   m.failed=true
+   for(const b of m.attachments)b.failure25='Mount pulled out'
+   m.u.toe25=(m.u.toe25||0)+Math.sign(m.u.n.x)*.24
+  }
+ },
+ read:d=>'Mount failures '+d.mounts.filter(m=>m.failed).length+' · severed '+d.mounts.filter(m=>m.failed).flatMap(m=>m.attachments).filter(b=>b.broken).length
+})
 // extensions
