@@ -21,6 +21,10 @@ export function configure(old={},save){
  l.append(input);d.querySelector('div').append(l)
  }
  d.querySelector('div').append('Calibration values are examples. Enter your own level-road measurements.')
+ const budget=document.createElement('label')
+ budget.innerHTML='Physics budget · ms per frame <input name="budgetMs" type="number" min="1" max="50" required>'
+ budget.lastChild.value=old.budgetMs??8
+ d.querySelector('div').append(budget)
  // fields
  d.querySelector('button').onclick=()=>d.close()
  d.querySelector('#apply31').onclick=()=>{
@@ -375,5 +379,13 @@ add('fleet','Fleet sweep and prune',w=>{
  return pairs.map(row=>row.sort((a,b)=>a-b))
  }
  w.draw.push(()=>w.stats.fleet='Fleet sweep '+w.fleet.length+' vehicles · culled '+culled+' · overlap checks '+tests)
+})
+add('budget','Frame time budget',w=>{
+ let deferred=0,lost=0
+ w.defer31=(ms,acc)=>{
+ if(ms<w.cfg.budgetMs)return false
+ deferred++;lost+=Math.max(0,acc-.25);return true
+ }
+ w.draw.push(()=>w.stats.budget='Budget '+w.cfg.budgetMs+' ms · deferred '+deferred+' · discarded '+lost.toFixed(3)+' s')
 })
 // extensions

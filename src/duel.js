@@ -243,7 +243,11 @@ if(standalone){publish24.localize($('hud'));publish24.caption(rig,pad.brake||key
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
-if(running&&mode30!=="pause")playTools.tick();if(running&&mode30!=="pause"&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
+if(running&&mode30!=="pause")playTools.tick();if(running&&mode30!=="pause"&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;let steps31=0
+while(acc>=fixed){
+ if(steps31&&perf?.defer31?.(performance.now()-t0,acc)){acc=Math.min(acc,.25);break}
+ step(fixed);acc-=fixed;steps31++
+}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
 if(perf?.skip?.(now)){return}
 if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();try{renderViews();publish24.sides?.()}finally{perf?.after.forEach(fn=>fn())}sampleFrame(delta,t1-t0,performance.now()-t1)}
 click('play',()=>running?stop():start())

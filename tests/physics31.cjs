@@ -28,6 +28,7 @@ cases.push(async()=>{await wait(/Recorded ticks [1-9]\d/);await act('Replay from
 cases.push(async()=>{await act('Run three tests');await wait(/Suite complete/);for(const label of ['Acceleration','Slalom','Stopping'])await wait(new RegExp(label+' .*p95'))})
 cases.push(async()=>{await wait(/Calibrated 1537 kg · effective μ 0.787/)})
 cases.push(async()=>{await wait(/Fleet sweep 8 vehicles · culled [1-9]/)})
+cases.push(async()=>{await wait(/Budget 8 ms · deferred \d+/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
