@@ -1195,7 +1195,7 @@ function begin19(){
  drivers28=traffic28.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample})
  district21=living21.start({g,scene,player,fleet,driver:()=>rig,ground:groundSample,keys:()=>keys})
  perf=runtime19.start(g.runtime19,{g,scene,sun,camera,renderer,meshes,worldGroup,fleet,rate:sectionRate,player:()=>player,driver:()=>rig,ground:groundSample,
-  reset,controls:()=>keys,pad31:()=>pad,setPad31:value=>pad=value,
+  reset,paused31:()=>mode30==="pause"||playTools.paused||pausedRig||studio29.paused(),controls:()=>keys,pad31:()=>pad,setPad31:value=>pad=value,
   reload(){for(const {m,rb} of tiles.values()){if(rb)sim.removeBody(rb);release(m)}tiles.clear();lastTile='';stream()},
   impulse(x,y,z){if(car){body.velocity.x+=x;body.velocity.y+=y;body.velocity.z+=z}
    if(rig)for(const u of rig.nodes){u.v.x+=x;u.v.y+=y;u.v.z+=z}}

@@ -388,4 +388,67 @@ add('budget','Frame time budget',w=>{
  }
  w.draw.push(()=>w.stats.budget='Budget '+w.cfg.budgetMs+' ms · deferred '+deferred+' · discarded '+lost.toFixed(3)+' s')
 })
+// Worker-owned comparison chassis. The renderer only consumes position snapshots.
+function chassisThread(){
+ let core,p,b,x,v,links,n,h=1/240,steps=0,paused=false,gas=0
+ self.onmessage=e=>{
+ const msg=e.data
+ if(msg.drive!=null){gas=msg.drive;paused=msg.pause;return}
+ core=new WebAssembly.Instance(new WebAssembly.Module(msg.bytes)).exports
+ x=msg.nodes;n=x.length;links=msg.links;v=x.map(()=>[0,0,0])
+ p=new Float64Array(core.memory.buffer,core.positions(),350*7)
+ b=new Float64Array(core.memory.buffer,core.links(),3200*10)
+ links.forEach((row,i)=>b.set(row,i*10))
+ let last=performance.now(),debt=0
+ setInterval(()=>{
+ const now=performance.now();debt+=Math.min(.05,(now-last)*.001);last=now
+ if(paused){debt=0;return}
+ while(debt>=h){
+ debt-=h
+ for(let i=0;i<n;i++){
+ v[i][1]-=9.81*h
+ if(x[i][1]<=x[i][4]+.001)v[i][2]-=gas*6*h
+ p.set(x[i].slice(0,3),7*i);p.set(v[i],7*i+3);p[7*i+6]=x[i][3]
+ }
+ core.predict(n,h)
+ for(let i=0;i<n;i++)p.set(x[i].slice(0,3),7*i+3)
+ for(let j=0;j<links.length;j++)b[j*10+8]=0
+ core.solve(n,links.length,h)
+ for(let i=0;i<n;i++){
+ p[7*i+1]=Math.max(p[7*i+1],x[i][4])
+ for(let k=0;k<3;k++){
+ const next=p[7*i+k]
+ v[i][k]=.999*(next-x[i][k])/h;x[i][k]=next
+ }
+ }
+ steps++
+ }
+ self.postMessage({steps,x:x.map(a=>a.slice(0,3))})
+ },1000/60)
+ }
+}
+add('thread','Independent chassis comparison',w=>{
+ const s=w.driver()
+ if(!s||s.nodes.length>350||s.beams.length>3200){w.stats.thread='Comparison requires ≤350 nodes and ≤3200 beams';return}
+ const url=URL.createObjectURL(new Blob(['('+chassisThread.toString()+')()'],{type:'text/javascript'}))
+ const worker=new Worker(url);URL.revokeObjectURL(url)
+ const geo=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array(s.nodes.length*3),3)
+ geo.setAttribute('position',points);geo.setIndex(s.beams.flatMap(b=>[b.e.a,b.e.b]))
+ const mesh=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x33ffe2,transparent:true,opacity:.7}))
+ mesh.frustumCulled=false;mesh.visible=false;mesh.position.x=2.6;w.scene.add(mesh)
+ worker.postMessage({bytes:Uint8Array.from(atob(wasm),c=>c.charCodeAt(0)),
+ nodes:s.nodes.map(u=>[...u.p.toArray(),u.w,u.n.r+w.ground(u.p.x,u.p.z)]),
+ links:s.beams.map(b=>[b.e.a,b.e.b,b.rest,w.rate(b),b.e.c,+(b.e.type==='Spring'),b.initial,b.initial,0,0])})
+ let snapshot
+ worker.onmessage=e=>snapshot=e.data
+ w.draw.push(()=>{
+ const keys=w.controls()
+ worker.postMessage({drive:Number(!!keys.KeyW)-Number(!!keys.KeyS),pause:w.paused31()})
+ if(!snapshot)return
+ snapshot.x.forEach((a,i)=>points.setXYZ(i,...a));points.needsUpdate=true;mesh.visible=true
+ w.stats.thread='Worker chassis · '+snapshot.steps+' steps @ 240 Hz'
+ snapshot=null
+ })
+ w.clean.push(()=>{worker.terminate();mesh.removeFromParent();geo.dispose();mesh.material.dispose()})
+})
 // extensions
