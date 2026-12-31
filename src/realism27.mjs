@@ -368,4 +368,22 @@ systems.push({
  load(d,x){if(x.clutch)[d.temp,d.s.clutchWear]=x.clutch},
  read:d=>'Clutch '+Math.round(d.temp)+' °C · grip '+Math.round(d.bite*100)+'% · wear '+Math.round(100*(d.s.clutchWear||0))+'%'
 })
+systems.push({
+ init(d){d.prev=d.s.vel.clone();d.slosh=d.corner=d.scuff=0;d.pressure=1},
+ actions:{'Sustained corner':d=>d.corner=2},
+ step(d,dt){
+  const s=d.s
+  const lateral=d.corner>0?14:s.vel.clone().sub(d.prev).dot(s.side)/dt
+  d.prev.copy(s.vel);d.corner-=dt
+  d.slosh+=(clamp(lateral/9.81,-2,2)-d.slosh)*(1-Math.exp(-dt*4))
+  const cover=clamp(s.d25.oil/4.5-Math.abs(d.slosh)*.93,0,1)
+  d.pressure+=(Math.min(1,cover*3)-d.pressure)*(1-Math.exp(-dt*6))
+  d.scuff=clamp(d.scuff+Math.max(0,.38-d.pressure)*dt*(s.rpm/5000),0,1)
+  s.perWheel*=clamp(.42+.58*d.pressure-d.scuff,0,1)
+  if(d.scuff>=1)s.d25.seized=true
+ },
+ save(d,x){x.scoring=d.scuff},
+ load(d,x){d.scuff=x.scoring||0},
+ read:d=>'Oil pickup '+Math.round(d.pressure*100)+'%'+(d.pressure<.38?' starved':' supplied')
+})
 // extensions
