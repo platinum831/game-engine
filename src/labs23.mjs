@@ -15,6 +15,7 @@ export function edit(old,save){
  <article>${labs.map(l=>'<label><input type="checkbox" name="'+l.id+'">'+l.title+'</label>').join('')}
  <label>Rotor start °C<input name="temp" type="number" min="20" max="900" required value="25"></label>
 <label>Battery Ah<input type="number" name="capacity" value="52" min="1" max="250" required></label>
+<label>Coupon<select name="alloy"><option>Steel</option><option>Aluminum</option><option>Concrete</option></select></label><label>Section mm²<input name="area" type="number" min="1" max="10000" value="100" required></label>
 <!-- fields --></article>
  <button id="all23">Select all</button><button id="none23">Clear</button><button id="cancel23">Cancel</button><button id="apply23">Apply</button><button id="range23">New test lane</button>`
  const inputs=[...d.querySelectorAll('[name]')]
@@ -128,6 +129,28 @@ lab('electric','Electrical lab',w=>{
   soc=clamp(soc+((source>13?24:0)-amps)*dt/3600/(w.c.capacity||52),0,1)
   if(!wire||bus<10.4)w.torque=0
   w.stats.electric='Battery '+(soc*100).toFixed(2)+'% · '+bus.toFixed(1)+' V · '+amps.toFixed(1)+' A\nFuse '+(fuse?'closed':'blown')+' · '+(short?'short':'normal')+' · ignition '+(wire&&bus>=10.4?'on':'off')+'\nAlternator '+(alternator?'connected':'off')+' · lamps '+(lights?'on':'off')
+ })
+})
+function beamLoad(s){
+ let force=0
+ for(const b of s.beams)if(!b.broken&&Math.abs(b.force)>Math.abs(force))force=b.force
+ return force
+}
+lab('material','Material testing',w=>{
+ const [E,yieldAt,tension,compression]={Steel:[200000,250,440,490],Aluminum:[69000,150,260,275],Concrete:[30000,3,4,35]}[w.c.alloy]||[200000,250,440,490]
+ const area=w.c.area||100
+ let direction=0,load=0,broken=false
+ function reset(d){direction=d;load=0;broken=false}
+ w.action('Pull',()=>reset(1));w.action('Compress',()=>reset(-1));w.action('Live beam',()=>reset(0))
+ w.ticks.push(dt=>{
+  if(!broken){
+   if(direction)load+=dt*direction*area*(direction>0?tension:compression)*.6
+   else load=beamLoad(w.s)
+  }
+  const stress=load/area,plastic=Math.max(0,Math.abs(stress)-yieldAt)
+  const strain=stress/E+Math.sign(stress)*plastic/(E*.025)
+  broken=broken||stress>=tension||stress<=-compression
+  w.stats.material=(direction<0?'Compression':direction?'Tension':'Live')+' · '+(broken?'Fractured':plastic?'Yielded':'Elastic')+'\n'+(load/1000).toFixed(2)+' kN · '+stress.toFixed(1)+' MPa · '+(100*strain).toFixed(2)+'%'
  })
 })
 // tools
