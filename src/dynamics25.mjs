@@ -69,4 +69,40 @@ systems.push({
  },
  read:d=>'Peak set '+(d.set*1000).toFixed(1)+' mm · plastic work '+d.work.toFixed(1)+' J'
 })
+// Compare front and rear cross-members in the rotating chassis frame.
+systems.push({
+ init(d){
+  const rails=d.s.nodes.filter(u=>!u.n.hub)
+  const ends=[-1,1].map(z=>[-1,1].map(x=>rails.filter(u=>x*(u.n.x-d.s.center.x)>0)
+    .sort((a,b)=>z*(b.n.z-a.n.z))[0]))
+  if(ends.flat().every(Boolean))d.ends=ends
+  d.pulse=d.angle=d.worst=d.fatigue=0
+ },
+ label:'Twist frame',
+ test(d){d.pulse=.18},
+ step(d,dt){
+  if(!d.ends)return
+  const {s}=d
+  const [front,rear]=d.ends.map(([a,b])=>{
+   const v=b.p.clone().sub(a.p)
+   return Math.atan2(v.dot(s.up),v.dot(s.side))-Math.atan2(b.n.y-a.n.y,b.n.x-a.n.x)
+  })
+  const angle=clamp(front-rear,-.6,.6)
+  const cycle=angle*d.angle<0||Math.abs(angle)<Math.abs(d.angle)
+  if(cycle&&Math.abs(d.angle)>.012&&!d.unloading){
+   const loss=Math.min(.25,Math.abs(d.angle)**2*.85)
+   d.fatigue+=loss
+   for(const b of s.beams)if(frame(b)&&Math.abs(b.a.n.z-b.b.n.z)>.35)b.fatigue=(b.fatigue||0)+loss
+  }
+  d.unloading=cycle;d.angle=angle;d.worst=Math.max(d.worst,Math.abs(angle))
+  const torque=(d.pulse>0?1200:0)-angle*4500*Math.max(.2,1-d.fatigue)
+  d.pulse-=dt
+  d.ends.forEach(([a,b],i)=>{
+   if(!a.active||!b.active)return
+   const j=(i?-1:1)*torque*dt/Math.max(.4,b.n.x-a.n.x)
+   a.v.addScaledVector(s.up,-j*a.w);b.v.addScaledVector(s.up,j*b.w)
+  })
+ },
+ read:d=>'Peak twist '+(d.worst*57.296).toFixed(3)+'° · fatigue '+(d.fatigue*100).toFixed(3)+'%'
+})
 // extensions
