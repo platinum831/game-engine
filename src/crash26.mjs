@@ -187,4 +187,23 @@ modules.push({
  },
  read:d=>'CG shift '+Math.round(d.offset*1000)+' mm · active mass '+Math.round(d.s.mass)+' kg'
 })
+export function foldZone(d,b,strain,h){
+ if(b.zone26==null||strain>-.025||b.broken)return
+ const old=b.rest
+ const stroke=clamp(1-old/b.initial,0,.46)
+ b.zone26=stroke<.3?.52:1+(stroke-.3)*10
+ const dx=Math.min(Math.max(0,old-b.initial*.54),(-strain-.025)*h*12*b.initial)
+ b.rest-=dx
+ d.absorbed+=dx*Math.abs(strain)*old*b.e.k*b.zone26
+}
+modules.push({
+ init(d){
+  d.absorbed=0
+  d.zones=d.beams.filter(b=>b.e.type==='Crush')
+  for(const b of d.zones)b.zone26=.85
+ },
+ label:'Load crush zone',
+ test(d){for(const b of d.zones)foldZone(d,b,-.085,.012)},
+ read:d=>'Crush zones '+d.zones.length+' · absorbed '+Math.round(d.absorbed)+' J'
+})
 // extensions
