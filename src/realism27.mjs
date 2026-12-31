@@ -521,4 +521,53 @@ systems.push({
  step(d,dt){for(const p of d.s.d25.parts)collide(d,p,dt)},
  read:d=>'Debris contacts '+d.debrisHits+' · peak impulse '+d.impulse.toFixed(1)+' Ns'
 })
+function hitch(s,toward){
+ const candidates=s.nodes.filter(u=>u.active&&!u.n.hub)
+ return candidates.sort((a,b)=>a.p.distanceToSquared(toward)-b.p.distanceToSquared(toward))[0]
+}
+function tow(d){
+ if(d.line){remove(d.line);d.line=null;d.status='released';return}
+ const s=d.s,target=d.fleet.filter(t=>t!==s).sort((a,b)=>a.mesh.position.distanceToSquared(s.mesh.position)-b.mesh.position.distanceToSquared(s.mesh.position))[0]
+ if(!target||target.mesh.position.distanceTo(s.mesh.position)>30){d.status='no vehicle within 30 m';return}
+ const a=hitch(s,target.mesh.position),b=hitch(target,s.mesh.position)
+ if(!a||!b)return
+ d.pair=[a,b];d.length=a.p.distanceTo(b.p);d.status='attached'
+ d.line=add(d,new T.Line(new T.BufferGeometry().setFromPoints([a.p,b.p]),new T.LineBasicMaterial({color:0xffdf51})))
+ d.line.frustumCulled=false
+}
+function recover(d){
+ const s=d.s,origin=s.mesh.position
+ const q=new T.Quaternion().setFromUnitVectors(s.up,new T.Vector3(0,1,0))
+ let lift=-Infinity
+ for(const u of s.nodes)if(u.active){
+  u.p.sub(origin).applyQuaternion(q).add(origin)
+  const ground=s.d25.ground(u.p.x,u.p.z)
+  lift=Math.max(lift,(Number.isFinite(ground)?ground:0)+u.n.r-u.p.y)
+ }
+ for(const u of s.nodes)if(u.active){
+  u.p.y+=lift+.1;u.old.copy(u.p);u.v.set(0,0,0);u.omega=0
+ }
+ if(d.line)tow(d)
+ d.status='recovered';s.vel.set(0,0,0)
+}
+systems.push({
+ init(d){d.status='ready';d.force=0},
+ actions:{'Attach / release':tow,'Winch':d=>{d.reel=!d.reel},'Recover upright':recover},
+ step(d,dt){
+  d.force=0
+  if(!d.line)return
+  const [a,b]=d.pair
+  const delta=b.p.clone().sub(a.p),distance=delta.length()
+  if(!a.active||!b.active||distance>d.length+3){tow(d);d.status='line broken';return}
+  if(d.reel)d.length=Math.max(1.2,d.length-dt*1.25)
+  const axis=delta.normalize(),speed=b.v.clone().sub(a.v).dot(axis)
+  const tension=d.force=distance>d.length?clamp((distance-d.length)*9000+speed*650,0,14000):0
+  for(const [u,sign] of [[a,1],[b,-1]]){
+   u.own.asleep19=false;u.own.idle19=0
+   u.v.addScaledVector(axis,sign*tension*dt*u.w)
+  }
+  d.line.geometry.setFromPoints([a.p,b.p])
+ },
+ read:d=>'Tow '+d.status+' · '+Math.round(d.force)+' N'+(d.line?' · '+d.length.toFixed(1)+' m':'')
+})
 // extensions

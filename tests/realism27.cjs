@@ -37,6 +37,7 @@ cases.push(async()=>{await p.keyboard.down('w');await check(/Track stamps [1-9].
 cases.push(async()=>{await check(/Water resistance peak [1-9].*intake flooded/)})
 cases.push(async()=>{await act('Ignite engine bay');await check(/Burning zones [23]/);await act('Extinguish');await check(/Burning zones 0/)})
 cases.push(async()=>{await act('Debris strike');await check(/Debris contacts [1-9].*peak impulse [1-9]/)})
+cases.push(async()=>{await act('Attach / release');await check(/Tow attached/);await act('Winch');await check(/Tow attached · [1-9]/);await act('Attach / release');await check(/Tow released/);await act('Recover upright');await check(/Tow recovered/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -66,6 +67,21 @@ cases.push(async()=>{await act('Debris strike');await check(/Debris contacts [1-
   await test();await check(/Panels /)
   assert.doesNotMatch(await p.locator('#live27').innerText(),/NaN|Infinity|undefined/)
   assert.deepEqual(errors,[]);await click('play')
+  if(i===19){
+   await click('publishButton24')
+   await p.setInputFiles('#kit24',require('path').resolve('windows/Runtime24.zip'))
+   const event=p.waitForEvent('download');await click('windows24')
+   const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+   const bytes=fs.readFileSync(await (await event).path())
+   if(process.env.GAME27)fs.writeFileSync(process.env.GAME27,bytes)
+   const file=require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(),'relay27-')),'Game.html')
+   fs.writeFileSync(file,unzipSync(bytes)['Game.html'])
+   await p.goto(require('url').pathToFileURL(file).href)
+   await p.click('#live27 summary');await p.keyboard.down('w')
+   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
+   await p.keyboard.up('w');await act('Attach / release');await check(/Tow attached/);await act('Winch');await check(/Tow attached · [1-9]/)
+   assert.deepEqual(errors,[])
+  }
   console.log('Realism',i+1,'passed')
  }
  }finally{await browser.close()}
