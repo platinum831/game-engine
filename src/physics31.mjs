@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from './package/build/three.module.js'
 import {wasm} from './kernel19.mjs'
 const features=[],add=(id,label,start,needs=[])=>features.push({id,label,start,needs})
 export function configure(old={},save){
@@ -195,7 +195,62 @@ add('faces','Vehicle surface broad phase',w=>{
  }
  w.draw.push(()=>w.stats.faces='Surface tests culled '+skipped)
 },['grid'])
-add('energy','Passive tire energy balance',w=>{
+// Passive XPBD budget. Translation of the center of mass is independent
+// of the spring energy, which depends only on relative positions.
+export function balance(s,h,rate){
+ const center=new T.Vector3(),momentum=new T.Vector3()
+ let mass=0,kinetic=0
+ for(const u of s.nodes){
+ const m=1/u.w
+ center.addScaledVector(u.v,m);mass+=m
+ const v=u.trial31??=new T.Vector3()
+ v.subVectors(u.p,u.old).divideScalar(h)
+ momentum.addScaledVector(v,m)
+ }
+ center.divideScalar(mass);momentum.divideScalar(mass)
+ let trial=0
+ for(const u of s.nodes){
+ kinetic+=.5*u.v.distanceToSquared(center)/u.w
+ u.trial31.sub(momentum)
+ trial+=.5*u.trial31.lengthSq()/u.w
+ }
+ const d=new T.Vector3()
+ function strain(t){
+ let value=0
+ for(const b of s.beams){
+ if(b.broken)continue
+ d.subVectors(b.a.old,b.b.old)
+ if(t)d.addScaledVector(b.a.trial31,t*h).addScaledVector(b.b.trial31,-t*h)
+ const extension=d.length()-b.rest
+ value+=.5*rate(b)*extension*extension
+ }
+ return value
+ }
+ const before=kinetic+strain(0)
+ const energy=t=>trial*t*t+strain(t)
+ let scale=1,after=energy(1)
+ if(after>before+1e-7){
+ let low=0,high=1
+ for(let i=0;i<18;i++){
+ const mid=(low+high)*.5
+ if(energy(mid)>before)high=mid
+ else low=mid
+ }
+ scale=low;after=energy(scale)
+ for(const b of s.beams)b.lambda*=scale
+ }
+ for(const u of s.nodes)u.p.copy(u.old).addScaledVector(center,h).addScaledVector(u.trial31,h*scale)
+ return {before,after,scale}
+}
+add('energy','Chassis and tire energy balance',w=>{
+ let fracture=0,loss=0,excess=0,checks=0
+ w.rupture31=(b,l)=>fracture+=.5*w.rate(b)*(l-b.rest)**2
+ w.balance31=(s,h)=>{
+ if(s.fixture||s.beams.some(b=>!b.broken&&b.e.stroke))return
+ const {before,after}=balance(s,h,w.rate)
+ checks++;loss+=Math.max(0,before-after);excess=Math.max(excess,after-before)
+ }
+ w.draw.push(()=>w.stats.balance='Chassis checks '+checks+' · peak gain '+excess.toFixed(5)+' J · damped '+loss.toFixed(2)+' J · fracture '+fracture.toFixed(2)+' J')
  let heat=0,limited=0
  // Delta K = -s * work + s² * effective inverse mass term.
  // Limit to the stationary point so friction cannot overshoot zero slip.

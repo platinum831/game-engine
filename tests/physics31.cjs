@@ -1,5 +1,19 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
 ;(async()=>{
+ const {balance}=await import('../src/physics31.mjs')
+ const {Vector3}=await import('../src/package/build/three.module.js')
+ for(const [mass,rate] of [[1,0],[2,2000],[10,50000]]){
+ const a={old:new Vector3(),p:new Vector3(-.3,0,0),v:new Vector3(1,0,0),w:1}
+ const b={old:new Vector3(1,0,0),p:new Vector3(1.4,0,0),v:new Vector3(-1,0,0),w:1/mass}
+ const beam={a,b,rest:1,lambda:1}
+ const result=balance({nodes:[a,b],beams:[beam]},.01,()=>rate)
+ assert(result.scale<1&&result.after<=result.before)
+ const va=a.p.x/.01,vb=(b.p.x-1)/.01
+ assert(Math.abs(va+mass*vb-(1-mass))<1e-9)
+ const measured=.5*(va*va+mass*vb*vb+rate*(a.p.distanceTo(b.p)-1)**2)
+ assert(Math.abs(measured-.5*(1+mass))<.003)
+ }
+ console.log('Passive energy and momentum checks passed')
  const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
  try{
  const p=await browser.newPage({viewport:{width:1500,height:950},deviceScaleFactor:.5}),errors=[]
@@ -26,7 +40,7 @@ cases.push(async()=>{await wait(/Stability checks [1-9]\d* · recovered 0/)})
 cases.push(async()=>{await wait(/GPU kinetic [1-9][\d.]* J · verified/)})
 cases.push(async()=>{await wait(/Swept pair checks [1-9]/)})
 cases.push(async()=>{await wait(/Surface tests culled [1-9]/)})
-cases.push(async()=>{await wait(/Tire dissipation [1-9][\d.]* J · limited [1-9]/)})
+cases.push(async()=>{await wait(/Tire dissipation [1-9][\d.]* J · limited [1-9]/);await wait(/Chassis checks [1-9]\d* · peak gain 0.00000 J/)})
 cases.push(async()=>{await wait(/Corner loads N · [1-9]\d* \/ [1-9]/)})
 cases.push(async()=>{await wait(/Cargo 80 kg · rear/);await act('Shift cargo');await wait(/Cargo 80 kg · front/)})
 cases.push(async()=>{await wait(/Vehicle integration 1440 Hz · controls 240 Hz/)})

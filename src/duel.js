@@ -2119,6 +2119,7 @@ let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
 if(e.stroke){let max=(b.maxForce??(e.ramForce??80)*1000)*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
 }
 for(const joint of s.twists)twistStep(joint,h)
+perf?.balance31?.(s,h)
 if(s.fixture)readBench(s)
 for(let u of s.nodes){u.v.subVectors(u.p,u.old).divideScalar(h).clampLength(0,110);collideNode(u,h)}
 }
@@ -2397,7 +2398,7 @@ for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
 let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);if(s.c26){crash26.column(s.c26,b,strain,h);crash26.foldZone(s.c26,b,strain,h)};const failed=b.failure25||jointFailure(b)||tearFailure(b,strain)
-b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
+b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){perf?.rupture31?.(b,l);b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>(b.yield26??b.e.yieldAt)&&b.e.type!=='Spring'&&!b.e.stroke){
 if(s.d25){dynamics25.plastic(s.d25,b,l,h);soften(b);continue}
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)

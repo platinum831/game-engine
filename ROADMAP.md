@@ -4,7 +4,7 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **569** ・ 🟡 Partial **17** ・ 🔵 Planned **133** ・ ⚪ Later **3**
+🟢 Available **570** ・ 🟡 Partial **16** ・ 🔵 Planned **133** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 722 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -824,7 +824,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 <details>
 <summary><strong>31 · Next-generation physics engine</strong> — 20 entries</summary>
 
-[Driving setup and test limits](guides/Physics31.md). Tire energy accounting covers slip and heat. The independent worker solves supported fleet beam batches while the renderer draws. Contact response and special spring fallback stay on the main thread.
+[Driving setup and test limits](guides/Physics31.md). Passive chassis energy checks cover translation, elastic beams, damping and fracture, with separate tire slip heat. Driven actuators and fixtures are outside the passive constraint budget. The independent worker solves supported fleet beam batches while the renderer draws. Contact response and special spring fallback stay on the main thread.
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -836,7 +836,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 | GPU-assisted physics calculations | Next-generation physics engine | 🟢 Available |
 | Continuous collision detection improvements | Next-generation physics engine | 🟢 Available |
 | Spatial collision acceleration | Next-generation physics engine | 🟢 Available |
-| Accurate energy conservation | Next-generation physics engine | 🟡 Partial |
+| Accurate energy conservation | Next-generation physics engine | 🟢 Available |
 | Improved weight transfer | Next-generation physics engine | 🟢 Available |
 | Dynamic mass distribution | Next-generation physics engine | 🟢 Available |
 | High-frequency vehicle simulation | Next-generation physics engine | 🟢 Available |
