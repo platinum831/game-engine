@@ -2001,7 +2001,7 @@ rollStep(s.rollBars??=barsFor(s.beams),h)
 for(let u of s.nodes){
 let n=u.n;u.old.copy(u.p)
 if(s.obj.sledMs)sledPulse(s,u,s.testTime||0,h)
-if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+((s.bilge||0)+(s.tank||0)+1600*(s.machine?.soil||0))/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+.61*r.drag*u.v.length()/s.mass)))
+if(n.hub&&!u.load){u.sx*=.94;u.sy*=.94;u.alpha*=.94;u.slip*=.94}if(!s.fixture)u.v.y-=9.81*h*(1+((s.bilge||0)+(s.tank||0)+1600*(s.machine?.soil||0))/s.mass);else loadBench(s,u,h);u.v.multiplyScalar(Math.max(.9,1-h*(.002+(s.d25&&s.skin.length?0:.61*r.drag*u.v.length()/s.mass))))
 if(s.obj.sealed==='On')u.v.y+=h*s.buoyancy
 if(earth.wet(g,u.p.x)&&u.p.y<wave(u.p.x,u.p.z)){u.v.z+=earth.current(g,u.p.x)*1.5*h;if(s.obj.sealed!=='On')u.v.y+=h*13;u.v.multiplyScalar(1-1.5*h)}
 if(n.hub){

@@ -248,4 +248,29 @@ systems.push({
  },
  read:d=>'Released faces '+d.loose.size+' · debris '+d.parts.length+' · loose nodes '+d.s.detached
 })
+systems.push({
+ init(d){d.wind=d.drag=d.lift=d.side=0},
+ label:'Toggle crosswind',
+ test(d){d.wind=d.wind?0:18},
+ step(d,dt){
+  const s=d.s,total=new T.Vector3(),ab=new T.Vector3(),ac=new T.Vector3(),flow=new T.Vector3()
+  for(const [i,f] of s.skin.entries()){
+   if(f.live===false||d.loose.has(i))continue
+   const {a,b,c}=f
+   const normal=ab.subVectors(b.p,a.p).cross(ac.subVectors(c.p,a.p))
+   const area=normal.length()*.5
+   if(area<1e-6)continue
+   normal.normalize()
+   flow.set(d.wind,0,0).addScaledVector(a.v,-1/3).addScaledVector(b.v,-1/3).addScaledVector(c.v,-1/3)
+   const vn=flow.dot(normal)
+   // Two-sided pressure for user meshes with inconsistent winding.
+   const pressure=.5*1.225*vn*Math.abs(vn)*area*clamp(s.def.drag||.35,.08,1.8)
+   const force=normal.multiplyScalar(clamp(pressure,-12000,12000))
+   total.add(force)
+   for(const u of [a,b,c])u.v.addScaledVector(force,u.w*dt/3)
+  }
+  d.drag=-total.dot(s.forward);d.lift=total.dot(s.up);d.side=total.dot(s.side)
+ },
+ read:d=>'Wind '+d.wind+' m/s · side '+Math.round(d.side)+' N · drag '+Math.round(d.drag)+' N · lift '+Math.round(d.lift)+' N'
+})
 // extensions
