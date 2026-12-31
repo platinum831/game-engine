@@ -311,4 +311,18 @@ modules.push({
  },
  read:d=>'Bearing drag '+Math.round(Math.max(0,...d.s.hubs.map(u=>u.bearingDrag26||0)))+' Nm · seized hubs '+d.s.hubs.filter(u=>u.bearing26>=1).length
 })
+modules.push({
+ label:'Bend tie rod',
+ test(d){const u=d.s.hubs.find(u=>u.n.turn);if(u)u.side26=18},
+ step(d){
+  for(const u of d.s.hubs)if(u.n.turn){
+   const shock=Math.max(u.side26||0,u.impact26*Math.abs(Math.sin(u.steer)),u.bend26*600||0)
+   u.side26=0
+   const peak=Math.max(u.rodHit26||0,shock)
+   u.rodHit26=peak
+   u.rod26=clamp((peak-5)*.013,0,.36)*Math.sign(u.n.x||1)
+  }
+ },
+ read:d=>'Tie rod toe error '+(57.296*Math.max(0,...d.s.hubs.map(u=>Math.abs(u.rod26||0)))).toFixed(1)+'°'
+})
 // extensions
