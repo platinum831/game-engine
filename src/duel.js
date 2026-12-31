@@ -52,16 +52,25 @@ function restore(from,to){if(!from.length||running)return;to.push(g);g=from.pop(
 function click(id,f){$(id).onclick=f}
 function button(parent,text,f){let b=document.createElement('button');b.textContent=text;b.onclick=f;parent.append(b);return b}
 const marked=new Set()
+const folded30=new WeakSet()
 function list(){
  const l=$('list')
  l.replaceChildren()
  for(const obj of marked)if(!g.objects.includes(obj))marked.delete(obj)
- g.objects.forEach((o,i)=>{
+ const ordered=[],seen=new Set(),children=new Map()
+ for(const o of g.objects){if(!children.has(o.parentId))children.set(o.parentId,[]);children.get(o.parentId).push(o)}
+ function visit(o){if(seen.has(o))return;seen.add(o);ordered.push(o);if(o.nodeId)children.get(o.nodeId)?.forEach(visit)}
+ g.objects.filter(o=>!o.parentId).forEach(visit);g.objects.forEach(visit)
+ ordered.forEach(o=>{
+  const i=g.objects.indexOf(o)
+  if(!$('filter').value&&ancestors(o).some(a=>folded30.has(a)))return
   if(!o.name.toLowerCase().includes($('filter').value.toLowerCase()))return
   const line=row(l),box=document.createElement('input')
   box.type='checkbox';box.checked=marked.has(o);box.setAttribute('aria-label','Batch edit '+o.name)
   box.onchange=()=>{if(box.checked)marked.add(o);else marked.delete(o);batchLabel()}
   line.append(box)
+  if(o.nodeId&&children.has(o.nodeId))button(line,folded30.has(o)?'▸':'▾',()=>{if(folded30.has(o))folded30.delete(o);else folded30.add(o);list()}).style.width='28px'
+  line.dataset.role=o.role;line.title=o.role+' · '+o.shape
   const depth=ancestors(o).length,b=button(line,(depth?'↳ ':'◇  ')+o.name,()=>select(i));b.style.paddingLeft=(8+depth*10)+'px';b.classList.toggle('active',idx===i)
  })
  batchLabel()

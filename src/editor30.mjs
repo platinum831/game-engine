@@ -61,4 +61,14 @@ tools.push(({bar,left,right,main})=>{
  }
  $('wide30').addEventListener('click',redraw);addEventListener('resize',redraw);redraw()
 })
+tools.push(()=>{
+ const f=$('filter'),s=node('select',f.parentElement,'<option value="">All scene roles</option>','roles30')
+ f.after(s);s.style.width='100%'
+ const refresh=()=>{for(const line of $('list').children){
+ const role=line.dataset.role
+ if(role&&![...s.options].some(o=>o.value===role))s.add(new Option(role,role))
+ line.style.display=s.value&&s.value!==role?'none':''
+ }}
+ new MutationObserver(refresh).observe($('list'),{childList:true});s.onchange=refresh;refresh()
+})
 // extensions
