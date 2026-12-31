@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 28 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
+Browse the 29 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **506** ・ 🟡 Partial **15** ・ 🔵 Planned **5** ・ ⚪ Later **3**
+🟢 Available **508** ・ 🟡 Partial **15** ・ 🔵 Planned **23** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 529 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 549 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -286,7 +286,7 @@ Partial means a narrower version exists. The 529 entries include overlapping goa
 | Save-game framework | Gameplay | 🟢 Available |
 | Achievements and progression | Gameplay | 🟢 Available |
 | Visual scripting graphs | AI & scripting | 🟡 Partial |
-| Built-in C# editor | AI & scripting | 🔵 Planned |
+| Built-in C# editor | AI & scripting | 🟢 Available |
 | Script autocomplete | AI & scripting | 🔵 Planned |
 | Live debugging and breakpoints | AI & scripting | 🔵 Planned |
 | Navigation meshes | AI & scripting | 🟢 Available |
@@ -760,5 +760,33 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Dynamic route recalculation | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | AI obstacle avoidance | Advanced AI, traffic and driving intelligence | 🟢 Available |
 | AI convoy and vehicle-following systems | Advanced AI, traffic and driving intelligence | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>29 · Professional scripting, modding and developer tools</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Built-in C# editor | Professional scripting, modding and developer tools | 🟢 Available |
+| Script autocomplete | Professional scripting, modding and developer tools | 🔵 Planned |
+| Live debugging and breakpoints | Professional scripting, modding and developer tools | 🔵 Planned |
+| Syntax highlighting and error detection | Professional scripting, modding and developer tools | 🔵 Planned |
+| Hot reloading scripts | Professional scripting, modding and developer tools | 🔵 Planned |
+| Visual scripting node editor | Professional scripting, modding and developer tools | 🔵 Planned |
+| Custom vehicle behavior scripts | Professional scripting, modding and developer tools | 🔵 Planned |
+| Scriptable vehicle physics | Professional scripting, modding and developer tools | 🔵 Planned |
+| Mod creation toolkit | Professional scripting, modding and developer tools | 🔵 Planned |
+| Mod creation and loading | Professional scripting, modding and developer tools | 🔵 Planned |
+| Vehicle mod importer | Professional scripting, modding and developer tools | 🔵 Planned |
+| Custom map importer | Professional scripting, modding and developer tools | 🔵 Planned |
+| Mod dependency management | Professional scripting, modding and developer tools | 🔵 Planned |
+| Mod compatibility checking | Professional scripting, modding and developer tools | 🔵 Planned |
+| Plugin marketplace | Professional scripting, modding and developer tools | 🔵 Planned |
+| Mod packaging and exporting | Professional scripting, modding and developer tools | 🔵 Planned |
+| Live vehicle physics inspector | Professional scripting, modding and developer tools | 🔵 Planned |
+| Real-time performance profiler | Professional scripting, modding and developer tools | 🔵 Planned |
+| Automated driving simulation tests | Professional scripting, modding and developer tools | 🔵 Planned |
+| In-engine developer console | Professional scripting, modding and developer tools | 🔵 Planned |
 
 </details>

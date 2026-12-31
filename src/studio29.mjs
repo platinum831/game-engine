@@ -1,0 +1,117 @@
+import {zipSync,unzipSync,strToU8,strFromU8} from './package/examples/jsm/libs/fflate.module.js'
+const tools=[],systems=[]
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
+function download(name,bytes){
+ const a=document.createElement('a')
+ a.download=name;a.href=URL.createObjectURL(new Blob([bytes]));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function button(parent,id,label,fn){
+ const b=document.createElement('button')
+ b.id=id;b.textContent=label;b.type='button';b.onclick=fn;parent.append(b);return b
+}
+export function edit(api){
+ const d=document.createElement('dialog')
+ d.id='studio29'
+ d.innerHTML=`<style>
+ #studio29{width:min(960px,94vw);max-height:90vh;overflow:auto;background:#0d1d2c;color:#e2f3ff;border:1px solid #476675;border-radius:12px;padding:18px}
+ #studio29 header,#studio29 footer{position:sticky;display:flex;align-items:center;gap:8px;background:#0d1d2c;padding:8px;z-index:3;height:auto;inset:auto}
+ #studio29 header{top:-18px}#studio29 footer{bottom:-18px}
+ #studio29 section{margin:10px 0;padding:12px;background:#192e3e;border-radius:8px}
+ #studio29 button,#dev29 button{margin:3px;padding:6px 10px}
+ #studio29 textarea,#dev29 textarea{display:block;box-sizing:border-box;width:100%;min-height:180px;white-space:pre;tab-size:4;background:#091521;color:#c8f6e5;font:14px/1.5 Consolas,monospace;padding:10px}
+ #studio29 input,#studio29 select{width:auto;max-width:100%}
+ #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
+ #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
+ </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><!-- fields --></main>
+ <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
+ const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
+ q('enable29').checked=cfg.enabled??true
+ const save=[],note=s=>d.querySelector('output').textContent=s
+ const action=(id,fn)=>q(id).onclick=async()=>{try{await fn()}catch(e){note(e.message)}}
+ const ctx={...api,d,cfg,q,note,action,save}
+ for(const tool of tools)tool(ctx)
+ action('apply29',async()=>{
+  cfg.enabled=q('enable29').checked
+  for(const fn of save)await fn()
+  await api.apply(cfg,ctx)
+  d.close()
+ })
+ q('cancel29').onclick=()=>d.close()
+ d.onclose=()=>d.remove()
+ d.onkeydown=e=>e.stopPropagation()
+ document.body.append(d);d.showModal()
+}
+let session
+export function close(){
+ if(!session)return
+ for(const fn of session.cleanup)fn()
+ session.panel.remove();session=null
+}
+export function start(api){
+ close()
+ const cfg=api.g.studio29
+ if(!cfg?.enabled)return
+ const panel=document.createElement('details')
+ panel.id='dev29';panel.open=true
+ panel.style.cssText='position:fixed;right:12px;top:14%;max-height:68vh;overflow:auto;width:min(375px,85vw);padding:12px;border-top:3px solid #78e7bf;background:#0c1e2ff5;color:white;z-index:95;font:13px/1.6 system-ui'
+ panel.innerHTML='<summary style="cursor:pointer">Developer · 29</summary><div style="white-space:pre-wrap"></div>'
+ document.body.append(panel)
+ const w=session={...api,cfg,panel,stats:{},cleanup:[],time:0,next:0,paused:false,
+ action:(id,label,fn)=>button(panel,id,label,()=>{fn();render(w)})}
+ for(const m of systems)m.init?.(w)
+ render(w)
+}
+function render(w){w.panel.querySelector('div').textContent=Object.values(w.stats).filter(Boolean).join('\n')}
+export function paused(){return session?.paused}
+export function tick(dt){
+ const w=session
+ if(!w||w.paused)return
+ w.dt=dt;w.time+=dt;w.s=w.driver()
+ for(const m of systems)m.tick?.(w)
+ if(w.paused||w.time>=w.next){w.next=w.time+.08;render(w)}
+}
+const template=`using Relay;
+public class Drive : Plugin {
+    public override void Tick(State s, Output output) {
+        if (s.time < 10) output.message = "Ready";
+    }
+}`
+tools.push(({q,cfg,g,save,action,note})=>{
+ const src=q('source29')
+ src.value=g.csSource??cfg.source??template
+ action('cs29',()=>download('Drive.cs',src.value))
+ q('loadCS29').onchange=async e=>{
+  const file=e.target.files[0]
+  if(file){src.value=await file.text();src.dispatchEvent(new Event('input'));note('Loaded '+file.name)}
+ }
+ save.push(()=>cfg.source=src.value)
+})
+function state(w){
+ const p=w.player().position
+ return {time:w.time,dt:w.dt,x:p.x,y:p.y,z:p.z,score:w.score(),damage:w.s?.damage||0,speed:w.s?.speed||0}
+}
+function condition(s,key,op,n){
+ const v=s[key]
+ return !key||({'<':v<n,'>':v>n,'<=':v<=n,'>=':v>=n,'==':v===n,'!=':v!==n})[op]
+}
+function compile(src){
+ const rules=[]
+ for(const [i,line] of src.split('\n').entries()){
+  const m=line.trim().match(/^(?:if\s*\(\s*s\.(time|dt|x|y|z|damage|score)\s*(<=|>=|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)\s*\)\s*)?output\.message\s*=\s*"([^"]*)"\s*;$/)
+  if(m)rules.push({line:i+1,key:m[1],op:m[2],n:+m[3],text:m[4]})
+ }
+ return rules
+}
+systems.push({
+ init(w){w.rules=compile(w.cfg.source||'');w.stats.script='Browser preview · '+w.rules.length+' rules'},
+ tick(w){
+  const s=state(w)
+  for(const r of w.rules)if(condition(s,r.key,r.op,r.n)){
+   // breakpoint
+   w.stats.message=r.text
+  }
+ }
+})
+// extensions

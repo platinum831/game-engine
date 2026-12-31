@@ -164,12 +164,12 @@ function start(){
 if(!standalone)sound7.unlock()
 if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
 player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert('Assign Player behavior to an object first.')
-if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin()
+if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin();studio29.start({g,driver:()=>rig,reset,keys:()=>keys,player:()=>player,score:()=>score})
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){studio29.close();realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);drivers28?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){studio29.tick(dt);if(studio29.paused())return;if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);drivers28?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0
@@ -232,7 +232,7 @@ if(standalone){publish24.localize($('hud'));publish24.caption(rig,pad.brake||key
 }
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
-if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
+if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
 if(perf?.skip?.(now)){return}
 if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();try{renderViews();publish24.sides?.()}finally{perf?.after.forEach(fn=>fn())}sampleFrame(delta,t1-t0,performance.now()-t1)}
 click('play',()=>running?stop():start())
@@ -1090,6 +1090,12 @@ import * as realism27 from './realism27.mjs'
 realism27.configure(publishButton,()=>g.realism27,on=>{checkpoint();g.realism27=on})
 crash26.configure(publishButton,()=>g.crash26,c=>{checkpoint();g.crash26=c})
 dynamics25.configure(publishButton,()=>g.physics25,on=>{checkpoint();g.physics25=on})
+import * as studio29 from './studio29.mjs'
+const studioButton=document.createElement('button')
+studioButton.id='studioButton29';studioButton.textContent='Studio 29';publishButton.after(studioButton)
+studioButton.onclick=()=>studio29.edit({g,prepare,rigCheck,apply:async(c,ctx)=>{
+ checkpoint();g.studio29=c;g.csSource=c.source;queueSave()
+}})
 publishButton.onclick=()=>publish24.edit(g,c=>{checkpoint();g.publish24=c},exportPage)
 labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
  checkpoint()

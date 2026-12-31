@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+;(async()=>{
+ const browser=await chromium.launch({channel:'msedge',args:['--enable-gpu']})
+ try{
+ const p=await browser.newPage({viewport:{width:1600,height:950},deviceScaleFactor:.6}),errors=[]
+ p.on('dialog',d=>d.accept());p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.setDefaultTimeout(15000)
+ const el=id=>p.locator('#'+id),click=id=>el(id).click(),fill=(id,s)=>el(id).fill(s)
+ const download=async id=>{const event=p.waitForEvent('download');await click(id);return fs.readFileSync(await (await event).path())}
+ const check=async re=>{try{await p.waitForFunction(r=>new RegExp(r).test(document.querySelector('#dev29 div')?.textContent),re.source)}
+ catch(e){console.log(await el('dev29').innerText({timeout:800}));throw e}}
+ const play=async()=>{await click('apply29');await click('play');await el('dev29').waitFor()}
+ const drive=async()=>{await p.keyboard.down('w');await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent));await p.keyboard.up('w')}
+ const cases=[]
+cases.push(async()=>{await fill('source29',(await el('source29').inputValue()).replace('Ready','Green flag'))
+ const cs=await download('cs29');assert.match(cs.toString(),/Green flag/);fs.writeFileSync('../Drive29.cs',cs)
+ await play();await check(/Green flag/);await drive()})
+// scenarios
+ for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
+  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
+  await click('fresh');await click('perf19');await click('range19');await click('studioButton29')
+  await test();assert.deepEqual(errors,[]);await click('play');assert.equal(await el('dev29').count(),0)
+  console.log('Studio',i+1,'passed')
+ }
+ }finally{await browser.close()}
+})()
