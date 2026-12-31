@@ -513,4 +513,16 @@ tools.push(ctx=>{
   ctx.mods.push(...pack.mods);ctx.list();ctx.note('Imported '+pack.mods.length+' mods')
  })
 })
+systems.push({
+ init(w){w.action('inspect29','Inspect rig',()=>w.inspect=!w.inspect)},
+ tick(w){
+  if(!w.inspect){w.stats.inspector='';return}
+  const s=w.s
+  if(!s){w.stats.inspector='Select a soft-body rig';return}
+  w.stats.inspector='Speed '+(s.speed*3.6).toFixed(1)+' km/h · '+Math.round(s.rpm)+' rpm · gear '+(s.gear+1)+
+   '\nNodes '+s.nodes.length+' · beams '+s.beams.length+' · broken '+s.broken.size+
+   '\nPeak strain '+(s.beams.reduce((p,b)=>Math.max(p,Math.abs(b.strain||0)),0)*100).toFixed(2)+'%'+
+   s.hubs.map((u,i)=>'\nWheel '+(i+1)+' · '+Math.round(u.load||0)+' N · slip '+(u.slip||0).toFixed(2)+' · '+Math.round(u.pressure||0)+' psi').join('')
+ }
+})
 // extensions
