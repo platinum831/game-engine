@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><section><b>Mod workshop</b><p>Create a tuning mod with the current driving rules. Physics multipliers stack across enabled mods.</p><label>Mod ID <input id="modId29" value="my-tune" maxlength="52"></label><label>Torque <input id="boost29" type="number" value="1.15" min=".1" max="3" step=".05"></label><!-- manifest --><button id="create29">Create mod</button><label>Load mod JSON<input type="file" id="modFile29" accept=".json"></label><div id="library29"></div></section><section><b>Content import</b><p>Use trusted Relay JSON files. Enabled content replaces the active player rig or map at Play. Stop to return to the original scene.</p><label>Vehicle or project <input type="file" id="vehicle29" accept=".json"></label><!-- map --></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -348,6 +348,7 @@ function validateMod(m){
   for(const r of m.rules)if(!r||!['Message','Throttle','Brake','Torque','Grip','Downforce'].includes(r.action)||typeof r.value!=='string')throw Error('Unknown driving rule')
   return
  }
+ if(m.kind==='vehicle'&&m.rig)return
  // mod kinds
  throw Error('Unsupported mod type')
 }
@@ -365,4 +366,49 @@ function upload(ctx,id,fn){
 tools.push(ctx=>upload(ctx,'modFile29',async file=>{
  const m=JSON.parse(await file.text());validateMod(m);install(ctx,m)
 }))
+function content(ctx,kind,data){
+ const id=kind+'-'+(ctx.mods.length+1)
+ install(ctx,manifest(id,kind,data))
+}
+function selected(cfg,kind){return active(cfg).filter(m=>m.kind===kind).at(-1)}
+export async function assets(data,rigCheck,prepare){
+ const cfg=data.studio29
+ if(!cfg?.enabled)return
+ for(const m of active(cfg)){
+  validateMod(m)
+  if(m.kind==='vehicle'){
+   rigCheck(m.rig)
+   if(m.rig.binding)throw Error('Import an unbound vehicle rig')
+  }
+  // map assets
+ }
+}
+export function mount(g){
+ if(!g.studio29?.enabled)return false
+ const car=selected(g.studio29,'vehicle')
+ let changed=false
+ // map mount
+ if(car){
+  const i=g.objects.findIndex(o=>o.role==='Player')
+  const p=g.objects[i]
+  if(p?.rig){
+   g.objects=g.objects.slice()
+   g.objects[i]={...p,rig:structuredClone(car.rig),damage27:null}
+   changed=true
+  }
+ }
+ return changed
+}
+tools.push(ctx=>{
+ upload(ctx,'vehicle29',async file=>{
+  const data=JSON.parse(await file.text()),rig=data.rig||data.objects?.find(o=>o.role==='Player')?.rig||data
+  ctx.rigCheck(rig)
+  content(ctx,'vehicle',{rig})
+ })
+ ctx.save.push(async()=>{
+  await assets({studio29:ctx.cfg},ctx.rigCheck,ctx.prepare)
+  if(selected(ctx.cfg,'vehicle')&&!ctx.g.objects.some(o=>o.role==='Player'&&o.rig))throw Error('Choose a soft-body player first')
+ })
+})
+systems.push({tick(w){if(w.s)w.stats.car='Rig · '+w.s.def.name}})
 // extensions

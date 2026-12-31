@@ -163,6 +163,7 @@ window.addEventListener('keydown',()=>{if(running)sound7.unlock()})
 function start(){
 if(!standalone)sound7.unlock()
 if(!g.objects.some(o=>o.role==='Player'))return alert('Assign Player behavior first.');flushSave();beginCampaign()
+if(studio29.mount(g))build()
 player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert('Assign Player behavior to an object first.')
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin();studio29.start({g,driver:()=>rig,reset,keys:()=>keys,player:()=>player,score:()=>score})
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
@@ -275,6 +276,7 @@ dev20.migrate(data)
 if(data.edits&&Object.entries(data.edits).some(([k,d])=>!Number.isInteger(+k)||+k<0||+k>=N*N||!Number.isFinite(d)||Math.abs(d)>6))throw Error('Invalid ground edits')
 if(!Array.isArray(data.objects)||!['speed','jump','gravity'].every(k=>Number.isFinite(data[k]))||!data.objects.every(o=>typeof o.name==='string'&&(o.rig||o.model||o.shape==='Truck'||Object.hasOwn(geo,o.shape))&&[o.p,o.r,o.s].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))))throw Error('Select a Relay 3D project')
 if(data.land&&(!Array.isArray(data.land)||data.land.length!==4225||!data.land.every(Number.isFinite)))throw Error('Invalid terrain')
+await studio29.assets(data,rigCheck,prepare)
 const loadAsset=async o=>{vehicles22.validate(o);if(o.rig){rigCheck(o.rig);if(o.rig.binding)await loadBoundMesh(o.rig.binding.src)}if(o.model)await model(o.model);if(o.skin)await model(o.skin)}
 const batch=data.runtime19?.assets?4:1
 for(let j=0;j<data.objects.length;j+=batch)await Promise.all(data.objects.slice(j,j+batch).map(loadAsset))

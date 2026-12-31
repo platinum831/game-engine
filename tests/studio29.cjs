@@ -27,10 +27,17 @@ cases.push(async()=>{await click('create29');await play();await check(/Mods · m
 cases.push(async()=>{await click('create29');const data=await download('save_my-tune');await click('remove_my-tune')
  await el('modFile29').setInputFiles({name:'tune.json',mimeType:'application/json',buffer:data})
  await click('toggle_my-tune');await play();await check(/Mods · none/);await drive()})
+cases.push(async()=>{await el('toggle_vehicle-1').waitFor();await play();await check(/Rig · Coupe 29/);await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
   await click('fresh');await click('perf19');await click('range19');await click('studioButton29')
+  if([10,11].includes(i)){
+   await click('cancel29');const project=JSON.parse(await download('save'))
+   project.title='Imported pass';project.objects.find(o=>o.role==='Player').rig.name='Coupe 29'
+   await click('studioButton29')
+   await el(i===10?'vehicle29':'map29').setInputFiles({name:'custom.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))})
+  }
   await test();assert.deepEqual(errors,[]);await click('play');assert.equal(await el('dev29').count(),0)
   console.log('Studio',i+1,'passed')
  }
