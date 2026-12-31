@@ -41,6 +41,7 @@ export function edit(g,apply,build){
 <label>Brake button<input type="number" min="0" max="127" value="1" name="brake"></label>
 <label>Dead zone %<input type="number" min="0" max="50" value="10" name="dead"></label><button id="detect24">Inspect devices</button></section>
 <section><b>Steering wheel</b><label><input name="wheel" type="checkbox">Use wheel and pedals</label><label>Throttle axis<input name="throttleAxis" type="number" min="0" max="63" value="1"></label><label>Brake axis<input name="brakeAxis" type="number" min="0" max="63" value="2"></label><label><input name="invert" type="checkbox" checked>Pedals rest at +1</label><label>Steering gain %<input name="gain" type="number" value="100" min="10" max="300"></label></section>
+<section><b>Force feedback</b><label><input name="haptic" type="checkbox">Dual-rumble feedback</label><label>Strength %<input type="number" min="1" max="100" value="65" name="strength"></label><p>Requires a browser-compatible vibration actuator.</p></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -366,4 +367,17 @@ controls24.push((c,out,p,axis)=>{
  out.brake=out.pedal>.05
  return true
 })
+let cooldown=0,lastPeak=0
+export function feedback(c,s,dt,brake){
+ if(!s||(cooldown-=dt)>0)return
+ cooldown=.08
+ const p=navigator.getGamepads?.()[c.padIndex||0],act=p?.vibrationActuator
+ if(!act?.playEffect)return
+ const peak=s.impact||0,hit=peak>lastPeak?Math.min(1,peak/8):0;lastPeak=peak
+ const slip=Math.min(1,Math.max(0,...s.hubs.map(u=>Math.abs(u.slip||0))))
+ const gain=c.strength/100
+ const strongMagnitude=gain*Math.max(hit,brake?.48:0,slip*.34)
+ const weakMagnitude=gain*Math.min(1,slip*.6+s.rpm/18000)
+ try{act.playEffect('dual-rumble',{startDelay:0,duration:90,strongMagnitude,weakMagnitude})?.catch(()=>{})}catch{}
+}
 // tools
