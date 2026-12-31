@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><section>Physics rules accept Torque (0–3×), Grip (0.2–2×) and Downforce (0–8000 N). <button id="physicsRule29">Insert physics example</button></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -103,7 +103,7 @@ function compile(src){
   if(m)rules.push({line:i+1,key:m[1],op:m[2],n:+m[3],text:m[4]})
  }
  for(const [i,line] of src.split('\n').entries()){
-  const m=line.trim().match(/^\/\/\s*@drive\s+(speed|time|damage|score)\s*(<=|>=|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)\s*=>\s*(Throttle|Brake|Message)\s+(.+)$/)
+  const m=line.trim().match(/^\/\/\s*@drive\s+(speed|time|damage|score)\s*(<=|>=|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)\s*=>\s*(Throttle|Brake|Message|Torque|Grip|Downforce)\s+(.+)$/)
   if(m)rules.push({line:i+1,key:m[1],op:m[2],n:+m[3],action:m[4],value:m[5]})
  }
  return rules
@@ -251,6 +251,9 @@ tools.push(({cfg,q,action})=>{
  draw()
 })
 function effect(w,key,value){
+ if(key==='Torque')w.torque=clamp(+value||0,0,3)
+ if(key==='Grip')w.grip=clamp(+value||0,.2,2)
+ if(key==='Downforce')w.down=clamp(+value||0,0,8000)
  if(key==='Message')w.stats.graph=String(value)
  if(key==='Brake')w.brake=true
  if(key==='Throttle')w.gas=clamp(+value||0,-1,1)
@@ -258,7 +261,7 @@ function effect(w,key,value){
 systems.push({
  tick(w){
   const g=w.cfg.graph,s=state(w)
-  w.brake=false;w.gas=null;w.stats.graph=''
+  w.brake=false;w.gas=null;w.grip=w.torque=1;w.down=0;w.stats.graph=''
   for(const node of g?.events||[]){
    const output=g.effects.find(e=>e.id===node.to)
    if(output&&s[node.key]>Number(node.value))effect(w,output.key,output.value)
@@ -282,6 +285,16 @@ systems.push({
    effect(w,r.action,r.value)
    w.stats.behavior=r.action+' '+r.value
   }
+ }
+})
+export function torque(){return session?.torque??1}
+export function grip(){return session?.grip??1}
+tools.push(({q,action})=>action('physicsRule29',()=>appendRule(q,'// @drive time > 0 => Torque 1.2\n// @drive time > 0 => Grip 1.1\n// @drive speed > 0.2 => Downforce 500')))
+systems.push({
+ tick(w){
+  if(!w.s)return
+  if(w.down)for(const u of w.s.nodes)if(u.active)u.v.addScaledVector(w.s.up,-w.dt*w.down/w.s.mass)
+  w.stats.physics='Torque ×'+w.torque+' · grip ×'+w.grip+' · '+w.down+' N'
  }
 })
 // extensions

@@ -22,6 +22,7 @@ cases.push(async()=>{const src=await el('source29').inputValue();await fill('sou
 cases.push(async()=>{await play();await check(/Ready/);await p.click('#editLive29 summary');await fill('liveSource29','output.message = "Lap two";');await click('reload29');await check(/Lap two/);await fill('liveSource29','output.message = "bad"');await click('reload29');await check(/Rejected/);await check(/Lap two/);await drive()})
 cases.push(async()=>{await click('effect29');await click('condition29');await p.fill('#to29 input','Driving now');await play();await drive();await check(/Driving now/)})
 cases.push(async()=>{await click('example29');await play();await check(/Throttle 0.75/);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))})
+cases.push(async()=>{await click('physicsRule29');await play();await drive();await check(/Torque ×1.2 · grip ×1.1 · 500 N/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

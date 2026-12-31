@@ -1926,6 +1926,7 @@ s.inputRPM=rpm*ratio
 torque*=1-(s.loss16||0)
 torque*=drive14.engine(s,s.obj,dt,s.gas,Math.hypot(s.vel.x,s.vel.z),s.braking,s===rig)
 torque=equipment.takeOff(s,torque+drive14.motor(s.mechanics14,s.gas))
+if(s===rig)torque*=studio29.torque()
 torque*=s.lab23?.torque??1
 if(s.lab23){s.lab23.nm=torque;torque*=1-(s.lab23.absorb||0)}
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
@@ -3259,7 +3260,7 @@ P4.skid(u,vx,load,h)
 P4.beadStep(u,vy,load,h)
 const footprint=(P4.coverage(n,(P4.sector(u.angle)+47)%48)+2*P4.coverage(n,(P4.sector(u.angle)+0)%48)+P4.coverage(n,(P4.sector(u.angle)+1)%48))/4
 const packed=P4.packMud(u,ground&&local.material==='Mud',vx,h)
-let grip=(1-.38*packed)*(1-u.lift)*(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
+let grip=(r===rig?studio29.grip():1)*(1-.38*packed)*(1-u.lift)*(.84+.19*footprint)*d.mu*terrain*wet*thermal*loadFactor*(u.flat?.32:1)*(1-.48*u.wear)*(sport?1.13:dirt?.94:cargo?.91:1)*clamp(1-.15*Math.abs(1-pressure),.78,1)
 let peakX=dirt?.17:.118,peakY=(sport?.104:.135)/Math.sqrt(width)
 let sx=u.sx/peakX,sy=-u.sy/peakY,combined=Math.hypot(sx,sy)
 let force=load*grip*h*Math.sin(1.48*Math.atan(1.83*combined))
