@@ -44,6 +44,8 @@ Each job can edit the checkout and requests testing and GitHub publication of ve
 
 ## Guides and limits
 
+[Developer studio](guides/Studio29.md) explains scripts, mods, the driving test and live debugging.
+
 [Driving intelligence](guides/Traffic28.md) explains the AI drivers, Junction Park, traffic rules and GPS controls.
 
 [Vehicle realism](guides/Realism27.md) covers breakable parts, repairs, terrain, damage saves and towing.

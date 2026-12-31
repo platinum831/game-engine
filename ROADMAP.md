@@ -4,7 +4,7 @@
 
 Browse the 29 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **525** ・ 🟡 Partial **20** ・ 🔵 Planned **1** ・ ⚪ Later **3**
+🟢 Available **526** ・ 🟡 Partial **20** ・ 🔵 Planned **0** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 549 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -787,6 +787,6 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Live vehicle physics inspector | Professional scripting, modding and developer tools | 🟢 Available |
 | Real-time performance profiler | Professional scripting, modding and developer tools | 🟢 Available |
 | Automated driving simulation tests | Professional scripting, modding and developer tools | 🟢 Available |
-| In-engine developer console | Professional scripting, modding and developer tools | 🔵 Planned |
+| In-engine developer console | Professional scripting, modding and developer tools | 🟢 Available |
 
 </details>

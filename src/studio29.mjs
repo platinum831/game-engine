@@ -570,4 +570,32 @@ systems.push({
   w.stats.trial='Drive test '+t.result+' · '+t.stage+' · peak '+(3.6*t.peak).toFixed(1)+' km/h'
  }
 })
+systems.push({
+ init(w){
+  const history=[],form=document.createElement('form'),input=document.createElement('input'),log=document.createElement('pre')
+  input.id='console29';input.placeholder='Console · help';input.autocomplete='off'
+  input.style.cssText='display:block;width:95%;padding:7px;background:#061623;color:white'
+  log.id='log29';log.style.cssText='white-space:pre-wrap;max-height:120px;overflow:auto'
+  form.append(input,log);w.panel.append(form)
+  let cursor=0
+  input.onkeydown=e=>{
+   e.stopPropagation()
+   if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();cursor=clamp(cursor+(e.key==='ArrowUp'?-1:1),0,history.length);input.value=history[cursor]||''}
+  }
+  form.onsubmit=e=>{
+   e.preventDefault()
+   const command=input.value.trim().toLowerCase()
+   if(!command)return
+   history.push(command);cursor=history.length;input.value=''
+   const commands={pause:'pause29',resume:'resume29',step:'step29',profile:'profile29',inspect:'inspect29',test:'driveTest29'}
+   let result='Unknown command · help'
+   if(Object.hasOwn(commands,command)){w.panel.querySelector('#'+commands[command]).click();result='OK'}
+   if(command==='status')result=inspect(state(w))
+   if(command==='reset'){w.reset();result='Vehicle reset'}
+   if(command==='help')result='status · inspect · profile · pause · step · resume · test · reset · clear'
+   log.textContent=command==='clear'?'':(log.textContent+'\n> '+command+'  '+result).slice(-4000)
+   log.scrollTop=log.scrollHeight
+  }
+ }
+})
 // extensions

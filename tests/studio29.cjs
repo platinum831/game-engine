@@ -48,6 +48,9 @@ cases.push(async()=>{await click('create29');await click('install_eco-drive');co
 cases.push(async()=>{await play();await click('inspect29');await drive();await check(/Speed [1-9]/);await check(/Wheel 4 .* psi/);await check(/Nodes [1-9]/)})
 cases.push(async()=>{await play();await click('profile29');await drive();await check(/FPS · p95/);const data=await download('csv29');assert.ok(data.toString().split('\n').length>=7)})
 cases.push(async()=>{await play();await click('driveTest29');await check(/Drive test PASS/);const data=JSON.parse(await download('report29'));assert.ok(data.peak>=3&&data.brakingAt>0&&data.rows.length>2)})
+cases.push(async()=>{await play();const cmd=async line=>{await fill('console29',line);await el('console29').press('Enter')}
+ await cmd('status');assert.match(await el('log29').innerText(),/speed/)
+ await cmd('pause');await check(/Paused/);await cmd('resume');await el('console29').blur();await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
@@ -59,6 +62,21 @@ cases.push(async()=>{await play();await click('driveTest29');await check(/Drive 
    await el(i===10?'vehicle29':'map29').setInputFiles({name:'custom.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))})
   }
   await test();assert.deepEqual(errors,[]);await click('play');assert.equal(await el('dev29').count(),0)
+  if(i===19){
+   await click('publishButton24')
+   await p.setInputFiles('#kit24',require('path').resolve('windows/Runtime24.zip'))
+   const event=p.waitForEvent('download');await click('windows24')
+   const {unzipSync}=await import('../src/package/examples/jsm/libs/fflate.module.js')
+   const bytes=fs.readFileSync(await (await event).path())
+   if(process.env.GAME29)fs.writeFileSync(process.env.GAME29,bytes)
+   const file=require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(),'relay29-')),'Game.html')
+   fs.writeFileSync(file,unzipSync(bytes)['Game.html'])
+   await p.goto(require('url').pathToFileURL(file).href)
+   await p.keyboard.down('w')
+   await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
+   await p.keyboard.up('w');await click('inspect29');await check(/Wheel 4/);await click('driveTest29');await check(/Drive test PASS/)
+   assert.deepEqual(errors,[])
+  }
   console.log('Studio',i+1,'passed')
  }
  }finally{await browser.close()}
