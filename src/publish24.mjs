@@ -25,6 +25,7 @@ export function edit(g,apply,build){
 <section><b>macOS</b><p>Unsigned app bundle. Opens Game.html in the default browser.</p><button id="mac24">macOS ZIP</button></section>
 <section><b>SteamPipe</b><label>App ID<input name="appId" inputmode="numeric"></label><label>Depot ID<input name="depotId" inputmode="numeric"></label><p>Select the Windows kit above. Supply your licensed steam_api64.dll in content and launch Game.exe with --steam.</p><button id="steam24">SteamPipe project</button></section>
 <section><b>Steam Workshop</b><label><input name="workshop" type="checkbox">Offer local Workshop import at launch</label><button id="workshop24">Workshop item</button></section>
+<section><b>Steam Deck</b><p>1280×800 layout, controller and balanced rendering. Uses Desktop Mode browser.</p><button id="deck24">Deck ZIP</button></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -34,7 +35,7 @@ export function edit(g,apply,build){
   if(fields.some(e=>!e.reportValidity()))throw Error('Check the fields')
   return Object.fromEntries(fields.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value]))
  }
- const html=()=>{const h=build({...g,publish24:read()});if(!h)throw Error('Check player');return h}
+ const html=(override={})=>{const h=build({...g,publish24:{...read(),...override}});if(!h)throw Error('Check player');return h}
  const action=(id,fn)=>q('#'+id).onclick=async()=>{try{say('');await fn()}catch(e){say(e.message)}}
  for(const tool of tools)tool({d,q,g,read,say,action,html})
  action('back24',()=>d.close())
@@ -137,5 +138,16 @@ hooks.push(async(c,api,g)=>{
   }
   button(d,'Use base game',close)
  })
+})
+tools.push(({html,action})=>action('deck24',()=>save('Deck.zip',linux(html({deck:true})))))
+hooks.push((c,api,g)=>{
+ if(!c.deck)return
+ g.pad='Gamepad';g.dead=.13;g.steerAxis=0;g.detailPreset='Balanced'
+ const style=document.createElement('style')
+ style.textContent='body.game #hud{font-size:16px}body.game button{min-height:34px}body.game details{max-width:32vw}'
+ document.head.append(style)
+ const tips=document.createElement('div');tips.id='deck24tips';tips.textContent='RT drive · LT reverse · Left stick steer · B brake'
+ tips.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#102530;padding:8px;color:white;z-index:42'
+ document.body.append(tips);setTimeout(()=>tips.remove(),8000)
 })
 // tools

@@ -35,6 +35,7 @@ cases.push(async()=>{const data=await download('mac24'),files=unzipSync(data),di
  await open(files[dir+'Resources/Game.html']);await drive()})
 cases.push(async()=>{await el('#kit24').setInputFiles(path.resolve('windows/Runtime24.zip'));await field('appId').fill('12345');await field('depotId').fill('12346');const files=unzipSync(await download('steam24'));assert.match(Buffer.from(files['app_build.vdf']).toString(),/12346/);assert.ok(files['content/Game.exe']);await open(files['content/Game.html']);await drive()})
 cases.push(async()=>{await field('appId').fill('12345');await field('workshop').check();const files=unzipSync(await download('workshop24'));assert.ok(files['item.vdf']);await game();await el('dialog[open] input').setInputFiles({name:'scene.json',mimeType:'application/json',buffer:Buffer.from(files['content/scene.json'])});await drive()})
+cases.push(async()=>{const data=await download('deck24'),files=unzipSync(data);if(process.env.KITS24)fs.writeFileSync('../Deck24.zip',data);await p.setViewportSize({width:1280,height:800});await open(files['Game.html']);await el('#deck24tips').waitFor();await p.waitForFunction(()=>document.querySelector('canvas[data-quality="Balanced"]'));await drive();await p.setViewportSize({width:1600,height:950})})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)
