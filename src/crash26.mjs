@@ -357,4 +357,20 @@ modules.push({
  },
  read:d=>'Brake circuits '+d.pressure.map(p=>Math.round(p*100)+'%').join(' / ')
 })
+function down(d,dt,newtons,points){
+ const active=points.filter(u=>u.active)
+ for(const u of active)apply(u,d.s.up,-dt*newtons/active.length)
+}
+modules.push({
+ step(d,dt){
+  const s=d.s,pos=s.mesh.position
+  const floor=s.d25.ground(pos.x,pos.z)
+  const gap=Math.max(.025,Math.min(...d.nodes.map(u=>u.p.y))-floor)
+  const gain=Number.isFinite(gap)?Math.exp(-gap*2.2)*clamp(gap/.09,0,1):0
+  d.q=.6125*s.vel.dot(s.forward)**2
+  d.groundForce=d.q*2.6*gain*Math.max(0,s.up.y)
+  down(d,dt,d.groundForce,d.nodes)
+ },
+ read:d=>'Ground effect '+(d.groundForce||0).toFixed(1)+' N'
+})
 // extensions

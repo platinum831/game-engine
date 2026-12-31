@@ -26,6 +26,7 @@ cases.push(async()=>{await act('Contaminate bearing');await check(/Bearing drag 
 cases.push(async()=>{await act('Bend tie rod');await check(/Tie rod toe error [1-9]/)})
 cases.push(async()=>{await act('Heat brakes');await p.keyboard.down('Space');await check(/boiling · braking 1\d%/);await p.keyboard.up('Space')})
 cases.push(async()=>{await act('Cut brake line');await p.keyboard.down('Space');await check(/Brake circuits 0% \/ 100%/);await p.keyboard.up('Space')})
+cases.push(async()=>{await p.keyboard.down('w');await check(/Ground effect [1-9]/);await p.keyboard.up('w')})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
