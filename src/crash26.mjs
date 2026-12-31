@@ -344,4 +344,17 @@ modules.push({
  read:d=>'Rotor '+Math.round(Math.max(22,...d.s.hubs.map(u=>u.disc26)))+' °C · fluid '+
   (d.s.hubs.some(u=>u.fluid26>180)?'boiling':'liquid')+' · braking '+Math.round(Math.min(1,...d.s.hubs.map(u=>u.hydraulic26??1))*100)+'%'
 })
+// Diagonal split preserves the opposite circuit and the mechanical handbrake.
+const circuit=u=>Number((u.n.x>0)!==(u.n.z>0))
+modules.push({
+ init(d){d.pressure=[1,1];d.leaks=new Set()},
+ label:'Cut brake line',
+ test(d){d.leaks.add(0)},
+ step(d,dt){
+  for(const u of d.s.hubs)if(u.impact26>19||d.mounts.some(m=>m.u===u&&m.failed))d.leaks.add(circuit(u))
+  for(const i of d.leaks)d.pressure[i]=Math.max(0,d.pressure[i]-dt*(d.s.braking?4:1))
+  for(const u of d.s.hubs)u.hydraulic26*=d.pressure[circuit(u)]
+ },
+ read:d=>'Brake circuits '+d.pressure.map(p=>Math.round(p*100)+'%').join(' / ')
+})
 // extensions
