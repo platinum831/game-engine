@@ -37,6 +37,10 @@ cases.push(async()=>{await el('modFile29').setInputFiles({name:'old.json',mimeTy
  await p.locator('#studio29 output').filter({hasText:'Incompatible API'}).waitFor()
  await click('create29');await click('audit29');await p.locator('#studio29 output').filter({hasText:'1 compatible'}).waitFor()
  await play();await drive()})
+cases.push(async()=>{await fill('search29','hill');await click('install_hill-climb')
+ await p.route('https://catalog.test/mods',r=>r.fulfill({json:[{id:'track-pack',version:1,kind:'tune',api:1,format:'relay-mod',requires:[],enabled:true,torque:1,rules:[]}],headers:{'Access-Control-Allow-Origin':'*'}}))
+ await fill('catalog29','https://catalog.test/mods');await fill('search29','track');await click('fetch29');await click('install_track-pack')
+ await play();await check(/Mods · hill-climb, track-pack/);await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
