@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 29 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
+Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **531** ・ 🟡 Partial **15** ・ 🔵 Planned **0** ・ ⚪ Later **3**
+🟢 Available **531** ・ 🟡 Partial **15** ・ 🔵 Planned **173** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 549 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 722 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -788,5 +788,346 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | Real-time performance profiler | Professional scripting, modding and developer tools | 🟢 Available |
 | Automated driving simulation tests | Professional scripting, modding and developer tools | 🟢 Available |
 | In-engine developer console | Professional scripting, modding and developer tools | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>30 · Complete engine overhaul</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Modern Unity-style editor redesign | Complete engine overhaul | 🔵 Planned |
+| Dockable and resizable editor windows | Complete engine overhaul | 🔵 Planned |
+| Improved scene hierarchy | Complete engine overhaul | 🔵 Planned |
+| Searchable component inspector | Complete engine overhaul | 🔵 Planned |
+| Multiple scene viewports | Complete engine overhaul | 🔵 Planned |
+| Customizable editor layouts | Complete engine overhaul | 🔵 Planned |
+| Improved 3D movement and rotation tools | Complete engine overhaul | 🔵 Planned |
+| Universal undo and redo | Complete engine overhaul | 🔵 Planned |
+| Asset browser with 3D previews | Complete engine overhaul | 🔵 Planned |
+| Drag-and-drop asset importing | Complete engine overhaul | 🔵 Planned |
+| Project management dashboard | Complete engine overhaul | 🔵 Planned |
+| Background autosaving | Complete engine overhaul | 🔵 Planned |
+| Crash recovery | Complete engine overhaul | 🔵 Planned |
+| Editor keyboard shortcut customization | Complete engine overhaul | 🔵 Planned |
+| Separate Play, Pause and Simulation modes | Complete engine overhaul | 🔵 Planned |
+| Live editing during simulation | Complete engine overhaul | 🔵 Planned |
+| Save changes made during Play mode | Complete engine overhaul | 🔵 Planned |
+| Built-in documentation and tutorials | Complete engine overhaul | 🔵 Planned |
+| Centralized error reporting | Complete engine overhaul | 🔵 Planned |
+| Engine update manager | Complete engine overhaul | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>31 · Next-generation physics engine</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Native C++ physics core | Next-generation physics engine | 🔵 Planned |
+| Multithreaded physics calculations | Next-generation physics engine | 🔵 Planned |
+| Adaptive physics substeps | Next-generation physics engine | 🔵 Planned |
+| Deterministic simulation mode | Next-generation physics engine | 🔵 Planned |
+| Improved numerical stability | Next-generation physics engine | 🔵 Planned |
+| GPU-assisted physics calculations | Next-generation physics engine | 🔵 Planned |
+| Continuous collision detection improvements | Next-generation physics engine | 🔵 Planned |
+| Spatial collision acceleration | Next-generation physics engine | 🔵 Planned |
+| Accurate energy conservation | Next-generation physics engine | 🔵 Planned |
+| Improved weight transfer | Next-generation physics engine | 🔵 Planned |
+| Dynamic mass distribution | Next-generation physics engine | 🔵 Planned |
+| High-frequency vehicle simulation | Next-generation physics engine | 🔵 Planned |
+| Physics sleeping and optimization | Next-generation physics engine | 🔵 Planned |
+| Simulation replay determinism | Next-generation physics engine | 🔵 Planned |
+| Physics benchmark suite | Next-generation physics engine | 🔵 Planned |
+| Real-world vehicle data calibration | Next-generation physics engine | 🔵 Planned |
+| Large-scale collision handling | Next-generation physics engine | 🔵 Planned |
+| Physics performance budgets | Next-generation physics engine | 🔵 Planned |
+| Independent physics and rendering threads | Next-generation physics engine | 🔵 Planned |
+| Native physics debugging tools | Next-generation physics engine | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>32 · Professional soft-body vehicle simulation</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Full volumetric node-and-beam structures | Professional soft-body vehicle simulation | 🔵 Planned |
+| Automatic internal chassis generation | Professional soft-body vehicle simulation | 🔵 Planned |
+| Physically modeled spot welds | Professional soft-body vehicle simulation | 🔵 Planned |
+| Progressive weld separation | Professional soft-body vehicle simulation | 🔵 Planned |
+| Metal stretching and thinning | Professional soft-body vehicle simulation | 🔵 Planned |
+| Material-specific fracture patterns | Professional soft-body vehicle simulation | 🔵 Planned |
+| True sheet metal folding | Professional soft-body vehicle simulation | 🔵 Planned |
+| Localized structural weakness | Professional soft-body vehicle simulation | 🔵 Planned |
+| Realistic chassis twisting | Professional soft-body vehicle simulation | 🔵 Planned |
+| Body-on-frame construction | Professional soft-body vehicle simulation | 🔵 Planned |
+| Unibody construction | Professional soft-body vehicle simulation | 🔵 Planned |
+| Complete vehicle mesh skinning overhaul | Professional soft-body vehicle simulation | 🔵 Planned |
+| Deformation of imported vehicle models | Professional soft-body vehicle simulation | 🔵 Planned |
+| Accurate panel collision geometry | Professional soft-body vehicle simulation | 🔵 Planned |
+| Persistent dents and scratches | Professional soft-body vehicle simulation | 🔵 Planned |
+| Structural repair and straightening | Professional soft-body vehicle simulation | 🔵 Planned |
+| Rust-related structural deterioration | Professional soft-body vehicle simulation | 🔵 Planned |
+| Component-to-component collisions | Professional soft-body vehicle simulation | 🔵 Planned |
+| Realistic vehicle crushing and flattening | Professional soft-body vehicle simulation | 🔵 Planned |
+| Crash energy visualization | Professional soft-body vehicle simulation | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>33 · Advanced engine and drivetrain simulation</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Individual piston simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Crankshaft and connecting rod simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Engine firing order configuration | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Camshaft profiles | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Valve timing | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Compression ratio calculations | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Engine displacement calculations | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Fuel injection simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Carburetor simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Air-fuel ratio simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Turbocharger compressor maps | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Supercharger simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| ECU tuning and engine mapping | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Nitrous oxide systems | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Fuel consumption | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Detailed engine failure simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Transmission gear tooth damage | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Torque converter simulation | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Custom differential construction | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Engine dynamometer | Advanced engine and drivetrain simulation | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>34 · Professional vehicle construction</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Chassis construction workbench | Professional vehicle construction | 🔵 Planned |
+| Tube chassis designer | Professional vehicle construction | 🔵 Planned |
+| Tube bending tools | Professional vehicle construction | 🔵 Planned |
+| Tube notching tools | Professional vehicle construction | 🔵 Planned |
+| Welding and fabrication tools | Professional vehicle construction | 🔵 Planned |
+| Suspension geometry designer | Professional vehicle construction | 🔵 Planned |
+| Custom axle builder | Professional vehicle construction | 🔵 Planned |
+| Engine assembly workbench | Professional vehicle construction | 🔵 Planned |
+| Transmission builder | Professional vehicle construction | 🔵 Planned |
+| Custom wheel and tire builder | Professional vehicle construction | 🔵 Planned |
+| Body panel designer | Professional vehicle construction | 🔵 Planned |
+| Roll cage builder | Professional vehicle construction | 🔵 Planned |
+| Component mounting points | Professional vehicle construction | 🔵 Planned |
+| Bolt and fastener systems | Professional vehicle construction | 🔵 Planned |
+| Modular vehicle parts library | Professional vehicle construction | 🔵 Planned |
+| Automatic physical property calculations | Professional vehicle construction | 🔵 Planned |
+| Vehicle configuration variants | Professional vehicle construction | 🔵 Planned |
+| Exploded assembly views | Professional vehicle construction | 🔵 Planned |
+| Mechanical clearance checking | Professional vehicle construction | 🔵 Planned |
+| Manufacturing blueprint export | Professional vehicle construction | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>35 · Tire and suspension overhaul</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Fully deformable tire carcasses | Tire and suspension overhaul | 🔵 Planned |
+| Individual tire tread blocks | Tire and suspension overhaul | 🔵 Planned |
+| Dynamic contact patch geometry | Tire and suspension overhaul | 🔵 Planned |
+| Tire rubber compounds | Tire and suspension overhaul | 🔵 Planned |
+| Tire temperature zones | Tire and suspension overhaul | 🔵 Planned |
+| Tire flat spotting | Tire and suspension overhaul | 🔵 Planned |
+| Tire bead separation | Tire and suspension overhaul | 🔵 Planned |
+| Tire debeading under lateral loads | Tire and suspension overhaul | 🔵 Planned |
+| Aquaplaning | Tire and suspension overhaul | 🔵 Planned |
+| Realistic off-road tire behavior | Tire and suspension overhaul | 🔵 Planned |
+| Tire sidewall punctures | Tire and suspension overhaul | 🔵 Planned |
+| Progressive shock absorbers | Tire and suspension overhaul | 🔵 Planned |
+| Adjustable compression damping | Tire and suspension overhaul | 🔵 Planned |
+| Adjustable rebound damping | Tire and suspension overhaul | 🔵 Planned |
+| Shock temperature and fade | Tire and suspension overhaul | 🔵 Planned |
+| Bump steer calculations | Tire and suspension overhaul | 🔵 Planned |
+| Roll center calculations | Tire and suspension overhaul | 🔵 Planned |
+| Anti-squat and anti-dive geometry | Tire and suspension overhaul | 🔵 Planned |
+| Suspension kinematics visualization | Tire and suspension overhaul | 🔵 Planned |
+| Four-post suspension testing | Tire and suspension overhaul | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>36 · Graphics and rendering overhaul</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Physically based rendering improvements | Graphics and rendering overhaul | 🔵 Planned |
+| Real-time global illumination | Graphics and rendering overhaul | 🔵 Planned |
+| Hardware ray tracing support | Graphics and rendering overhaul | 🔵 Planned |
+| Screen-space reflections | Graphics and rendering overhaul | 🔵 Planned |
+| Accurate vehicle mirrors | Graphics and rendering overhaul | 🔵 Planned |
+| Dynamic reflection probes | Graphics and rendering overhaul | 🔵 Planned |
+| Volumetric clouds | Graphics and rendering overhaul | 🔵 Planned |
+| Volumetric lighting | Graphics and rendering overhaul | 🔵 Planned |
+| Realistic rain droplets | Graphics and rendering overhaul | 🔵 Planned |
+| Windshield water simulation | Graphics and rendering overhaul | 🔵 Planned |
+| Working windshield wipers | Graphics and rendering overhaul | 🔵 Planned |
+| Dynamic dirt and grime | Graphics and rendering overhaul | 🔵 Planned |
+| Layered automotive paint | Graphics and rendering overhaul | 🔵 Planned |
+| Metallic flakes and clear coat | Graphics and rendering overhaul | 🔵 Planned |
+| Realistic glass materials | Graphics and rendering overhaul | 🔵 Planned |
+| Dynamic headlight beams | Graphics and rendering overhaul | 🔵 Planned |
+| Advanced particle systems | Graphics and rendering overhaul | 🔵 Planned |
+| Cinematic camera editor | Graphics and rendering overhaul | 🔵 Planned |
+| Temporal anti-aliasing | Graphics and rendering overhaul | 🔵 Planned |
+| Graphics upscaling support | Graphics and rendering overhaul | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>37 · Open-world development</strong> — 20 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Large-world coordinate system | Open-world development | 🔵 Planned |
+| Seamless world streaming | Open-world development | 🔵 Planned |
+| Unlimited terrain tiles | Open-world development | 🔵 Planned |
+| Procedural road generation | Open-world development | 🔵 Planned |
+| Highway interchange designer | Open-world development | 🔵 Planned |
+| Bridge construction tools | Open-world development | 🔵 Planned |
+| Tunnel construction tools | Open-world development | 🔵 Planned |
+| Procedural cities | Open-world development | 🔵 Planned |
+| Building interiors | Open-world development | 🔵 Planned |
+| Dynamic vegetation | Open-world development | 🔵 Planned |
+| Forest destruction | Open-world development | 🔵 Planned |
+| Real-world heightmap importing | Open-world development | 🔵 Planned |
+| Satellite terrain texture importing | Open-world development | 🔵 Planned |
+| Geographic map data importing | Open-world development | 🔵 Planned |
+| Dynamic weather regions | Open-world development | 🔵 Planned |
+| Seasonal environments | Open-world development | 🔵 Planned |
+| Persistent world destruction | Open-world development | 🔵 Planned |
+| Realistic rivers and lakes | Open-world development | 🔵 Planned |
+| Dynamic flooding | Open-world development | 🔵 Planned |
+| Open-world resource management | Open-world development | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>38 · Advanced vehicle audio and procedural engine sounds</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Advanced vehicle audio and procedural engine sounds | Advanced vehicle audio and procedural engine sounds | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>39 · Professional force feedback and simulator hardware</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Professional force feedback and simulator hardware | Professional force feedback and simulator hardware | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>40 · Advanced destruction and environmental physics</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Advanced destruction and environmental physics | Advanced destruction and environmental physics | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>41 · Character creation and ragdoll physics</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Character creation and ragdoll physics | Character creation and ragdoll physics | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>42 · Construction equipment and heavy machinery</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Construction equipment and heavy machinery | Construction equipment and heavy machinery | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>43 · Farming and agricultural simulation</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Farming and agricultural simulation | Farming and agricultural simulation | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>44 · Boats, aircraft and specialized vehicles</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Boats, aircraft and specialized vehicles | Boats, aircraft and specialized vehicles | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>45 · Professional animation and cinematic tools</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Professional animation and cinematic tools | Professional animation and cinematic tools | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>46 · Advanced scripting and native plugin architecture</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Advanced scripting and native plugin architecture | Advanced scripting and native plugin architecture | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>47 · Large-scale AI and autonomous traffic</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Large-scale AI and autonomous traffic | Large-scale AI and autonomous traffic | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>48 · Advanced game creation and gameplay frameworks</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Advanced game creation and gameplay frameworks | Advanced game creation and gameplay frameworks | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>49 · Professional game packaging and distribution</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Professional game packaging and distribution | Professional game packaging and distribution | 🔵 Planned |
+
+</details>
+
+<details>
+<summary><strong>50 · Engine optimization, stability and release preparation</strong> — 1 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Engine optimization, stability and release preparation | Engine optimization, stability and release preparation | 🔵 Planned |
 
 </details>

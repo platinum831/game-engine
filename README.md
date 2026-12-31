@@ -15,7 +15,7 @@ Build 3D games offline, sculpt terrain, script gameplay and test custom node-and
 
 [Browse the read-only roadmap on GitHub](ROADMAP.md). Expand any phase to see individual statuses. For live search and filters, open **roadmap.html** from the extracted project.
 
-The 549 entries across 29 phases include 459 feature goals, 15 editors, 33 test tools, 39 current capabilities and three deferred items. Some goals overlap with tools. Counts describe entries, not a percentage of engineering work completed. Partial means a related capability exists with limits, such as tire compression without a full tire carcass simulation.
+The 722 entries across 50 phases include 632 feature goals, 15 editors, 33 test tools, 39 current capabilities and three deferred items. Some goals overlap with tools. Counts describe entries, not a percentage of engineering work completed. Partial means a related capability exists with limits, such as tire compression without a full tire carcass simulation.
 
 | Phases | Focus |
 | --- | --- |
@@ -33,6 +33,27 @@ The 549 entries across 29 phases include 459 feature goals, 15 editors, 33 test 
 | 27 | Advanced vehicle realism |
 | 28 | Advanced AI, traffic and driving intelligence |
 | 29 | Professional scripting, modding and developer tools |
+| 30 | Complete engine overhaul |
+| 31 | Next-generation physics engine |
+| 32 | Professional soft-body vehicle simulation |
+| 33 | Advanced engine and drivetrain simulation |
+| 34 | Professional vehicle construction |
+| 35 | Tire and suspension overhaul |
+| 36 | Graphics and rendering overhaul |
+| 37 | Open-world development |
+| 38 | Advanced vehicle audio and procedural engine sounds |
+| 39 | Professional force feedback and simulator hardware |
+| 40 | Advanced destruction and environmental physics |
+| 41 | Character creation and ragdoll physics |
+| 42 | Construction equipment and heavy machinery |
+| 43 | Farming and agricultural simulation |
+| 44 | Boats, aircraft and specialized vehicles |
+| 45 | Professional animation and cinematic tools |
+| 46 | Advanced scripting and native plugin architecture |
+| 47 | Large-scale AI and autonomous traffic |
+| 48 | Advanced game creation and gameplay frameworks |
+| 49 | Professional game packaging and distribution |
+| 50 | Engine optimization, stability and release preparation |
 
 ### Run a roadmap task
 
