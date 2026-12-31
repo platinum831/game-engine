@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -64,7 +64,7 @@ export function start(api){
    a.target=route[a.index].clone();a.speed=10;a.stop=false;a.offset=0;a.reason='Racing'
    for(const m of systems)m.plan?.(w,a)
    const delta=a.target.clone().sub(p);delta.y=0;delta.normalize()
-   const turn=clamp(-delta.dot(s.side)*2.3-a.offset*.32,-1,1)
+   const turn=clamp(-delta.dot(s.side)*(w.gain||2.3)-a.offset*.32,-1,1)
    const speed=a.stop?0:Math.max(0,a.speed)
    s.ai28={gas:s.speed<speed?clamp((speed-s.speed)*.55,.14,1):0,brake:a.stop||s.speed>speed+.6,turn}
    if(speed>0){s.asleep19=false;s.idle19=0}
@@ -89,6 +89,15 @@ systems.push({
  plan(w,a){
   a.speed=raceSpeed(a.p,a.target,a.route[(a.index+1)%a.route.length],11)
   if(a===w.lead)w.stats.race='Race waypoint '+(a.index+1)
+ }
+})
+systems.push({
+ init(w){w.skill=w.c.skill||'Club';w.action('Cycle difficulty',()=>w.skill=({Rookie:'Club',Club:'Expert',Expert:'Rookie'})[w.skill])},
+ plan(w,a){
+  const pace=({Rookie:.62,Club:1,Expert:1.22})[w.skill]||1
+  w.gain=1.25+pace
+  a.speed*=pace
+  w.stats.skill=w.skill+' · pace '+Math.round(pace*100)+'%'
  }
 })
 // extensions
