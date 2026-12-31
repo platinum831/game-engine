@@ -29,18 +29,20 @@ export function edit(g,apply,build){
 <section><b>Game launcher</b><label><input type="checkbox" name="launcher">Show on startup</label><label>Heading<input name="heading" maxlength="60"></label><label>Accent<input type="color" name="accent" value="#6ae0bb"></label><label>Launch text<input name="launch" value="Drive"></label></section>
 <section><b>Automatic game updates</b><label>Build number<input name="version" type="number" value="1" min="1" max="99999999" required></label><label>Trusted HTTPS feed<input name="feed" type="url" placeholder="https://…/release.json"></label><p>Publish the release JSON at your trusted URL with CORS enabled. Updates replace scene data on launch.</p><button id="release24">Release JSON</button></section>
 <section><b>Incremental patch</b><p>Choose the previous Release JSON. Host the patch at the same feed URL. Distribute a full release to clients that missed a patch.</p><input type="file" id="base24" accept=".json"><button id="patch24">Create delta</button></section>
+<section><b>DLC library</b><p>Package this driving scene or install trusted packs to offer extra courses in the exported game.</p><button id="dlc24">Create pack</button><input type="file" id="install24" accept=".json"><div id="packs24"></div></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
  const fields=[...d.querySelectorAll('[name]')]
  for(const e of fields)if(g.publish24?.[e.name]!=null)e[e.type==='checkbox'?'checked':'value']=g.publish24[e.name]
+ const packs=structuredClone(g.publish24?.packs||[])
  const read=()=>{
   if(fields.some(e=>!e.reportValidity()))throw Error('Check the fields')
-  return Object.fromEntries(fields.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value]))
+  return {packs,...Object.fromEntries(fields.map(e=>[e.name,e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value]))}
  }
  const html=(override={})=>{const h=build({...g,publish24:{...read(),...override}});if(!h)throw Error('Check player');return h}
  const action=(id,fn)=>q('#'+id).onclick=async()=>{try{say('');await fn()}catch(e){say(e.message)}}
- for(const tool of tools)tool({d,q,g,read,say,action,html})
+ for(const tool of tools)tool({d,q,g,read,say,action,html,packs})
  action('back24',()=>d.close())
  action('apply24',()=>{apply(read());d.close()})
  d.onclose=()=>d.remove();d.showModal()
@@ -227,4 +229,38 @@ async function applyDelta(file,data,version){
  if(await digest(result)!==file.result)throw Error('Invalid result')
  return JSON.parse(result)
 }
+tools.push(({g,packs,q,action,say})=>{
+ action('dlc24',()=>save('course.json',JSON.stringify({format:'relay-course-1',data:project(g)})))
+ function render(){
+  const list=q('#packs24');list.replaceChildren()
+  packs.forEach((pack,i)=>{
+   const line=document.createElement('div')
+   line.append(pack.data.title+' ')
+   button(line,pack.enabled?'Disable':'Enable',()=>{pack.enabled=!pack.enabled;render()})
+   button(line,'Remove',()=>{packs.splice(i,1);render()})
+   list.append(line)
+  })
+ }
+ q('#install24').onchange=async e=>{
+  try{
+   const pack=JSON.parse(await e.target.files[0].text())
+   if(pack.format!=='relay-course-1'||!pack.data?.objects?.some(o=>o.role==='Player'))throw Error('Invalid course')
+   packs.push({data:project(pack.data),enabled:true});render()
+  }catch(err){say(err.message)}
+  e.target.value=''
+ }
+ render()
+})
+hooks.push(async(c,api,g)=>{
+ const list=c.packs?.filter(p=>p.enabled)
+ if(!list?.length)return
+ await new Promise(resolve=>{
+  const d=screen('Select driving course')
+  const done=()=>{d.remove();resolve()}
+  button(d,'Base game',done)
+  for(const pack of list)button(d,pack.data.title,async()=>{
+   try{await api.prepare(pack.data);assignProject(g,pack.data,c);done()}catch(e){d.append(e.message)}
+  })
+ })
+})
 // tools
