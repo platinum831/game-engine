@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 25 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
+Browse the 26 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **424** ・ 🟡 Partial **15** ・ 🔵 Planned **29** ・ ⚪ Later **3**
+🟢 Available **426** ・ 🟡 Partial **15** ・ 🔵 Planned **45** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 471 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 489 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -334,7 +334,7 @@ Partial means a narrower version exists. The 471 entries include overlapping goa
 
 | Feature | Area | Status |
 | --- | --- | --- |
-| Real-time chassis flex under load | Advanced vehicle physics | 🔵 Planned |
+| Real-time chassis flex under load | Advanced vehicle physics | 🟢 Available |
 | Structural metal buckling | Advanced vehicle physics | 🔵 Planned |
 | Material-specific deformation curves | Advanced vehicle physics | 🔵 Planned |
 | Sheet metal thickness simulation | Advanced vehicle physics | 🔵 Planned |
@@ -676,5 +676,33 @@ Partial means a narrower version exists. The 471 entries include overlapping goa
 | Detachable body panels and components | Next-generation vehicle physics | 🟢 Available |
 | Advanced vehicle aerodynamics | Next-generation vehicle physics | 🟢 Available |
 | Steering-wheel force feedback | Next-generation vehicle physics | 🟡 Partial |
+
+</details>
+
+<details>
+<summary><strong>26 · Advanced crash and mechanical simulation</strong> — 18 entries</summary>
+
+These entries track the matching Phase 13 goals in the driving simulation.
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Real-time chassis flex under load | Advanced crash and mechanical simulation | 🟢 Available |
+| Structural metal buckling | Advanced crash and mechanical simulation | 🔵 Planned |
+| Material-specific deformation curves | Advanced crash and mechanical simulation | 🔵 Planned |
+| Sheet metal thickness simulation | Advanced crash and mechanical simulation | 🔵 Planned |
+| Structural stress propagation | Advanced crash and mechanical simulation | 🔵 Planned |
+| Dynamic center-of-gravity changes | Advanced crash and mechanical simulation | 🔵 Planned |
+| Functional crumple zones | Advanced crash and mechanical simulation | 🔵 Planned |
+| Engine and transmission displacement during crashes | Advanced crash and mechanical simulation | 🔵 Planned |
+| Suspension mounting point failure | Advanced crash and mechanical simulation | 🔵 Planned |
+| Wheel rim bending and cracking | Advanced crash and mechanical simulation | 🔵 Planned |
+| Wheel bearing failure | Advanced crash and mechanical simulation | 🔵 Planned |
+| Steering linkage deformation | Advanced crash and mechanical simulation | 🔵 Planned |
+| Brake fade and brake fluid boiling | Advanced crash and mechanical simulation | 🔵 Planned |
+| Brake line rupture | Advanced crash and mechanical simulation | 🔵 Planned |
+| Ground effect and downforce | Advanced crash and mechanical simulation | 🔵 Planned |
+| Vehicle drafting | Advanced crash and mechanical simulation | 🔵 Planned |
+| Active aerodynamic components | Advanced crash and mechanical simulation | 🔵 Planned |
+| Crash-test dummies with injury simulation | Advanced crash and mechanical simulation | 🔵 Planned |
 
 </details>

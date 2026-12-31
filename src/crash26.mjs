@@ -1,0 +1,83 @@
+import * as T from 'three'
+const {clamp}=T.MathUtils
+const modules=[]
+const frame=b=>!b.broken&&b.e.type!=='Spring'&&!b.e.stroke
+const avg=nodes=>nodes.reduce((p,u)=>p.add(u.p),new T.Vector3()).divideScalar(nodes.length||1)
+const apply=(u,axis,j)=>u.v.addScaledVector(axis,j*u.w)
+let panel,driver,output
+export function configure(after,get,set){
+ const b=document.createElement('button')
+ after.after(b);b.id='physics26';b.textContent='Crash 26'
+ b.onclick=()=>{
+  const dialog=document.createElement('dialog')
+  dialog.id='setup26'
+  dialog.innerHTML='<h3>Crash and mechanical simulation</h3><label><input type="checkbox"> Enable Phase 26 with Dynamics 25</label><p>Use a soft-body rig. Open Crash telemetry while driving to apply test loads.</p><!-- options --><button>Apply</button> <button>Cancel</button>'
+  document.body.append(dialog)
+  const config=get()||{}
+  for(const input of dialog.querySelectorAll('[name]'))input.value=config[input.name]??input.value
+  const enable=dialog.querySelector('input')
+  enable.checked=!!config.enabled
+  dialog.querySelector('button').onclick=()=>{
+   const next={enabled:enable.checked}
+   for(const input of dialog.querySelectorAll('[name]'))next[input.name]=input.value
+   set(next);dialog.close()
+  }
+  dialog.lastElementChild.onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.remove();dialog.showModal()
+ }
+}
+export function init(s,config){
+ const nodes=s.nodes.filter(u=>!u.n.hub)
+ if(!config?.enabled||nodes.length<2)return
+ const d=s.c26={s,nodes,config,beams:s.beams.filter(frame)}
+ for(const m of modules)m.init?.(d)
+}
+export function step(s,dt,fleet){
+ if(s.c26)for(const m of modules)m.step?.(s.c26,dt,fleet)
+}
+export function clear(){panel?.remove();driver=panel=null}
+export function hud(s){
+ if(driver!==s){
+  clear()
+  if(!s.c26)return
+  driver=s
+  panel=document.createElement('details');panel.id='live26'
+  panel.style.cssText='position:fixed;left:12px;top:19%;max-height:65vh;overflow:auto;z-index:86;background:#0a1928ed;color:#dcf4ff;padding:12px;border-left:3px solid #54d6be;border-radius:6px;max-width:355px;font:13px/1.6 system-ui'
+  panel.innerHTML='<summary style="cursor:pointer">Crash telemetry · 26</summary><div></div>'
+  output=panel.querySelector('div')
+  for(const m of modules)if(m.test){
+   const button=document.createElement('button')
+   button.textContent=m.label;button.onclick=()=>m.test(s.c26);panel.append(button)
+  }
+  document.body.append(panel)
+ }
+ if(panel?.open)output.innerText=modules.map(m=>m.read(s.c26)).join('\n')
+}
+// Deflection of the central rails relative to the two end sections.
+function sag(d){
+ const [front,mid,rear]=d.sections.map(avg)
+ return mid.sub(front.lerp(rear,d.fraction)).dot(d.s.up)
+}
+modules.push({
+ init(d){
+  const n=[...d.nodes].sort((a,b)=>a.n.z-b.n.z),k=Math.max(1,Math.floor(n.length/3))
+  d.sections=[n.slice(0,k),n.slice(k,-k),n.slice(-k)]
+  const [a,b,c]=d.sections.map(row=>row.reduce((z,u)=>z+u.n.z,0)/(row.length||1))
+  d.fraction=clamp((b-a)/(c-a||1),0,1)
+  d.neutral=sag(d);d.flex=d.peak=d.load=0
+ },
+ label:'Load chassis',
+ test(d){d.load=.35;d.peak=0},
+ step(d,dt){
+  if(!d.sections[1].length)return
+  const y=sag(d)-d.neutral
+  const force=clamp(-y*75000-(y-d.flex)/dt*850-(d.load>0?6500:0),-15000,15000)
+  d.load-=dt;d.flex=y;d.peak=Math.max(d.peak,Math.abs(y))
+  d.sections.forEach((row,i)=>{
+   const j=force*dt*[d.fraction-1,1,-d.fraction][i]/row.length
+   for(const u of row)if(u.active)apply(u,d.s.up,j)
+  })
+ },
+ read:d=>'Flex '+(1000*d.flex).toFixed(2)+' mm · peak '+(1000*d.peak).toFixed(2)+' mm'
+})
+// extensions
