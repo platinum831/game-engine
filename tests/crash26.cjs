@@ -16,6 +16,7 @@ cases.push(async()=>{await act('Load chassis');await check(/peak (?!0\.00)\d/)})
 cases.push(async()=>{await act('Compress column');await check(/Buckled [1-9].*loss [1-9]/)})
 cases.push(async()=>{await check(/Material Aluminum · stiffness 0\.3/)})
 cases.push(async()=>{await check(/Sheet 1\.6 mm · panels [1-9]/)})
+cases.push(async()=>{await act('Impulse rail');await check(/Adjacent stressed beams [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

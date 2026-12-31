@@ -2055,7 +2055,7 @@ function cycleDamage(b,strain){
  }
  if(Math.abs(ratio)>.5&&Math.abs(ratio)>Math.abs(b.cycle||0))b.cycle=ratio
 }
-function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))*(b.hardening25??1)*(b.column26??1)*(b.modulus26??1)*(b.sheet26??1)}
+function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))*(b.hardening25??1)*(b.column26??1)*(b.modulus26??1)*(b.sheet26??1)*(1-.18*(b.stress26||0))}
 function soften(b){
  if(b.e.type!=='Crush')return
  const compression=clamp((1-b.rest/b.initial)/.45,0,1)

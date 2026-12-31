@@ -135,4 +135,33 @@ modules.push({
  read:d=>'Sheet '+d.mm+' mm · panels '+d.sheetKg.toFixed(1)+' kg'
 })
 function edge(a,b){return Math.min(a.id,b.id)+':'+Math.max(a.id,b.id)}
+// Transmit excess strain one joint per tick without feeding a beam back into itself.
+modules.push({
+ init(d){
+  const links=d.nodes.map(()=>[])
+  for(const b of d.beams)for(const u of [b.a,b.b])(links[u.id]??=[]).push(b)
+  for(const b of d.beams)b.near26=[...new Set([...links[b.a.id],...links[b.b.id]])].filter(v=>v!==b)
+  d.spread=0
+ },
+ label:'Impulse rail',
+ test(d){
+  const b=d.beams.find(b=>frame(b)&&b.near26.length)
+  if(b){b.stress26=1;apply(b.a,d.s.side,40);apply(b.b,d.s.side,-40)}
+ },
+ step(d,dt){
+  let count=0
+  for(const b of d.beams){
+   if(b.broken)continue
+   const local=Math.abs(b.strain||0)/(b.yield26||.06)
+   let incoming=0
+   for(const v of b.near26)if(!v.broken)incoming=Math.max(incoming,(v.stress26||0)*.58)
+   if(incoming>.15)count++
+   b.next26=Math.min(1,Math.max(local-.65,incoming,(b.stress26||0)*Math.exp(-dt*15)))
+   b.fatigue=(b.fatigue||0)+dt*.025*incoming**3
+  }
+  for(const b of d.beams)b.stress26=b.next26||0
+  d.spread=Math.max(count,d.spread)
+ },
+ read:d=>'Adjacent stressed beams '+d.spread
+})
 // extensions
