@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="errors29"></div><details open><summary>Highlighted source</summary><pre id="syntax29" style="overflow:auto;max-height:160px"></pre></details><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><section><b>Visual driving graph</b><p>Connect each condition to a numbered action. Reuse actions across conditions.</p><button id="condition29">Add condition</button><button id="effect29">Add action</button><div id="graph29" style="display:flex;justify-content:space-between;gap:12px"><div id="from29"></div><div id="to29"></div></div></section><section><b>Vehicle rules</b><p>Use one rule per line in the C# source. Prefix rules with // @drive. Speed is m/s. Values for Throttle range from -1 to 1.</p><button id="example29">Insert cruise example</button></section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -102,13 +102,17 @@ function compile(src){
   const m=line.trim().match(/^(?:if\s*\(\s*s\.(time|dt|x|y|z|damage|score)\s*(<=|>=|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)\s*\)\s*)?output\.message\s*=\s*"([^"]*)"\s*;$/)
   if(m)rules.push({line:i+1,key:m[1],op:m[2],n:+m[3],text:m[4]})
  }
+ for(const [i,line] of src.split('\n').entries()){
+  const m=line.trim().match(/^\/\/\s*@drive\s+(speed|time|damage|score)\s*(<=|>=|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)\s*=>\s*(Throttle|Brake|Message)\s+(.+)$/)
+  if(m)rules.push({line:i+1,key:m[1],op:m[2],n:+m[3],action:m[4],value:m[5]})
+ }
  return rules
 }
 systems.push({
  init(w){w.rules=compile(w.cfg.source||'');w.stats.script='Browser preview · '+w.rules.length+' rules'},
  tick(w){
   const s=state(w)
-  for(const r of w.rules)if(condition(s,r.key,r.op,r.n)){
+  for(const r of w.rules)if(!r.action&&condition(s,r.key,r.op,r.n)){
    if(w.breakLine===r.line&&!w.hit){
     w.hit=r;w.paused=true
     w.stats.debug='Break line '+r.line+' · '+inspect(s)
@@ -265,4 +269,19 @@ export function control(s){
  if(session?.gas!=null)s.gas=session.gas
  if(session?.brake)s.braking=true
 }
+function appendRule(q,text){
+ const src=q('source29')
+ src.value+='\n'+text;src.dispatchEvent(new Event('input'))
+}
+tools.push(({q,action})=>action('example29',()=>appendRule(q,'// @drive speed < 6 => Throttle 0.75\n// @drive speed > 7 => Brake 1')))
+systems.push({
+ tick(w){
+  const s=state(w)
+  w.stats.behavior=''
+  for(const r of w.rules)if(r.action&&condition(s,r.key,r.op,r.n)){
+   effect(w,r.action,r.value)
+   w.stats.behavior=r.action+' '+r.value
+  }
+ }
+})
 // extensions

@@ -21,6 +21,7 @@ cases.push(async()=>{await fill('line29','4');await play();await check(/Break li
 cases.push(async()=>{const src=await el('source29').inputValue();await fill('source29',src.replace('"Ready";','"Ready"'));assert.match(await el('errors29').innerText(),/Line 4 · Expected/);await fill('source29',src);assert.match(await el('errors29').innerText(),/passed/);assert.ok(await p.locator('#syntax29 span').count()>5);await play();await drive()})
 cases.push(async()=>{await play();await check(/Ready/);await p.click('#editLive29 summary');await fill('liveSource29','output.message = "Lap two";');await click('reload29');await check(/Lap two/);await fill('liveSource29','output.message = "bad"');await click('reload29');await check(/Rejected/);await check(/Lap two/);await drive()})
 cases.push(async()=>{await click('effect29');await click('condition29');await p.fill('#to29 input','Driving now');await play();await drive();await check(/Driving now/)})
+cases.push(async()=>{await click('example29');await play();await check(/Throttle 0.75/);await p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
