@@ -6,7 +6,7 @@ Open Relay-Collision-Range.html and use Learn to locate the tools. The workspace
 
 Use Projects for templates and named saves. Filter the scene by role, expand parent branches and search the inspector by field name. W moves, E rotates, R scales and F frames the selection. Use Shortcuts to rebind letters. Switch between local and world axes and select a snap increment. Assets previews built-in shapes. Drag a GLB onto the scene to import a model or drop a project JSON to open it.
 
-History jumps between project checkpoints. Frame Lab keeps draft edits in its own undo stack. Save snapshots locally and use Recovery to reopen an older autosave. Local saves depend on browser storage. Keep a JSON backup before moving the editor.
+History jumps between project checkpoints. Frame Lab has the same History view for drafts. Ctrl+Z and Ctrl+Y undo and redo in the active workspace. Applying a draft creates one project checkpoint. Save snapshots locally and use Recovery to reopen an older autosave. Local saves depend on browser storage. Keep a JSON backup before moving the editor.
 
 ## Test a vehicle
 

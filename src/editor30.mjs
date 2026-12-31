@@ -20,8 +20,8 @@ tools.push(({bar,left,right})=>{
  node('style',document.head,`
  body.editor30{grid-template-rows:54px 42px minmax(0,1fr) 30px;background:#0b1018}
  .editor30 header,#work30{overflow:auto;white-space:nowrap;scrollbar-width:thin}
- #work30{background:#121a26;border-bottom:1px solid #334151;padding:4px 12px}
- #work30 b{color:#79e8c9;letter-spacing:2px;font-size:11px;margin-right:10px}
+ #work30{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;background:#121a26;border-bottom:1px solid #334151;padding:4px 12px}
+ #work30>*{flex:none} #work30 b{color:#79e8c9;letter-spacing:2px;font-size:11px;margin-right:10px}
  #work30 button{background:#212e40;padding:5px 10px;border-radius:5px}
  #work30 button:hover,.editor30 button:hover{border-color:#72dcca}
  .editor30 main>aside{background:#171f2b;padding:12px}
@@ -123,7 +123,12 @@ tools.push(({bar,gizmo})=>{
 })
 tools.push(({bar,history,playing})=>{
  const d=panel('journal30','Project history','<p>Jump across scene edits. Frame Lab keeps its own history until you apply the vehicle.</p><div></div>')
+ const lab=$('lab')
+ const frame=btn($('undoRig').parentElement,'journalRig30','History',()=>button.click())
+ $('redoRig').after(frame)
  const button=btn(bar,'history30','History',()=>{
+ const draft=lab.open
+ d.querySelector('h2').textContent=draft?'Frame history':'Project history'
  const box=d.querySelector('div');box.replaceChildren()
  for(const [index,stack] of history().entries()){
  const action=index?'redo':'undo'
@@ -131,15 +136,22 @@ tools.push(({bar,history,playing})=>{
  stack.slice(-30).reverse().forEach((snapshot,i)=>{
  const b=btn(box,'jump'+action+i,action+' '+(i+1),()=>{
  d.close()
- if(!playing())for(let j=0;j<=i;j++)$(action).click()
+ if(!playing())for(let j=0;j<=i;j++)$(action+(draft?'Rig':'')).click()
  })
- b.textContent+='  ·  '+snapshot.title+'  /  '+snapshot.objects.length+' objects'
+ b.textContent+='  ·  '+(draft?snapshot.name+' / '+snapshot.nodes.length+' nodes':snapshot.title+'  /  '+snapshot.objects.length+' objects')
  b.style.display='block'
  })
  }
  d.showModal()
  })
  addEventListener('history30',()=>button.textContent='History · '+history()[0].length)
+ addEventListener('keydown',e=>{
+ if(playing()||!e.ctrlKey||e.target.matches('input,textarea,select,[contenteditable]'))return
+ if(e.code!=='KeyZ'&&e.code!=='KeyY')return
+ if(document.querySelector('dialog[open]')&&!lab.open||document.querySelector('dialog[open]:not(#lab)'))return
+ e.preventDefault();e.stopImmediatePropagation()
+ $((e.code==='KeyY'||e.shiftKey?'redo':'undo')+(lab.open?'Rig':'')).click()
+ },true)
 })
 tools.push(({bar,geo,insert})=>{
  const d=panel('browser30','Shape library','<p>Drag the model to orbit. Insert places a solid four metres along X from the camera target.</p>')
@@ -245,7 +257,7 @@ tools.push(({bar,setMode,playing})=>{
  function mode(m){
  setMode(m);$('pause30').textContent=m==='pause'?'Resume':'Pause'
  $('mode30').textContent=m==='simulate'?'Simulation · coast':m==='pause'?'Paused':'Play · drive'
- if(m!=='pause')last=m
+ if(m!=='pause')last=m==='edit'?'play':m
  }
  node('b',controls,'','mode30')
  btn(controls,'pause30','Pause',()=>mode($('pause30').textContent==='Pause'?'pause':last))

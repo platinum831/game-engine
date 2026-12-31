@@ -794,6 +794,8 @@ These entries track the matching Phase 13 goals in the driving simulation.
 <details>
 <summary><strong>30 · Complete engine overhaul</strong> — 20 entries</summary>
 
+Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can have separate draft state. Live tuning saves steering, braking and grip.
+
 | Feature | Area | Status |
 | --- | --- | --- |
 | Modern Unity-style editor redesign | Complete engine overhaul | 🟢 Available |
@@ -1016,7 +1018,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>38 · Advanced vehicle audio and procedural engine sounds</strong> — 1 entries</summary>
+<summary><strong>38 · Advanced vehicle audio and procedural engine sounds</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1025,7 +1027,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>39 · Professional force feedback and simulator hardware</strong> — 1 entries</summary>
+<summary><strong>39 · Professional force feedback and simulator hardware</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1034,7 +1036,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>40 · Advanced destruction and environmental physics</strong> — 1 entries</summary>
+<summary><strong>40 · Advanced destruction and environmental physics</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1043,7 +1045,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>41 · Character creation and ragdoll physics</strong> — 1 entries</summary>
+<summary><strong>41 · Character creation and ragdoll physics</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1052,7 +1054,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>42 · Construction equipment and heavy machinery</strong> — 1 entries</summary>
+<summary><strong>42 · Construction equipment and heavy machinery</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1061,7 +1063,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>43 · Farming and agricultural simulation</strong> — 1 entries</summary>
+<summary><strong>43 · Farming and agricultural simulation</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1070,7 +1072,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>44 · Boats, aircraft and specialized vehicles</strong> — 1 entries</summary>
+<summary><strong>44 · Boats, aircraft and specialized vehicles</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1079,7 +1081,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>45 · Professional animation and cinematic tools</strong> — 1 entries</summary>
+<summary><strong>45 · Professional animation and cinematic tools</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1088,7 +1090,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>46 · Advanced scripting and native plugin architecture</strong> — 1 entries</summary>
+<summary><strong>46 · Advanced scripting and native plugin architecture</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1097,7 +1099,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>47 · Large-scale AI and autonomous traffic</strong> — 1 entries</summary>
+<summary><strong>47 · Large-scale AI and autonomous traffic</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1106,7 +1108,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>48 · Advanced game creation and gameplay frameworks</strong> — 1 entries</summary>
+<summary><strong>48 · Advanced game creation and gameplay frameworks</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1115,7 +1117,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>49 · Professional game packaging and distribution</strong> — 1 entries</summary>
+<summary><strong>49 · Professional game packaging and distribution</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
@@ -1124,7 +1126,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 </details>
 
 <details>
-<summary><strong>50 · Engine optimization, stability and release preparation</strong> — 1 entries</summary>
+<summary><strong>50 · Engine optimization, stability and release preparation</strong> — 1 entry</summary>
 
 | Feature | Area | Status |
 | --- | --- | --- |
