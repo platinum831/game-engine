@@ -24,7 +24,7 @@ export function edit(api){
  #studio29 label{display:inline-flex;align-items:center;gap:6px;margin:4px}
  #studio29 output{color:#ffcf84;overflow-wrap:anywhere}
  </style><header><strong>Developer studio</strong><label><input type="checkbox" id="enable29"> Driving tools</label><output></output></header>
- <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><!-- fields --></main>
+ <main><section><b>C# · Relay plugin</b><p>Compile the .cs file with Relay Builder. Browser preview supports simple Tick conditions and message assignments.</p><textarea spellcheck="false" id="source29"></textarea><div id="suggest29"></div><button id="cs29">Export .cs</button> <input type="file" accept=".cs" id="loadCS29"></section><section><label>Preview breakpoint line <input type="number" id="line29" min="0" value="0"></label>0 disables breakpoints.</section><!-- fields --></main>
  <footer><button id="apply29">Apply to project</button><button id="cancel29">Cancel</button></footer>`
  const q=id=>d.querySelector('#'+id),cfg=structuredClone(api.g.studio29||{})
  q('enable29').checked=cfg.enabled??true
@@ -69,7 +69,7 @@ export function tick(dt){
  const w=session
  if(!w||w.paused)return
  w.dt=dt;w.time+=dt;w.s=w.driver()
- for(const m of systems)m.tick?.(w)
+ for(const m of systems){m.tick?.(w);if(w.paused)break}
  if(w.paused||w.time>=w.next){w.next=w.time+.08;render(w)}
 }
 const template=`using Relay;
@@ -109,7 +109,11 @@ systems.push({
  tick(w){
   const s=state(w)
   for(const r of w.rules)if(condition(s,r.key,r.op,r.n)){
-   // breakpoint
+   if(w.breakLine===r.line&&!w.hit){
+    w.hit=r;w.paused=true
+    w.stats.debug='Break line '+r.line+' · '+inspect(s)
+    return
+   }
    w.stats.message=r.text
   }
  }
@@ -137,4 +141,27 @@ tools.push(({q})=>{
   if(e.key==='Tab'&&box.firstChild){e.preventDefault();box.firstChild.click()}
  })
 })
+function inspect(s){return 't '+s.time.toFixed(3)+' · speed '+s.speed.toFixed(2)+' · score '+s.score+' · damage '+s.damage.toFixed(3)}
+tools.push(({q,cfg,save})=>{
+ q('line29').value=cfg.line||0
+ save.push(()=>cfg.line=+q('line29').value)
+})
+systems.push({
+ init(w){
+  w.breakLine=w.cfg.line
+  w.action('pause29','Pause',()=>{w.paused=true;w.stats.debug='Paused · '+inspect(state(w))})
+  w.action('step29','Step',()=>{
+   if(!w.paused)return
+   if(w.hit)w.stats.message=w.hit.text
+   w.single=true;w.paused=false
+  })
+  w.action('resume29','Continue',()=>{
+   if(w.hit)w.stats.message=w.hit.text
+   w.single=w.paused=false;w.stats.debug='Running'
+  })
+  w.action('arm29','Rearm',()=>{w.hit=null})
+ },
+ tick(w){if(w.single){w.stepping=true;w.paused=true;w.single=false;w.stats.debug='Stepped · '+inspect(state(w))}}
+})
+export function stepping(){const result=session?.stepping;if(session)session.stepping=false;return result}
 // extensions

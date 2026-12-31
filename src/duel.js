@@ -169,7 +169,7 @@ $('play').textContent='■ Stop';document.activeElement.blur();for(let n of docu
 }
 function stop(){studio29.close();realism27.clear();crash26.dispose();crash26.clear();dynamics25.dispose();dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
-function step(dt){studio29.tick(dt);if(studio29.paused())return;if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);drivers28?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
+function step(dt){if(studio29.paused())return;studio29.tick(dt);if(studio29.paused()&&!studio29.stepping())return;if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);drivers28?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
 if(going){going=false;goNext();return}if(won)return
 extraCalls=0

@@ -17,6 +17,7 @@ cases.push(async()=>{await fill('source29',(await el('source29').inputValue()).r
  await play();await check(/Green flag/);await drive()})
 cases.push(async()=>{await fill('source29','output.m');await el('source29').press('Tab');assert.equal(await el('source29').inputValue(),'output.message')
  await fill('source29','output.message = "Complete";');await play();await check(/Complete/);await drive()})
+cases.push(async()=>{await fill('line29','4');await play();await check(/Break line 4 · t /);await click('step29');await check(/Stepped/);await click('resume29');await drive()})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

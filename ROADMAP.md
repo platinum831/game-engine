@@ -4,7 +4,7 @@
 
 Browse the 29 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **510** ・ 🟡 Partial **15** ・ 🔵 Planned **21** ・ ⚪ Later **3**
+🟢 Available **510** ・ 🟡 Partial **17** ・ 🔵 Planned **19** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 549 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -288,7 +288,7 @@ Partial means a narrower version exists. The 549 entries include overlapping goa
 | Visual scripting graphs | AI & scripting | 🟡 Partial |
 | Built-in C# editor | AI & scripting | 🟢 Available |
 | Script autocomplete | AI & scripting | 🟢 Available |
-| Live debugging and breakpoints | AI & scripting | 🔵 Planned |
+| Live debugging and breakpoints | AI & scripting | 🟡 Partial |
 | Navigation meshes | AI & scripting | 🟢 Available |
 | AI racing drivers | AI & scripting | 🟢 Available |
 | Intelligent traffic intersections | AI & scripting | 🟢 Available |
@@ -770,7 +770,7 @@ These entries track the matching Phase 13 goals in the driving simulation.
 | --- | --- | --- |
 | Built-in C# editor | Professional scripting, modding and developer tools | 🟢 Available |
 | Script autocomplete | Professional scripting, modding and developer tools | 🟢 Available |
-| Live debugging and breakpoints | Professional scripting, modding and developer tools | 🔵 Planned |
+| Live debugging and breakpoints | Professional scripting, modding and developer tools | 🟡 Partial |
 | Syntax highlighting and error detection | Professional scripting, modding and developer tools | 🔵 Planned |
 | Hot reloading scripts | Professional scripting, modding and developer tools | 🔵 Planned |
 | Visual scripting node editor | Professional scripting, modding and developer tools | 🔵 Planned |
