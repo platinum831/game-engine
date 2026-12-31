@@ -47,4 +47,37 @@ add('core','C++ node integration + beams',w=>{
  }
  w.draw.push(()=>w.stats.core='Native node steps '+total)
 },['native'])
+// Distribute predictive swept-sphere queries. They never replace authoritative contacts.
+function riskWorker(){
+ self.onmessage=({data})=>{
+ let t=Infinity
+ for(const [x,y,z,a,b,c,r] of data){
+ const q=a*a+b*b+c*c,k=x*a+y*b+z*c,d=x*x+y*y+z*z-r*r
+ if(d<=0)t=0
+ else if(q>0&&k<0&&k*k>=q*d)t=Math.min(t,d/(-k+Math.sqrt(k*k-q*d)))
+ }
+ self.postMessage(t)
+ }
+}
+add('threads','Parallel impact prediction',w=>{
+ const url=URL.createObjectURL(new Blob(['('+riskWorker.toString()+')()'],{type:'text/javascript'}))
+ const pool=[0,1].map(()=>new Worker(url))
+ URL.revokeObjectURL(url)
+ let pending=0,t=Infinity,passes=0
+ for(const worker of pool){
+ worker.onmessage=e=>{t=Math.min(t,e.data);if(!--pending){passes++;w.risk31=t;w.stats.threads='Impact workers 2 · batches '+passes+' · '+(t<10?t.toFixed(2)+' s':'clear')}}
+ w.clean.push(()=>worker.terminate())
+ }
+ w.post.push(()=>{
+ if(pending||w.steps%4)return
+ const jobs=[[],[]]
+ let i=0
+ for(const a of w.fleet)for(const b of w.fleet.slice(++i)){
+ if(!a.nodes.length||!b.nodes.length)continue
+ const p=a.mesh.position.clone().sub(b.mesh.position),v=a.nodes[0].v.clone().sub(b.nodes[0].v)
+ jobs[i%2].push([...p.toArray(),...v.toArray(),a.area.getSize(new T.Vector3()).length()/2+b.area.getSize(new T.Vector3()).length()/2])
+ }
+ t=Infinity;pending=2;pool.forEach((worker,j)=>worker.postMessage(jobs[j]))
+ })
+})
 // extensions
