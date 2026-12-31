@@ -233,8 +233,8 @@ if(standalone){publish24.localize($('hud'));publish24.caption(rig,pad.brake||key
 let last=performance.now(),acc=0
 function frame(now){const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running)playTools.tick();if(running&&!playTools.paused&&!fx18?.frozen){if(pausedRig)dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;while(acc>=fixed){step(fixed);acc-=fixed}follow();updateVisuals(dt*(slow?.25:1));sound7.update(g,camera,car&&!rig?sound7.standard(player,car,tune,body.velocity.length(),keys.KeyW||keys.KeyS?1:pad.power,crush):fleet)}
-if(perf?.skip?.(now)){requestAnimationFrame(frame);return}
-if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();try{renderViews()}finally{perf?.after.forEach(fn=>fn())}sampleFrame(delta,t1-t0,performance.now()-t1);requestAnimationFrame(frame)}
+if(perf?.skip?.(now)){return}
+if(!(fx18&&g.graphics18?.dynamic))stage7.quality(renderer,g.detailPreset,delta);frame18=delta;perf?.render(delta);const t1=performance.now();try{renderViews()}finally{perf?.after.forEach(fn=>fn())}sampleFrame(delta,t1-t0,performance.now()-t1)}
 click('play',()=>running?stop():start())
 click('undo',()=>restore(past,future));click('redo',()=>restore(future,past))
 $('name').onchange=()=>{checkpoint();g.title=$('name').value}
@@ -3452,6 +3452,7 @@ const orthoViews=['Top','Front','Side'].map((name,i)=>{
  return {label,dir,cam:new T.OrthographicCamera(-1,1,1,-1,.01,4000),zoom:()=>zoom}
 })
 function renderViews(){
+if(publish24.eyes?.())return
  const count=running?0:Number($('layoutView').value)
  canvas.dataset.lamps=stage7.headlights(scene,g,player,rig,running&&!!(rig||car))
  liveReflection?.update(renderer,scene,camera,performance.now())
@@ -3614,4 +3615,4 @@ const playTools=gameplay({
 
 })
 let loading20
-async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas,prepare});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}requestAnimationFrame(frame)}init()
+async function init(){if(!standalone){arena(preset(0),preset(2));g.pauseAfter=true;past=[];future=[];offerRecovery()}if(standalone){document.body.className='game';g=standalone;await publish24.boot(g,{renderer,scene,camera,canvas,prepare});loading20=dev20.loading(g);await prepare(g)}build();world();if(standalone){if(loading20)await loading20();start();if(running&&!playTools.paused&&!fx18?.frozen){step(1/120);follow();renderer.render(scene,camera)}}renderer.setAnimationLoop(frame)}init()

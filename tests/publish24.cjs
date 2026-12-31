@@ -19,12 +19,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const game=async()=>{await click('apply24');await open(await download('export'))}
  const moving=()=>p.waitForFunction(()=>/[1-9]\d* km\/h/.test(document.querySelector('#drive14 summary')?.textContent))
  const drive=async()=>{await p.keyboard.down('w');await moving();await p.keyboard.up('w')}
+ let sequence=0
  async function simulatePad(pad){
- await p.addInitScript(data=>{
+ await p.addInitScript(({data,seq})=>{
+  if(window.padSeq>seq)return
+  window.padSeq=seq
   window.simPad=data
   const device={id:'Test controller',connected:true,get axes(){return window.simPad.axes},get buttons(){return window.simPad.buttons.map(value=>({value,pressed:value>.5}))},vibrationActuator:{playEffect(type,params){window.feedback24={type,...params};return Promise.resolve('complete')}}}
   Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[device]})
- },pad)
+ },{data:pad,seq:++sequence})
 }
  const cases=[]
 cases.push(async()=>{await el('#kit24').setInputFiles(path.resolve('windows/Runtime24.zip'))
@@ -55,6 +58,7 @@ cases.push(async()=>{await simulatePad({axes:[.35,-1,1],buttons:[]});await field
 cases.push(async()=>{await simulatePad({axes:[0],buttons:[]});await field('haptic').check();await game();await drive();await p.keyboard.down('Space');await p.waitForFunction(()=>window.feedback24?.strongMagnitude>.25);await p.keyboard.up('Space')})
 cases.push(async()=>{await simulatePad({axes:[0],buttons:[0,0,0]});await field('hshift').check();await field('gears').fill('0,1,2,3,4,5,6');await game();await el('#devices24').filter({hasText:'Gear N'}).waitFor();await p.evaluate(()=>window.simPad.buttons[1]=1);await drive();await el('#devices24').filter({hasText:'Gear 1'}).waitFor();await p.evaluate(()=>window.simPad.buttons=[1]);await el('#devices24').filter({hasText:'Gear R'}).waitFor()})
 cases.push(async()=>{await simulatePad({axes:[0,0,0,-1],buttons:[]});await field('hand').check();await game();await drive();await p.evaluate(()=>window.simPad.axes[3]=.5);await el('#devices24').filter({hasText:'Handbrake 75%'}).waitFor()})
+cases.push(async()=>{await field('vr').check();await game();await click('previewVR24');await p.waitForSelector('canvas[data-stereo]');await drive();await click('previewVR24');await p.waitForSelector('canvas[data-stereo]',{state:'detached'})})
 // cases
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(url.pathToFileURL(path.resolve('Relay-Collision-Range.html')).href)

@@ -44,6 +44,7 @@ export function edit(g,apply,build){
 <section><b>Force feedback</b><label><input name="haptic" type="checkbox">Dual-rumble feedback</label><label>Strength %<input type="number" min="1" max="100" value="65" name="strength"></label><p>Requires a browser-compatible vibration actuator.</p></section>
 <section><b>H-pattern shifter</b><label><input name="hshift" type="checkbox">Manual rig gearbox</label><label>Shifter device<input name="shiftIndex" type="number" min="0" max="15" value="0"></label><label>R,1–6 buttons<input name="gears" value="13,7,8,9,10,11,12" pattern="[0-9]+(,[0-9]+){6}"></label><p>No gear selected opens the clutch. X for clutch.</p></section>
 <section><b>Analog handbrake</b><label><input name="hand" type="checkbox">Rear wheel brake</label><label>Device index<input name="handIndex" type="number" min="0" max="15" value="0"></label><label>Axis<input name="handAxis" type="number" min="0" max="63" value="3"></label><label><input type="checkbox" name="handInvert">Rest at +1</label></section>
+<section><b>VR</b><label><input type="checkbox" name="vr">WebXR and stereo preview</label></section>
 <!-- fields --></article><footer><button id="back24">Close</button><button id="apply24">Save settings</button><output></output></footer>`
  document.body.append(d)
  const q=s=>d.querySelector(s),say=s=>q('output').textContent=s
@@ -407,5 +408,59 @@ controls24.push((c,out,p,axis,btn,devices)=>{
  out.hand=(1+limit(value)*(c.handInvert?-1:1))*.5
  instrument().textContent=(out.gear!=null?'Gear '+(out.gear<0?'N':out.gear||'R')+' · ':'')+'Handbrake '+Math.round(out.hand*100)+'%'
  return true
+})
+import * as T from 'three'
+let views
+function viewButton(id,label,action){
+ if(!views){
+  views=document.createElement('div')
+  views.style.cssText='position:fixed;bottom:50px;left:12px;z-index:60;display:flex;gap:6px'
+  document.body.append(views)
+ }
+ const b=document.createElement('button')
+ b.id=id;b.textContent=label;b.onclick=()=>action(b);views.append(b)
+ return b
+}
+export let eyes
+hooks.push((c,{renderer:r,camera,scene},g)=>{
+ if(!c.vr)return
+ const stereo=new T.StereoCamera(),size=new T.Vector2(),mount=new T.Group(),eye=camera.clone()
+ mount.add(eye);stereo.aspect=.5
+ let split=false
+ viewButton('previewVR24','Stereo preview',b=>{
+  split=!split;b.textContent=split?'Single view':'Stereo preview'
+  if(!split)delete r.domElement.dataset.stereo
+ })
+ viewButton('vr24','Enter VR',async b=>{
+  if(!navigator.xr){b.textContent='WebXR unavailable';return}
+  if(r.xr.isPresenting)return r.xr.getSession().end()
+  let session
+  const previous=g.cam
+  function reset(){r.xr.enabled=false;g.cam=previous;b.textContent='Enter VR'}
+  try{
+   session=await navigator.xr.requestSession('immersive-vr')
+   session.addEventListener('end',reset,{once:true})
+   r.xr.enabled=true;r.xr.setReferenceSpaceType('local')
+   await r.xr.setSession(session)
+   g.cam='First person';b.textContent='Exit VR'
+  }catch(e){await session?.end();reset();b.textContent='VR unavailable';b.title=e.message}
+ })
+ eyes=()=>{
+  if(r.xr.isPresenting){
+   mount.position.copy(camera.position);mount.quaternion.copy(camera.quaternion);mount.updateMatrixWorld()
+   r.render(scene,eye);return true
+  }
+  if(!split)return false
+  camera.updateMatrixWorld();stereo.update(camera);r.getSize(size)
+  const w=Math.floor(size.x/2)
+  r.setScissorTest(true)
+  try{
+   for(const [x,cam] of [[0,stereo.cameraL],[w,stereo.cameraR]]){
+    r.setScissor(x,0,w,size.y);r.setViewport(x,0,w,size.y);r.render(scene,cam)
+   }
+   r.domElement.dataset.stereo='on'
+  }finally{r.setScissorTest(false);r.setViewport(0,0,size.x,size.y)}
+  return true
+ }
 })
 // tools
