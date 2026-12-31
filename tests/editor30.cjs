@@ -13,6 +13,7 @@ cases.push(async()=>{await click('dock30');assert((await el('props').boundingBox
 cases.push(async()=>{const role=await el('roles30').selectOption({index:1});assert(await p.locator('#list .row:visible').count());assert(await p.locator('#list .row:visible').evaluateAll((ls,r)=>ls.every(l=>l.dataset.role===r),role[0]))})
 cases.push(async()=>{await p.locator('#list .row button:last-child').first().click();await fill('find30','position');assert(await el('p0').isVisible());assert(!await el('r0').isVisible());await fill('find30','');assert(await el('r0').isVisible())})
 cases.push(async()=>{await el('views30').selectOption('2');await fill('split30','40');await p.locator('#view span').getByText('Front',{exact:true}).or(p.locator('#view > span:text-is("Front")')).first().waitFor();assert.equal(await el('view').getAttribute('data-split'),'0.4')})
+cases.push(async()=>{await el('views30').selectOption('3');await click('store30');await p.reload();await el('views30').waitFor();assert.equal(await el('views30').inputValue(),'3');await click('fresh');await click('perf19');await click('range19')})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue

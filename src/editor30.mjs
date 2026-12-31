@@ -91,4 +91,23 @@ tools.push(({bar,view,orthoViews})=>{
  split.style.width='70px';split.oninput=()=>view.dataset.split=split.value/100
  for(const {label} of orthoViews)label.ondblclick=()=>{mode.value='0';mode.onchange()}
 })
+tools.push(({main,bar})=>{
+ const slot=node('select',bar,'<option>Model</option><option>Drive</option><option>Level</option>','layout30')
+ const key=()=>'relay.layout30.'+slot.value
+ function load(){
+ const d=JSON.parse(localStorage.getItem(key())||'null')
+ if(!d)return
+ Object.assign(main.layout30,d.layout);main.redraw30()
+ $('views30').value=d.mode;$('views30').onchange()
+ $('split30').value=d.split;$('split30').oninput()
+ dispatchEvent(new Event('resize'))
+ }
+ slot.onchange=load
+ btn(bar,'store30','Save layout',e=>{
+ localStorage.setItem(key(),JSON.stringify({layout:main.layout30,mode:$('views30').value,split:$('split30').value}))
+ localStorage.setItem('relay.slot30',slot.value)
+ e.target.textContent='Saved ✓';setTimeout(()=>e.target.textContent='Save layout',1200)
+ })
+ slot.value=localStorage.getItem('relay.slot30')||'Model';load()
+})
 // extensions
