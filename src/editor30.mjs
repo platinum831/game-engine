@@ -110,4 +110,15 @@ tools.push(({main,bar})=>{
  })
  slot.value=localStorage.getItem('relay.slot30')||'Model';load()
 })
+tools.push(({bar,gizmo})=>{
+ btn(bar,'space30','World axes',e=>{
+ gizmo.setSpace(gizmo.space==='world'?'local':'world');e.target.textContent=gizmo.space==='world'?'World axes':'Local axes'
+ })
+ const increments=node('select',bar,'<option value=".5">0.5 m / 15°</option><option value=".01">1 cm / 1°</option><option value=".1">10 cm / 5°</option><option value="1">1 m / 45°</option>','steps30')
+ function snap(){if(!$('snap').classList.contains('active'))return
+ gizmo.setTranslationSnap(+increments.value);gizmo.setRotationSnap([15,1,5,45][increments.selectedIndex]*Math.PI/180)
+ }
+ increments.onchange=()=>{if(!$('snap').classList.contains('active'))$('snap').click();snap()}
+ $('snap').addEventListener('click',snap)
+})
 // extensions
