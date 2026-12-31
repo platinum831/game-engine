@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option></select></label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -225,6 +225,34 @@ systems.push({
  },
  plan(w,a){
   if(w.city&&a.entry.inbound&&w.owner!==a&&!a.disabled)hold(a,'Yielding')
+ }
+})
+systems.push({
+ init(w){
+  w.control=w.c.junction||'Priority';w.signal=0
+  w.action('Switch lights',()=>{w.control='Signals';w.signal=w.signal<6?6:0})
+  const lamps=[]
+  for(const sign of [-1,1])for(const ns of [true,false]){
+   const x=sign*(ns?-4.6:5.2),z=sign*(ns?5.2:4.6)
+   const pole=block(w,x,1.5,z,.12,3,.12,0x242d33)
+   const lamp=block(w,x,3,z,.55,.8,.55,0x29f594)
+   lamps.push({pole,lamp,ns})
+  }
+  w.allowed=a=>w.control!=='Signals'||a.entry.range<5||w.green===a.entry.ns
+  w.lamps=lamps
+ },
+ tick(w){
+  w.signal=(w.signal+w.dt)%12
+  w.green=w.signal%6>5?null:w.signal<6
+  const active=w.city&&w.control==='Signals'
+  for(const {pole,lamp,ns} of w.lamps){
+   pole.visible=lamp.visible=active
+   lamp.material.color.set(w.green===ns?0x26ff71:w.green==null?0xffae24:0xff312b)
+  }
+  w.stats.light=active?'Signals · '+(w.green==null?'Amber':w.green?'N/S green':'E/W green'):''
+ },
+ plan(w,a){
+  if(w.city&&a.entry.inbound&&!w.allowed(a))hold(a,'Red light')
  }
 })
 // extensions
