@@ -93,4 +93,48 @@ systems.push({
  actions:{'Detach panel':d=>drop(d,d.panels.find(p=>!p.free))},
  read:d=>'Panels '+d.panels.filter(p=>p.free).length+' free · '+d.s.d25.loose.size+' faces removed'
 })
+function crack(d,p){
+ if(p.free)return
+ const origin=center(p.nodes),lines=[]
+ for(const u of p.nodes){
+  const mid=origin.clone().lerp(u.p,.43).addScaledVector(d.s.side,.045)
+  lines.push(origin,mid,mid,u.p)
+ }
+ const geom=new T.BufferGeometry().setFromPoints(lines.map(v=>v.clone().sub(origin)))
+ p.lines=add(d,new T.LineSegments(geom,new T.LineBasicMaterial({color:0xc6f4ff,depthTest:false})))
+ p.lines.renderOrder=12;p.lines.position.copy(origin);p.base=d.s.rotation.clone().invert()
+}
+function glass(d,p,value){
+ if(!p||p.free)return
+ if(!p.lines&&value>=1)crack(d,p)
+ if(value<2)return
+ remove(p.lines);p.shattered=true;p.free=true
+ for(const i of p.group){
+  d.s.d25.loose.add(i)
+  const v=ids(d.s.def.faces[i]).map(id=>d.s.nodes[id]),mid=center(v)
+  for(let j=0;j<3;j++){
+   const g=new T.BufferGeometry().setFromPoints([new T.Vector3(),v[j].p.clone().sub(mid),v[(j+1)%3].p.clone().sub(mid)])
+   const part=new T.Mesh(g,new T.MeshBasicMaterial({color:0x9eddeb,side:T.DoubleSide,transparent:true,opacity:.7}))
+   part.position.copy(mid);d.s.d25.scene.add(part)
+   d.s.d25.parts.push({part,velocity:v[j].v.clone().addScaledVector(d.s.up,1+j),age:12,spin:8})
+  }
+ }
+}
+systems.push({
+ init(d){
+  d.glass=d.panels.filter(p=>['#27516a','#263844'].includes(p.color)||p.group.some(i=>d.s.def.faces[i].glass))
+  d.hit=0
+ },
+ actions:{'Strike glass':d=>{const p=d.glass.find(p=>!p.free);if(p)glass(d,p,p.lines?2:1)}},
+ step(d){
+  if(d.s.impact>d.hit&&d.s.impact>7){
+   d.hit=d.s.impact;glass(d,d.glass.find(p=>!p.free),d.hit>14?2:1)
+  }
+  for(const p of d.glass)if(p.lines){
+   if(p.free){remove(p.lines);continue}
+   p.lines.position.copy(center(p.nodes));p.lines.quaternion.copy(d.s.rotation).multiply(p.base)
+  }
+ },
+ read:d=>'Glass '+d.glass.filter(p=>p.lines&&!p.free).length+' cracked · '+d.glass.filter(p=>p.shattered).length+' shattered'
+})
 // extensions
