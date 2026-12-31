@@ -23,6 +23,7 @@ cases.push(async()=>{await wait(/Tire dissipation [1-9][\d.]* J · limited [1-9]
 cases.push(async()=>{await wait(/Corner loads N · [1-9]\d* \/ [1-9]/)})
 cases.push(async()=>{await wait(/Cargo 80 kg · rear/);await act('Shift cargo');await wait(/Cargo 80 kg · front/)})
 cases.push(async()=>{await wait(/Vehicle integration 1440 Hz · controls 240 Hz/)})
+cases.push(async()=>{await wait(/Idle skips [1-9]/);await act('Wake fleet');await wait(/wakes [1-9]/)})
 // scenarios
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue

@@ -251,4 +251,20 @@ add('fast','High frequency · 1,440 Hz minimum',w=>{
  return steps
  }
 })
+add('idle','Predictive sleep and wake',w=>{
+ const sleep=w.sleep
+ let saved=0,wakes=0
+ w.sleep=(s,dt)=>{
+ const nearby=s.ai28||s.obj.shaker||s.sledMs||w.fleet.some(t=>{
+ if(t===s||t.asleep19)return false
+ const d=t.mesh.position.clone().sub(s.mesh.position),v=t.vel||new T.Vector3()
+ const at=T.MathUtils.clamp(-d.dot(v)/(v.lengthSq()+1e-6),0,.45)
+ return d.addScaledVector(v,at).lengthSq()<49
+ })
+ if(nearby){if(s.asleep19)wakes++;s.asleep19=false;s.idle19=0;return false}
+ if(sleep(s,dt)){saved++;return true}
+ return false
+ }
+ w.draw.push(()=>w.stats.idle='Idle skips '+saved+' · predictive wakes '+wakes)
+},['sleep'])
 // extensions
