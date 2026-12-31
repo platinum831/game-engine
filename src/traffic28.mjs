@@ -353,4 +353,32 @@ systems.push({
   }
  }
 })
+function closeRoad(w,p,reason){
+ w.closed={x:p.x,z:p.z,reason};w.barrier.visible=true
+ w.barrier.position.set(p.x,.55,p.z)
+}
+systems.push({
+ init(w){
+  w.barrier=block(w,0,0,0,4,1,.35,0xff5926);w.barrier.visible=false
+  w.action('Report crash',()=>closeRoad(w,new V(0,0,5),'Incident'))
+  w.action('Clear road',()=>{w.closed=null;w.barrier.visible=false})
+ },
+ tick(w){
+  for(const a of w.cars){
+   if(a.s.impact>7&&a.s.impact>(a.oldHit||0)+1){
+    a.oldHit=a.s.impact
+    closeRoad(w,a.p,'Crash')
+   }
+  }
+  w.stats.closure=w.closed?w.closed.reason+' · road closed':'Road open'
+ },
+ plan(w,a){
+  if(!w.closed)return
+  const v=new V(w.closed.x-a.p.x,0,w.closed.z-a.p.z)
+  if(v.dot(a.s.forward)>0&&Math.abs(v.dot(a.s.side))<3&&v.length()<15){
+   a.reason='Closure';a.speed=Math.min(a.speed,Math.sqrt(Math.max(0,v.length()-4)*6))
+   if(v.length()<4.5)a.stop=true
+  }
+ }
+})
 // extensions
