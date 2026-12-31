@@ -2,11 +2,11 @@
 
 [← Project home](README.md) · [Junkyard Garage roadmap](junkyard-garage/ROADMAP.md) · [Download the searchable version](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1)
 
-Browse the 24 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
+Browse the 25 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **415** ・ 🟡 Partial **14** ・ 🔵 Planned **29** ・ ⚪ Later **3**
+🟢 Available **416** ・ 🟡 Partial **14** ・ 🔵 Planned **38** ・ ⚪ Later **3**
 
-Partial means a narrower version exists. The 461 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
+Partial means a narrower version exists. The 471 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
 <details open>
 <summary><strong>01 · Editor &amp; stability</strong> — 18 entries</summary>
@@ -658,5 +658,23 @@ Partial means a narrower version exists. The 461 entries include overlapping goa
 | Handbrake peripherals | Professional publishing | 🟡 Partial |
 | VR support | Professional publishing | 🟡 Partial |
 | Multi-monitor rendering | Professional publishing | 🟢 Available |
+
+</details>
+
+<details>
+<summary><strong>25 · Next-generation vehicle physics</strong> — 10 entries</summary>
+
+| Feature | Area | Status |
+| --- | --- | --- |
+| Advanced node-and-beam deformation | Next-generation vehicle physics | 🟢 Available |
+| Chassis twisting and structural fatigue | Next-generation vehicle physics | 🔵 Planned |
+| Tire sidewall deformation and blowouts | Next-generation vehicle physics | 🔵 Planned |
+| Suspension component breakage | Next-generation vehicle physics | 🔵 Planned |
+| Dynamic drivetrain damage | Next-generation vehicle physics | 🔵 Planned |
+| Fluid leaks and mechanical failures | Next-generation vehicle physics | 🔵 Planned |
+| Improved multi-vehicle collisions | Next-generation vehicle physics | 🔵 Planned |
+| Detachable body panels and components | Next-generation vehicle physics | 🔵 Planned |
+| Advanced vehicle aerodynamics | Next-generation vehicle physics | 🔵 Planned |
+| Steering-wheel force feedback | Next-generation vehicle physics | 🔵 Planned |
 
 </details>

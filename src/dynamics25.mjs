@@ -1,0 +1,72 @@
+import * as T from 'three'
+const systems=[], clamp=T.MathUtils.clamp
+let display,vehicle,output
+export function configure(after,get,save){
+ const b=document.createElement('button')
+ b.id='physics25';b.textContent='Dynamics 25'
+ after.after(b)
+ b.onclick=()=>{
+  const d=document.createElement('dialog')
+  d.innerHTML='<h3>Vehicle dynamics</h3><label><input type="checkbox"> Enable Phase 25 for all soft-body vehicles</label><p>Drive a rig and open Dynamics in the simulation to apply test loads. Restart to clear damage.</p><button>Apply</button> <button>Cancel</button>'
+  document.body.append(d)
+  const input=d.querySelector('input')
+  input.checked=!!get()
+  d.querySelector('button').onclick=()=>{save(input.checked);d.close()}
+  d.lastElementChild.onclick=()=>d.close()
+  d.onclose=()=>d.remove();d.showModal()
+ }
+}
+export function start(s){
+ s.d25={s}
+ for(const m of systems)m.init?.(s.d25)
+}
+export function tick(s,dt,fleet){
+ if(s.d25)for(const m of systems)m.step?.(s.d25,dt,fleet)
+}
+export function clear(){display?.remove();display=vehicle=null}
+export function hud(s){
+ if(!s.d25)return
+ if(vehicle!==s){
+  clear();vehicle=s
+  display=document.createElement('details')
+  display.id='dynamics25'
+  display.style.cssText='position:fixed;right:14px;top:15%;z-index:85;max-height:65vh;overflow:auto;background:#102532ee;color:white;padding:10px;border-radius:8px;max-width:330px;font:13px/1.6 system-ui'
+  display.innerHTML='<summary style="cursor:pointer">Dynamics · 25</summary><div></div>'
+  output=display.querySelector('div')
+  for(const m of systems)if(m.test){
+   const b=document.createElement('button')
+   b.textContent=m.label;b.onclick=()=>m.test(s.d25)
+   display.append(b)
+  }
+  document.body.append(display)
+ }
+ if(display.open)output.innerText=systems.map(m=>m.read(s.d25)).join('\n')
+}
+const frame=b=>b.e.type!=='Spring'&&!b.e.stroke&&!b.broken
+export function plastic(d,b,length,h){
+ const rate=Math.abs(length-b.previous)/Math.max(.0001,b.initial*h)
+ const yieldAt=b.e.yieldAt*(1+.06*Math.log1p(rate))
+ if(Math.abs(b.strain)<=yieldAt)return
+ const target=length/(1+Math.sign(b.strain)*yieldAt)
+ const old=b.rest
+ b.rest=clamp(old+(target-old)*(1-Math.exp(-105*h)),.25*b.initial,1.85*b.initial)
+ const set=Math.abs(b.rest-old)
+ d.work+=set*Math.abs(b.force)
+ b.plastic25=(b.plastic25||0)+set/b.initial
+ b.hardening25=1+Math.min(.35,1.8*b.plastic25)
+ d.s.damage=Math.max(d.s.damage,Math.abs(1-b.rest/b.initial))
+ d.set=Math.max(d.set,Math.abs(b.initial-b.rest))
+}
+systems.push({
+ init:d=>{d.work=d.set=0},
+ label:'Crush beam',
+ test(d){
+  const b=d.s.beams.find(q=>frame(q)&&q.e.limit>2*q.e.yieldAt)
+  if(!b)return
+  const l=b.rest*(1-Math.min(b.e.limit*.85,b.e.yieldAt*2.5))
+  b.previous=l;b.strain=l/b.rest-1;b.force=b.e.k*(l-b.rest)
+  plastic(d,b,l,.012)
+ },
+ read:d=>'Peak set '+(d.set*1000).toFixed(1)+' mm · plastic work '+d.work.toFixed(1)+' J'
+})
+// extensions

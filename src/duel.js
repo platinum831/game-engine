@@ -167,7 +167,7 @@ player=meshes[g.objects.findIndex(o=>o.role==='Player')];if(!player)return alert
 if(brush)terrainMode(false);orbit.saveState();orbit.enabled=false;gizmo.detach();oldGrid=grid.visible;grid.visible=false;running=true;reset();playTools.begin()
 $('play').textContent='■ Stop';document.activeElement.blur();for(let n of document.querySelectorAll('aside,nav,header>*:not(#play)'))n.inert=true
 }
-function stop(){playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
+function stop(){dynamics25.clear();playTools.stop();sound7.silence();fleet=[];$('fleetHud').hidden=true;rig=null;clearRuntime();cleanCrash();if(initialGame){g=initialGame;initialGame=null;idx=Math.min(idx,g.objects.length-1);world()}$('crashHUD').hidden=true;slow=inspectCar=showBeams=false;running=false;groundHUD();grid.visible=oldGrid;orbit.enabled=true;orbit.reset();$('hud').textContent='';$('play').textContent='▶ Play';for(let n of document.querySelectorAll('[inert]'))n.inert=false;build()}
 canvas.addEventListener('pointermove',e=>{if(running&&e.buttons&&g.cam!=='Overhead'){yaw-=e.movementX*.006;pitch=T.MathUtils.clamp(pitch+e.movementY*.005,-1.35,1.4)}})
 function step(dt){if(g.publish24?.haptic)publish24.feedback(g.publish24,rig,dt,keys.Space||pad.brake);dev20.runTest(dt,keys);trial23?.step(dt);district21?.step(dt);perf?.tick(dt);perf?.mark?.();simulateTick(dt);perf?.mark?.('Other');perf?.end(dt);if(attachments.length)followFamily()}
 function simulateTick(dt){
@@ -1070,6 +1070,8 @@ labsButton.id='labsButton23';labsButton.textContent='Labs';garage22.after(labsBu
 import * as publish24 from './publish24.mjs'
 const publishButton=document.createElement('button')
 publishButton.id='publishButton24';publishButton.textContent='Publish';labsButton.after(publishButton)
+import * as dynamics25 from './dynamics25.mjs'
+dynamics25.configure(publishButton,()=>g.physics25,on=>{checkpoint();g.physics25=on})
 publishButton.onclick=()=>publish24.edit(g,c=>{checkpoint();g.publish24=c},exportPage)
 labsButton.onclick=()=>labs23.edit(g.labs23,(c,range)=>{
  checkpoint()
@@ -2050,7 +2052,7 @@ function cycleDamage(b,strain){
  }
  if(Math.abs(ratio)>.5&&Math.abs(ratio)>Math.abs(b.cycle||0))b.cycle=ratio
 }
-function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))}
+function sectionRate(b){return b.e.k*(1+(b.e.layers||0))*(1-(b.buckle||0))*(b.hardening25??1)}
 function soften(b){
  if(b.e.type!=='Crush')return
  const compression=clamp((1-b.rest/b.initial)/.45,0,1)
@@ -2316,12 +2318,14 @@ let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
 let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);const failed=jointFailure(b)||tearFailure(b,strain)
 b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>b.e.yieldAt&&b.e.type!=='Spring'&&!b.e.stroke){
+if(s.d25){dynamics25.plastic(s.d25,b,l,h);soften(b);continue}
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
 b.rest=clamp(b.rest+(yieldLength-b.rest)*.135,b.initial*.25,b.initial*1.85)
 soften(b);s.damage=Math.max(s.damage,Math.abs(b.rest/b.initial-1))}
 }
 }
 function nodeHud(){
+dynamics25.hud(rig)
 inspectStress()
 let s=rig
 $('crashHUD').hidden=false
@@ -3022,6 +3026,7 @@ let speed=clamp(+o.launch||0,0,140)/3.6
 for(let [j,u] of s.nodes.entries()){
 u.id=j;u.own=s;u.v.copy(s.forward).multiplyScalar(speed);u.omega=u.n.hub?speed/u.n.r:0;u.heat=24;u.wear=0;u.alpha=0;u.pressure=u.n.psi||s.def.psi;u.traction=0;u.sx=0;u.sy=0;u.grip=0
 }
+if(g.physics25)dynamics25.start(s)
 s.speed=speed;s.touches=0;s.fold=0;s.area=new B();s.selfPairs=[];s.skin=[];s.fresh=false
 let z=s.hubs.map(q=>q.n.z)
 s.base=Math.max(.8,Math.max(...z)-Math.min(...z))
@@ -3234,7 +3239,7 @@ function equipmentGround(){
 }
 function solveRig(dt){
 perf?.mark?.('World');let own=rig,count19=perf?.substeps?.(dt)??6,h=dt/count19
-for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false}
+for(let s of fleet){if(perf?.sleep?.(s,dt))continue;if(g.finish==='On'&&s.hubs.some(h=>h.load>0))s.grime=Math.min(1,(s.grime||0)+dt*s.speed*(g.soil==='Mud'?.025:.0008));power(dt,s);s.fresh=false;dynamics25.tick(s,dt,fleet)}
 perf?.mark?.('Power')
 for(let sub=0;sub<count19;sub++){
 for(let s of fleet){if(s.asleep19)continue;integrate(s,h);differential(s,h);s.testTime=(s.testTime||0)+h}
