@@ -141,4 +141,24 @@ tools.push(({bar,history,playing})=>{
  })
  addEventListener('history30',()=>button.textContent='History · '+history()[0].length)
 })
+tools.push(({bar,geo,insert})=>{
+ const d=panel('browser30','Shape library','<p>Drag the model to orbit. Insert places a solid four metres along X from the camera target.</p>')
+ const choose=node('select',d,'','asset30')
+ for(const name of Object.keys(geo))choose.add(new Option(name,name))
+ let preview
+ btn(bar,'assets30','Assets',()=>{
+ d.showModal()
+ if(preview)return
+ const r=new T.WebGLRenderer({antialias:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,2,.01,50)
+ r.setSize(440,220);r.setClearColor(0x101722);d.append(r.domElement);r.domElement.style.cssText='position:static;display:block;max-width:100%;height:auto;margin-top:12px'
+ camera.position.set(0,.3,2.2);camera.lookAt(0,0,0)
+ preview=new T.Mesh(geo.Box,new T.MeshNormalMaterial())
+ scene.add(preview);preview.rotation.set(.25,.6,0)
+ const render=()=>r.render(scene,camera)
+ choose.onchange=()=>{preview.geometry=geo[choose.value];render()}
+ r.domElement.onpointermove=e=>{if(e.buttons){preview.rotation.y+=e.movementX*.02;preview.rotation.x+=e.movementY*.02;render()}}
+ render()
+ })
+ btn(d,'insert30','Insert solid',()=>{d.close();insert(choose.value)})
+})
 // extensions

@@ -16,6 +16,7 @@ cases.push(async()=>{await el('views30').selectOption('2');await fill('split30',
 cases.push(async()=>{await el('views30').selectOption('3');await click('store30');await p.reload();await el('views30').waitFor();assert.equal(await el('views30').inputValue(),'3');await click('fresh');await click('perf19');await click('range19')})
 cases.push(async()=>{await click('space30');assert.equal(await el('space30').innerText(),'Local axes');await el('steps30').selectOption('.1');await click('rotate');assert(await el('snap').evaluate(b=>b.classList.contains('active')))})
 cases.push(async()=>{const rename=async title=>{await fill('name',title);await el('name').blur()};await rename('Before');await rename('After');await click('history30');await click('jumpundo0');assert.equal(await el('name').inputValue(),'Before');await click('redo');assert.equal(await el('name').inputValue(),'After')})
+cases.push(async()=>{await click('assets30');await el('asset30').selectOption('Cone');await p.locator('#browser30 canvas').waitFor();await click('insert30');await p.locator('#list').getByText(/Cone/).first().waitFor()})
 // scenarios
  for(let [i,test] of cases.entries()){
  if(process.argv[2]&&i+1!==Number(process.argv[2]))continue
