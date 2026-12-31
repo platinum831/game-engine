@@ -484,4 +484,27 @@ systems.push({
   w.stats.gps=r.length<2?'GPS · arrived':'GPS · '+heading+' · '+(r.length-1)*2+' m'
  }
 })
+systems.push({
+ tick(w){
+  if(w.lastClosure===w.closed)return
+  w.lastClosure=w.closed
+  w.exclude=w.closed?v=>dist(v,w.closed)<4.2:undefined
+  if(w.destination)gps(w)
+  w.stats.route=w.closed?'Detour active':'Normal routing'
+  for(const a of w.cars)a.detour=null
+ },
+ plan(w,a){
+  if(!w.closed||a.disabled)return
+  if(!a.detour&&a.reason==='Closure'){
+   const path=pathTo(w,a.p,a.target,w.exclude)
+   if(path.length>1)a.detour=path
+  }
+  if(!a.detour)return
+  while(a.detour.length&&dist(a.p,a.detour[0])<2.6)a.detour.shift()
+  if(!a.detour.length){a.detour=null;return}
+  a.target.copy(a.detour[Math.min(1,a.detour.length-1)])
+  if(a.reason==='Closure'&&dist(a.p,w.closed)>5){a.stop=false;a.speed=Math.min(5,w.limit/3.6)}
+  a.reason='Detouring'
+ }
+})
 // extensions
