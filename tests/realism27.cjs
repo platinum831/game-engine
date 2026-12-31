@@ -35,6 +35,7 @@ cases.push(async()=>{await act('Sustained corner');await check(/% starved/);awai
 cases.push(async()=>{await p.keyboard.down('w');await check(/Mud carried [1-9]/);await p.keyboard.up('w');await act('Wash body');await check(/Mud carried 0\.0/)})
 cases.push(async()=>{await p.keyboard.down('w');await check(/Track stamps [1-9].*depth [1-9]/);await p.keyboard.up('w')})
 cases.push(async()=>{await check(/Water resistance peak [1-9].*intake flooded/)})
+cases.push(async()=>{await act('Ignite engine bay');await check(/Burning zones [23]/);await act('Extinguish');await check(/Burning zones 0/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

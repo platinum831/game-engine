@@ -454,4 +454,32 @@ systems.push({
  load(d,x){d.flooded=!!x.flooded},
  read:d=>'Water resistance peak '+Math.round(d.peakDrag)+' N · intake '+(d.flooded?'flooded':'clear')
 })
+systems.push({
+ init(d){
+  d.hot=[0,0,0];d.foam=0;d.burn=0
+  d.flames=d.hot.map((_,i)=>add(d,new T.Mesh(new T.ConeGeometry(.36,1,7),new T.MeshBasicMaterial({color:i===1?0xffb331:0xff5124,transparent:true,opacity:.83}))))
+ },
+ actions:{'Ignite engine bay':d=>{d.hot[0]=1;d.foam=0},'Extinguish':d=>{d.foam=6;d.hot.fill(0)}},
+ step(d,dt){
+  const s=d.s
+  d.foam-=dt
+  if(d.foam<=0&&s.d25.oilLoss>0&&s.impact>16&&d.temp>175)d.hot[0]=1
+  const prev=d.hot.slice()
+  for(const [i,mesh] of d.flames.entries()){
+   const row=s.c26.sections[i]
+   mesh.position.copy(center(row.length?row:d.s.nodes))
+   const wet=d.env.wave(mesh.position.x,mesh.position.z)>mesh.position.y
+   const adjacent=Math.max(prev[i-1]||0,prev[i+1]||0)
+   const change=wet||d.foam>0?-3:(prev[i]>.45?.56:0)+.56*adjacent-.08
+   const heat=d.hot[i]=clamp(prev[i]+change*dt,0,1)
+   mesh.visible=heat>.12;mesh.scale.set(heat,heat*(1.5+.35*Math.sin(d.age*26+i)),heat)
+   mesh.position.y+=mesh.scale.y*.5
+   d.burn=clamp(d.burn+heat*dt*.013,0,1)
+  }
+  s.perWheel*=1-d.burn
+ },
+ save(d,x){x.fire=[d.hot,d.burn]},
+ load(d,x){if(x.fire)[d.hot,d.burn]=x.fire},
+ read:d=>'Burning zones '+d.hot.filter(v=>v>.45).length+' · heat damage '+Math.round(d.burn*100)+'%'
+})
 // extensions
