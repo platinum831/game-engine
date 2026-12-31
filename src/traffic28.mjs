@@ -507,4 +507,34 @@ systems.push({
   a.reason='Detouring'
  }
 })
+systems.push({
+ init(w){
+  w.cone=block(w,0,0,0,1.4,1.4,1.4,0xf69424)
+  w.cone.visible=false
+  w.blocks=w.g.objects.filter(o=>o.role==='Solid'&&!o.rig&&o.s[1]>1)
+    .map(o=>({p:new V(...o.p),size:Math.max(o.s[0],o.s[2])*.5}))
+  w.action('Road hazard',()=>{
+   const a=w.cars.find(a=>a.s!==w.driver()&&!a.parked)
+   if(!a)return
+   w.cone.visible=!w.cone.visible
+   w.cone.position.copy(a.p).addScaledVector(a.s.forward,10)
+  })
+ },
+ plan(w,a){
+  if(a.disabled||a.parked)return
+  const blockers=w.blocks.slice()
+  if(w.cone.visible)blockers.push({p:w.cone.position,size:.8})
+  const list=neighbors(w,a)
+  for(const t of list)if(t.b.disabled||t.b.parked||t.b.s.speed<.2&&t.z<6)blockers.push({p:t.b.p,size:1.3})
+  for(const o of blockers){
+   const delta=o.p.clone().sub(a.p),x=delta.dot(a.s.side),z=delta.dot(a.s.forward)
+   if(z<0||z>o.size+11+a.s.speed*.55||Math.abs(x)>o.size+1.3)continue
+   const side=[x>0?-3:3,x>0?3:-3].find(dx=>free(list,dx)&&Math.abs(dx-x)>o.size+1.25)
+   if(!side||z<o.size+2.6){a.stop=true;a.reason='Obstacle stop'}
+   else{a.offset=side;a.speed=Math.min(a.speed,4.5);a.reason='Avoiding'}
+   w.stats.hazard='Hazard detected · car '+(a.i+1)
+   return
+  }
+ }
+})
 // extensions
