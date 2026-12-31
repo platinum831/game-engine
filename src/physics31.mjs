@@ -159,4 +159,25 @@ add('swept','Continuous grazing contacts',w=>{
  }
  w.draw.push(()=>w.stats.swept='Swept pair checks '+queries)
 })
+add('faces','Vehicle surface broad phase',w=>{
+ // Sorted lower bounds allow conservative swept queries; preserve original solver order.
+ let skipped=0
+ w.index31=s=>{
+ s.index31=[]
+ s.skin.forEach((f,i)=>{if(f.live)s.index31.push([f.bounds.min.z,i])})
+ s.index31.sort((a,b)=>a[0]-b[0])
+ }
+ w.faces31=(s,u,r)=>{
+ if(!s.index31)return s.skin
+ const nearby=[]
+ for(const [z,i] of s.index31){
+ if(z>u.p.z+r)break
+ const b=s.skin[i].bounds
+ if(b.max.z>=u.p.z-r&&b.min.x<=u.p.x+r&&b.max.x>=u.p.x-r)nearby.push(i)
+ }
+ skipped+=s.index31.length-nearby.length
+ return nearby.sort((a,b)=>a-b).map(i=>s.skin[i])
+ }
+ w.draw.push(()=>w.stats.faces='Surface tests culled '+skipped)
+},['grid'])
 // extensions

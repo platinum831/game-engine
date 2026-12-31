@@ -3211,7 +3211,7 @@ if(same){for(let pair of s.selfPairs)pairImpact(pair[0],pair[1])}
 for(let u of s.nodes){
 let p=u.p,r=collisionRadius(u)+.024,travel=p.distanceTo(u.old),sweep=travel+t.travel>r*.65
 if(!same&&!t.area.containsPoint(p)&&t.area.distanceToPoint(p)>r+travel)continue
-for(let f of t.skin){
+for(let f of perf?.faces31?.(t,u,r+travel+t.travel)??t.skin){
 if(!f.live||same&&f.omit.has(u))continue
 let box=f.bounds
 if(sweep&&box.distanceToPoint(p)<=r+travel+t.travel&&sweepSurface(u,f.a,f.b,f.c,r))continue
@@ -3243,6 +3243,7 @@ s.area.makeEmpty();s.travel=0
 for(let u of s.nodes){s.area.expandByPoint(u.p).expandByPoint(u.old);s.travel=Math.max(s.travel,u.old.distanceTo(u.p))}
 s.area.expandByScalar(s.maxRadius)
 for(let [index,f] of s.skin.entries()){f.live=!s.d25?.loose.has(index)&&!f.ends.some(k=>s.broken.has(k));if(f.live)f.bounds.makeEmpty().expandByPoint(f.a.p).expandByPoint(f.b.p).expandByPoint(f.c.p)}
+perf?.index31?.(s)
 if(!s.asleep19&&s.def.self!==false)contacts(s,s)}
 for(let i=0;i<fleet.length;i++)for(let j=i+1;j<fleet.length;j++){
 let a=fleet[i],b=fleet[j];if(!a.area.intersectsBox(b.area))continue
