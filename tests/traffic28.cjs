@@ -25,6 +25,7 @@ cases.push(async()=>{await act('Merge lane');await check(/Lane target -2\.8/);aw
 cases.push(async()=>{await check(/Limit 20 km/);await check(/Lead target 20/);await act('Change limit');await check(/Limit 35 km/)})
 cases.push(async()=>{await act('Dispatch emergency');await check(/Emergency car 1/);await check(/Car 2 · Giving way/);await act('Dispatch emergency')})
 cases.push(async()=>{await act('Report crash');await check(/road closed/);await check(/Car 1 · Closure/);await act('Clear road');await check(/Road open/)})
+cases.push(async()=>{await check(/Normal · moving fleet 2/);await act('Traffic density');await check(/Light · moving fleet 1/);await check(/Car 2 · Parked/);await act('Traffic density');await check(/Adaptive · moving fleet 2/)})
 // scenarios
  for(const [i,test] of cases.entries())if(!process.argv[2]||i+1===+process.argv[2]){
   await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)

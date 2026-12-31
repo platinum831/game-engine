@@ -7,7 +7,7 @@ export function edit(old,save){
  d.innerHTML=`<style>#traffic28{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #375160;border-radius:14px;color:#def;background:#102431;padding:22px}#traffic28 label{display:flex;gap:12px;padding:7px;align-items:center}#traffic28 button{margin:5px}#course28{background:#88e7cf;color:#102431}</style>
  <h2>Driving intelligence</h2><p>Use the new course or apply to a scene with additional soft-body rigs. The new course replaces your scene. Use V to switch drivers.</p>
  <label><input type="checkbox" name="on" checked> AI drivers</label>
- <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><label>City speed limit <select name="limit"><option>20</option><option selected>35</option><option>50</option></select> km/h</label><!-- fields -->
+ <label>Difficulty <select name="skill"><option>Rookie</option><option selected>Club</option><option>Expert</option></select></label><label>First driver <select name="style"><option>Balanced</option><option>Cautious</option><option>Bold</option></select></label><label>Mode <select name="mode"><option>Race</option><option>City</option></select></label><label>Central junction <select name="junction"><option>Priority</option><option>Signals</option><option>Stop</option></select></label><label>City speed limit <select name="limit"><option>20</option><option selected>35</option><option>50</option></select> km/h</label><label>Traffic density <select name="density"><option>Normal</option><option>Light</option><option>Adaptive</option></select></label><!-- fields -->
  <button id="course28">New driving course</button><button id="apply28">Apply</button><button id="cancel28">Cancel</button>`
  const fields=[...d.querySelectorAll('[name]')]
  for(const f of fields)if(old?.[f.name]!=null)f[f.type==='checkbox'?'checked':'value']=old[f.name]
@@ -59,7 +59,8 @@ export function start(api){
   for(const a of w.cars){
    const {s,p,route}=a
    a.travel+=dist(p,a.last);a.last.copy(p)
-   if(s===api.driver()){delete s.ai28;continue}
+   if(s===api.driver()){a.parked=false;delete s.ai28;continue}
+   if(a.parked){s.ai28={gas:0,turn:0,brake:true};a.reason="Parked";continue}
    if(dist(p,route[a.index])<4)a.index=(a.index+1)%route.length
    a.target=route[a.index].clone();a.speed=10;a.stop=false;a.offset=0;a.reason='Racing'
    for(const m of systems)m.plan?.(w,a)
@@ -379,6 +380,33 @@ systems.push({
    a.reason='Closure';a.speed=Math.min(a.speed,Math.sqrt(Math.max(0,v.length()-4)*6))
    if(v.length()<4.5)a.stop=true
   }
+ }
+})
+function place(a,point){
+ const delta=point.clone().sub(a.p)
+ for(const u of a.s.nodes){
+  u.p.add(delta);u.old.copy(u.p);u.v.set(0,0,0);u.omega=0
+ }
+ a.p.copy(point);a.last.copy(point);a.s.vel.set(0,0,0);a.s.asleep19=false
+}
+systems.push({
+ init(w){
+  w.density=w.c.density||'Normal'
+  w.action('Traffic density',()=>w.density=({Normal:'Light',Light:'Adaptive',Adaptive:'Normal'})[w.density])
+ },
+ tick(w){
+  const cars=w.cars.filter(a=>a.s!==w.driver())
+  const light=w.density==='Light'||w.density==='Adaptive'&&(w.closed||w.driver().speed>12)
+  const limit=light?Math.max(1,Math.ceil(cars.length/2)):cars.length
+  cars.forEach((a,i)=>{
+   const park=i>=limit&&a!==w.emergency
+   if(!!a.parked===park)return
+   const target=park?new V(-28,a.spawn.y,24-i*6):a.spawn
+   if(w.cars.some(b=>b!==a&&dist(target,b.p)<5))return
+   if(w.g.course28||!park)place(a,target)
+   a.parked=park;a.index=0;a.pass=null;a.defend=null
+  })
+  w.stats.density=w.density+' · moving fleet '+cars.filter(a=>!a.parked).length
  }
 })
 // extensions
