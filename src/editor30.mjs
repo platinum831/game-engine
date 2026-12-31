@@ -281,4 +281,18 @@ tools.push(({keepTune})=>{
  })
  b.title='Write steering, brake and grip to the scene when you stop. Undo in Edit mode.'
 })
+tools.push(({bar})=>{
+ const d=panel('guide30','Learn Relay','<h3></h3><p></p>')
+ const lessons=[
+ ['01 · Find a vehicle','Use Projects to open a driving range. Filter the hierarchy by role, choose Player and use F to frame it. Try the quad viewport for alignment.','views30'],
+ ['02 · Transform','Select an object. W moves, E rotates and R scales. Use local axes for an inclined ramp and pick a snap increment. Undo restores the earlier transform.','space30'],
+ ['03 · Test suspension','Simulate lets the soft-body driver coast. Pause to inspect it. Choose Drive, then W to accelerate and Space to brake. Live tuning changes steering, brakes and grip. Keep tune before Stop to retain settings.','simulate30'],
+ ['04 · Publish','Download project JSON before exporting. Use the publishing tools with the Windows runtime kit to build a standalone driving game.','publishButton24']
+ ]
+ let step=0
+ function render(){const [title,body]=lessons[step];d.querySelector('h3').textContent=title;d.querySelector('p').textContent=body}
+ btn(d,'try30','Show control',()=>{d.close();const target=$(lessons[step][2]);target.scrollIntoView({inline:'center'});target.focus();target.animate([{outline:'3px solid #74efc5'},{outline:'3px solid transparent'}],2400)})
+ btn(d,'next30','Next lesson',()=>{step=(step+1)%lessons.length;render()})
+ btn(bar,'learn30','Learn',()=>{render();d.showModal()})
+})
 // extensions
