@@ -12,6 +12,8 @@ export function edit(g,apply){
  l.firstChild.checked=!!old[key];box.append(l)
  }
  const options=d.querySelector('section')
+ options.innerHTML='<label>Sheet material<select name="metal"><option>Steel</option><option>Aluminum</option><option>Composite</option></select></label>'
+ options.querySelector('select').value=old.metal||'Steel'
  // controls
  d.querySelector('button').onclick=()=>d.close()
  d.querySelector('#apply32').onclick=()=>{
@@ -185,5 +187,22 @@ feature('thin','Permanent sheet thinning',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.thin='Minimum gauge '+min.toFixed(5)+' mm')
+})
+function setupBeam(b){
+ if(!b.edit32){b.e={...b.e};b.edit32=true}
+ return b.e
+}
+feature('fracture','Material fracture and grain',(s,d)=>{
+ const metal=d.cfg.metal,params={Steel:[1,1,.12],Aluminum:[.68,.72,.24],Composite:[1.15,.48,.5]}[metal]||[1,1,.12]
+ const bars=body(s)
+ for(const b of bars){
+ const e=setupBeam(b),grain=Math.abs(b.a.n.x-b.b.n.x)/b.initial
+ e.k*=params[0];e.limit*=params[1]*(1-params[2]*Math.min(1,grain));e.yieldAt=Math.min(e.limit*.8,e.yieldAt*params[1])
+ }
+ d.breaks.push(b=>{
+ if(!bars.includes(b))return
+ for(const a of bars)if(!a.broken&&a!==b&&(a.a===b.a||a.b===b.a||a.a===b.b||a.b===b.b))a.e.limit*=1-params[2]*.2
+ })
+ d.draw.push(()=>d.stats.fracture=metal+' · grain adjusted '+bars.length+' · fractures '+bars.filter(b=>b.broken).length)
 })
 // features
