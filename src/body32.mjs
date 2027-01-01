@@ -1,0 +1,108 @@
+import * as T from './package/build/three.module.js'
+const V=T.Vector3,clamp=T.MathUtils.clamp,list=[]
+const feature=(key,title,init)=>list.push({key,title,init})
+const $=id=>document.getElementById(id)
+export function edit(g,apply){
+ const d=document.createElement('dialog');d.id='body32'
+ d.innerHTML='<h2>Body 32 · Structures</h2><p>Applies to node-and-beam vehicles. Use Runtime → Test range to start a two-car scene.</p><article style="display:grid;grid-template-columns:1fr 1fr;gap:5px"></article><section></section><p></p><button>Cancel</button> <button id="apply32">Apply to scene</button>'
+ const old=g.body32||{},box=d.querySelector('article')
+ for(const {key,title} of list){
+ const l=document.createElement('label');l.style.cssText='background:#202e40;padding:8px;margin:0;border-radius:5px'
+ l.innerHTML='<input type="checkbox" name="'+key+'" style="width:auto;display:inline"> '+title
+ l.firstChild.checked=!!old[key];box.append(l)
+ }
+ const options=d.querySelector('section')
+ // controls
+ d.querySelector('button').onclick=()=>d.close()
+ d.querySelector('#apply32').onclick=()=>{
+ const cfg={}
+ for(const i of d.querySelectorAll('input,select')){
+ if(!i.reportValidity())return
+ cfg[i.name]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value
+ }
+ try{apply(cfg);d.close()}catch(e){d.querySelectorAll('p')[1].textContent=e.message}
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+export function prepare(r,c,point,link){
+ // generation
+}
+let driver,save
+export function open(cfg,getDriver,commit){
+ close();if(!cfg||!list.some(f=>cfg[f.key]))return
+ driver=getDriver;save=commit
+ const hud=document.createElement('details');hud.open=true;hud.id='live32'
+ hud.style.cssText='position:fixed;right:12px;bottom:58px;z-index:60;color:#e0f5ff;background:#0d1c2ef2;border:1px solid #517687;border-radius:8px;max-width:355px;max-height:47vh;overflow:auto;padding:10px;font:12px/1.5 system-ui'
+ hud.innerHTML='<summary>BODY 32 · STRUCTURES</summary><div style="white-space:pre-line"></div>'
+ document.body.append(hud)
+ action('pulse32','Front impact',s=>{
+ const nodes=s.nodes.filter(u=>!u.n.hub),nose=Math.min(...nodes.map(u=>u.n.z))
+ for(const u of nodes)if(u.n.z<nose+.23)u.v.addScaledVector(s.forward,-17)
+ })
+ // actions
+}
+function action(id,title,fn){
+ const b=document.createElement('button');b.id=id;b.textContent=title;b.style.margin='3px'
+ b.onclick=()=>{const s=driver();if(s?.body32)fn(s,s.body32)}
+ $('live32').append(b)
+}
+export function close(){$('live32')?.remove();driver=save=null}
+export function attach(s,cfg){
+ if(!cfg||!list.some(f=>cfg[f.key]))return
+ const d=s.body32={cfg,stats:{},before:[],after:[],project:[],draw:[],breaks:[],ticks:0}
+ for(const f of list)if(cfg[f.key])f.init(s,d)
+}
+export function tick(s,h){
+ const d=s.body32;if(!d)return
+ d.ticks++;for(const fn of d.before)fn(h)
+}
+export function project(s,h){if(s.body32)for(const fn of s.body32.project)fn(h)}
+export function finish(s,h){if(s.body32)for(const fn of s.body32.after)fn(h)}
+export function render(){
+ const hud=$('live32');if(!hud)return
+ const s=driver(),d=s?.body32
+ if(!d){hud.querySelector('div').textContent='Select a soft-body vehicle';return}
+ for(const fn of d.draw)fn()
+ hud.querySelector('div').textContent=['Steps '+d.ticks+' · broken '+s.broken.size,...Object.values(d.stats)].join('\n')
+}
+const key=(a,b)=>Math.min(a,b)*1000+Math.max(a,b)
+const edges=s=>new Map(s.beams.map(b=>[key(b.e.a,b.e.b),b]))
+const body=s=>s.beams.filter(b=>!b.a.n.hub&&!b.b.n.hub&&!b.e.stroke)
+const midpoint=b=>(b.a.n.z+b.b.n.z)/2
+function volumeCells(s){
+ const map=edges(s),cells=[],seen=new Set()
+ for(const f of s.skin){
+ const base=[f.a,f.b,f.c],ab=f.b.p.clone().sub(f.a.p),ac=f.c.p.clone().sub(f.a.p),normal=ab.cross(ac)
+ for(const u of s.nodes){
+ if(u.n.hub||base.includes(u)||!base.every(v=>map.has(key(v.id,u.id))))continue
+ const vol=normal.dot(u.p.clone().sub(f.a.p))
+ if(Math.abs(vol)<.003)continue
+ const nodes=[...base,u],id=nodes.map(n=>n.id).sort((a,b)=>a-b).join('/')
+ if(seen.has(id))continue
+ seen.add(id)
+ const links=nodes.flatMap((v,i)=>nodes.slice(i+1).map(t=>map.get(key(v.id,t.id)))).filter(Boolean)
+ cells.push({nodes,vol,links})
+ }
+ }
+ return cells
+}
+feature('volume','Tetrahedral volume constraints',(s,d)=>{
+ const cells=volumeCells(s),g=[new V(),new V(),new V(),new V()],x=new V(),y=new V(),z=new V()
+ let peak=0
+ d.project.push(h=>{
+ for(const cell of cells){
+ if(cell.links.some(b=>b.broken))continue
+ const n=cell.nodes,a=n[0].p
+ x.subVectors(n[1].p,a);y.subVectors(n[2].p,a);z.subVectors(n[3].p,a)
+ g[1].crossVectors(y,z);g[2].crossVectors(z,x);g[3].crossVectors(x,y)
+ g[0].copy(g[1]).add(g[2]).add(g[3]).negate()
+ const error=z.dot(g[3])-cell.vol
+ peak=Math.max(peak,Math.abs(error/cell.vol))
+ let den=2e-7/(h*h)
+ for(let i=0;i<4;i++)den+=n[i].w*g[i].lengthSq()
+ for(let i=0;i<4;i++)n[i].p.addScaledVector(g[i],-error*n[i].w/den)
+ }
+ })
+ d.draw.push(()=>d.stats.volume='Volume cells '+cells.length+' · peak strain '+(100*peak).toFixed(3)+'%')
+})
+// features

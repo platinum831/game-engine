@@ -258,7 +258,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 if(standalone){publish24.localize($('hud'));publish24.caption(rig,pad.brake||keys.Space)}
 }
 let last=performance.now(),acc=0
-function frame(now){
+function frame(now){body32.render();
  if(pending31){renderViews();return}
  const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running&&mode30!=="pause")playTools.tick();if(running&&mode30!=="pause"&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;dispatch31((function*(){
@@ -1175,6 +1175,14 @@ townButton.onclick=()=>living21.edit(g.living21,(c,town)=>{
  g.living21=c;build();world()
 })
 import {configure as configure31} from './physics31.mjs'
+import * as body32 from './body32.mjs'
+const bodyButton=document.createElement('button')
+bodyButton.id='bodyBtn32';bodyButton.textContent='Body 32';perfButton.after(bodyButton)
+bodyButton.onclick=()=>body32.edit(g,cfg=>{
+ const next=structuredClone(g)
+ for(const o of next.objects)if(o.rig){body32.prepare(o.rig,cfg,point,link);rigCheck(o.rig)}
+ checkpoint();g=next;g.body32=cfg;build();world()
+})
 const physicsButton=document.createElement('button')
 physicsButton.textContent='Physics 31';physicsButton.id='physicsBtn31';perfButton.after(physicsButton)
 physicsButton.onclick=()=>configure31(g.physics31,c=>{checkpoint();g.physics31=c})
@@ -1300,7 +1308,7 @@ function begin16(){
   }
  })
 }
-function clearRuntime(){pending31=null;
+function clearRuntime(){pending31=null;body32.close();
 trial23?.close();trial23=null;mobile22?.close();mobile22=null;drivers28?.close();drivers28=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
@@ -2066,6 +2074,7 @@ if(a.m.role==='Building'){strike9(actors[a.i],-norm.dot(u.v)*u.own.mass/450);if(
 contact(u,norm,r-dist,h,false,a.m.surfaceSound)}
 }
 function* integrate(s,h){let r=s.def
+body32.tick(s,h)
 if(s.obj.wind){s.dragN=windBalance(s);return}
 equipment.pump(s,s===rig?keys:{},h)
 rollStep(s.rollBars??=barsFor(s.beams),h)
@@ -2119,7 +2128,7 @@ let change=-(length-target+alpha*b.lambda+gamma*dis)/((a.w+v.w)*(1+gamma)+alpha)
 if(e.stroke){let max=(b.maxForce??(e.ramForce??80)*1000)*h*h;change=clamp(b.lambda+change,-max,max)-b.lambda}b.lambda+=change;a.p.addScaledVector(diff,-change*a.w);v.p.addScaledVector(diff,change*v.w)
 }
 for(const joint of s.twists)twistStep(joint,h)
-perf?.balance31?.(s,h)
+body32.project(s,h);perf?.balance31?.(s,h)
 if(s.fixture)readBench(s)
 for(let u of s.nodes){u.v.subVectors(u.p,u.old).divideScalar(h).clampLength(0,110);collideNode(u,h)}
 }
@@ -2398,7 +2407,7 @@ for(let b of s.beams){
 if(b.broken)continue
 let l=b.a.p.distanceTo(b.b.p),strain=l/b.rest-1;b.strain=strain
 let absolute=Math.abs(l/(b.e.stroke?b.rest:b.initial)-1);cycleDamage(b,strain);b.force=-b.lambda/(h*h);if(s.c26){crash26.column(s.c26,b,strain,h);crash26.foldZone(s.c26,b,strain,h)};const failed=b.failure25||jointFailure(b)||tearFailure(b,strain)
-b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){perf?.rupture31?.(b,l);b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
+b.peak=Math.max(b.peak||0,absolute,Math.abs(strain));if(failed||b.fatigue>=1||absolute>b.e.limit||Math.abs(strain)>b.e.limit*1.1){perf?.rupture31?.(b,l);if(s.body32)for(const fn of s.body32.breaks)fn(b,l);b.reason=failed||(b.fatigue>=1?"Fatigue":"Overload");b.broken=true;b.failedAt=elapsed-dt+h*(sub+1);if(failed==="Torn seam")spreadTear(s,b);s.fresh=true;s.broken.add(edgeId(b.e.a,b.e.b));continue}
 if(Math.abs(strain)>(b.yield26??b.e.yieldAt)&&b.e.type!=='Spring'&&!b.e.stroke){
 if(s.d25){dynamics25.plastic(s.d25,b,l,h);soften(b);continue}
 let yieldLength=l/(1+Math.sign(strain)*b.e.yieldAt)
@@ -3140,9 +3149,15 @@ realism27.init(s,{g,wave,reset,groundInfo,stamp,repair:()=>{
  if(initialGame)initialGame=saved
  download(JSON.stringify(saved),'json')
 },rebuild:()=>components(s)})
+body32.attach(s,g.body32)
 fleet.push(s)
 }
 selectDriver(driverIndex)
+body32.open(g.body32,()=>rig,(s,data)=>{
+ if(!initialGame)return
+ const before=structuredClone(initialGame),target=scenes(initialGame)[stage].objects[s.index]
+ target.damage32=data;past.push(before);future=[];historyLabels();queueSave()
+})
 }
 function selectDriver(i){
 if(!fleet.length)return
@@ -3352,7 +3367,7 @@ perf?.mark?.('Power')
 for(let sub=0;sub<count19;sub++){
 for(let s of fleet){if(s.asleep19)continue;perf?.capture31?.(s);yield* integrate(s,h);perf?.guard31?.(s,h);if(!s.r27?.diffBroken)differential(s,h);s.testTime=(s.testTime||0)+h}
 perf?.mark?.('Integrate');meet();perf?.mark?.('Contacts')
-for(let s of fleet)if(!s.asleep19)yieldFrame(s,dt,sub,h)
+for(let s of fleet)if(!s.asleep19){yieldFrame(s,dt,sub,h);body32.finish(s,h)}
 perf?.mark?.('Deform')
 }
 for(let s of fleet){
