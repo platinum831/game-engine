@@ -94,4 +94,19 @@ add('piston','Individual pistons',[['drag33','Skirt drag · N',18,0,200]],(m,s,c
  m.scale*=clamp(.94+.06*pulses*tau/m.n-loss/(Math.max(10,m.base)*Math.max(1,m.rpm*tau/60)),.5,1.45)
  m.log.piston='Piston travel mm · '+m.pistons.map(p=>p.stroke.toFixed(1)).join(' / ')
 })
+add('rods','Crank and connecting rods',[['rodMM','Rod length · mm',145,100,280],['recip','Reciprocating mass · kg',.48,.1,3]],(m,s,c)=>{
+ const radius=(m.r.strokeMM||86)/2,length=Math.max(radius+1,c.rodMM),w=m.rpm*tau/60
+ let loss=0
+ for(const p of m.pistons){
+ const sn=Math.sin(p.angle),cs=Math.cos(p.angle),cos=Math.sqrt(1-(radius*sn/length)**2)
+ p.rod=Math.asin(radius*sn/length)
+ p.stroke=radius*(1-cs)+length*(1-cos)
+ p.speed=w*radius/1000*(sn+radius*sn*cs/(length*cos))
+ p.force=c.recip*radius/1000*w*w*(cs+radius/length*Math.cos(2*p.angle))
+ m.rodPeak=Math.max(m.rodPeak||0,Math.abs(p.force))
+ loss+=Math.abs(p.force*Math.tan(p.rod)*p.speed)*.04
+ }
+ m.scale*=clamp(1-loss/Math.max(1,w*m.base),.6,1)
+ m.log.rod='Crank '+Math.round(720*m.phase)+'° · rod peak '+Math.round(m.rodPeak)+' N'
+})
 // features

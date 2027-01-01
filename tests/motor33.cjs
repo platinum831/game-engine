@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const download=async id=>{const ev=p.waitForEvent('download');await click(id);return fs.readFileSync(await(await ev).path())}
  const cases=[]
  cases.push(async()=>{await wait(/Piston travel mm · .* \/ .* \/ .* \//)})
+cases.push(async()=>{await wait(/rod peak [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
