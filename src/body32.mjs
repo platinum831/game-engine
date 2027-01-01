@@ -367,4 +367,32 @@ feature('imported','Fracture-aware GLB deformation',(s,d)=>{
  s.mesh.traverse(m=>{if(m.userData.skinBound)meshes++})
  d.stats.imported=meshes?'Deforming GLB parts '+meshes:'Bind a GLB in Frame Lab → Mesh binding'
 })
+feature('precise','Deforming panel collision surfaces',(s,d)=>{
+ const center=new V(),closest=new V(),delta=new V(),normal=new V()
+ let checks=0,hits=0
+ d.after.push(()=>{
+ for(const f of s.skin){
+ if(!f.live||f.triangle.getArea()<1e-7)continue
+ checks++
+ f.triangle.getMidpoint(center)
+ for(const obstacle of s.colliders){
+ if(obstacle.m.shape!=='Box'||obstacle.m.r.some(x=>x!==0)||!obstacle.box.intersectsBox(f.bounds))continue
+ if(!obstacle.box.intersectsTriangle(f.triangle))continue
+ // Resolve a panel interior crossing using its plane and the box support vertex.
+ const b=obstacle.box
+ b.getCenter(closest);delta.subVectors(center,closest)
+ f.triangle.getNormal(normal)
+ if(delta.dot(normal)<0)normal.negate()
+ const depth=.5*((b.max.x-b.min.x)*Math.abs(normal.x)+(b.max.y-b.min.y)*Math.abs(normal.y)+(b.max.z-b.min.z)*Math.abs(normal.z))-delta.dot(normal)
+ if(depth<=0)continue
+ hits++
+ for(const u of [f.a,f.b,f.c]){
+ u.v.addScaledVector(normal,-Math.min(0,u.v.dot(normal))*.3)
+ u.p.addScaledVector(normal,Math.min(.003,depth*.1))
+ }
+ }
+ }
+ })
+ d.draw.push(()=>d.stats.panels='Panel checks '+checks+' · interior hits '+hits)
+})
 // features

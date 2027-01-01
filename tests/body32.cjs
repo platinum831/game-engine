@@ -24,6 +24,7 @@ cases.push(async()=>{await wait(/Ladder frame · [1-9]/)})
 cases.push(async()=>{await wait(/Unibody load paths [1-9]/)})
 cases.push(async()=>{await wait(/Surface anchors 3 · displacement [1-9]/)})
 cases.push(async()=>{await wait(/Deforming GLB parts 1/);await wait(/Surface anchors 3 · displacement [1-9]/)})
+cases.push(async()=>{await wait(/Panel checks [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue

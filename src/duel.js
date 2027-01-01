@@ -3125,7 +3125,7 @@ s.speed=speed;s.touches=0;s.fold=0;s.area=new B();s.selfPairs=[];s.skin=[];s.fre
 let z=s.hubs.map(q=>q.n.z)
 s.base=Math.max(.8,Math.max(...z)-Math.min(...z))
 let adj=new Set(s.beams.map(q=>edgeId(q.e.a,q.e.b)))
-for(let f of collisionFaces(s.def)){
+for(let f of (g.body32?.precise?s.def.faces:collisionFaces(s.def))){
 let a=s.nodes[f.a],b=s.nodes[f.b],c=s.nodes[f.c]
 s.skin.push({a,b,c,triangle:new T.Triangle(a.p,b.p,c.p),bounds:new B(),ends:[edgeId(f.a,f.b),edgeId(f.a,f.c),edgeId(f.b,f.c)],omit:new Set()})}
 for(let u of s.nodes){
@@ -3252,7 +3252,7 @@ function contacts(s,t){
 let same=s===t
 if(same){for(let pair of s.selfPairs)pairImpact(pair[0],pair[1])}
 for(let u of s.nodes){
-let p=u.p,r=collisionRadius(u)+.024,travel=p.distanceTo(u.old),sweep=travel+t.travel>r*.65
+let p=u.p,r=collisionRadius(u)+(t.body32?.cfg.precise?.002:.024),travel=p.distanceTo(u.old),sweep=travel+t.travel>r*.65
 if(!same&&!t.area.containsPoint(p)&&t.area.distanceToPoint(p)>r+travel)continue
 for(let f of perf?.faces31?.(t,u,r+travel+t.travel)??t.skin){
 if(!f.live||same&&f.omit.has(u))continue
