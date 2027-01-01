@@ -47,6 +47,7 @@ export function attach(s,c){
  const r=s.def={...s.def}
  if(c.displacement){r.bore=c.bore;r.strokeMM=c.stroke}
  if(c.compression)r.compression=1+litres(r)*1000/(r.cylinders||4)/c.chamber
+ if(c.turbo){r.induction='Turbo';r.boostLimit=c.boostBar;r.spoolTime=c.lag}
  // setup
  const n=r.cylinders||4
  const m=s.m33={c,r,n,active,phase:0,log:{},pistons:Array.from({length:n},(_,i)=>({i,slot:i})),cycles:0,peak:0}
@@ -70,7 +71,17 @@ export function power(s,dt,base){
  p.stroke=(r.strokeMM||86)*.5*(1-Math.cos(p.angle))
  p.fire=p.phase<travel
  }
- m.air=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(1+(s.boost||0))
+ if(c.turbo){
+ const flow=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(1+s.boost)
+ const eff=compressor(flow/c.mapFlow,s.boost/Math.max(.01,c.boostBar))
+ const pr=1+s.boost
+ const heat=(pr**.286-1)/eff
+ const density=pr/(1+.32*heat)
+ m.base=engineTorque(r,m.rpm)*density
+ m.log.turbo='Turbo '+flow.toFixed(1)+' g/s · PR '+pr.toFixed(2)+' · '+Math.round(eff*100)+'%'
+ m.density=density
+ }
+ m.air=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(m.density??(1+(s.boost||0)))
  m.target=c.mixture?14.7+(c.fullAfr-14.7)*m.load:14.7;m.fuel=m.air/m.target
  for(const f of m.active)f.run(m,s,c)
  if(c.inject||c.carb||c.mixture||c.ecu){
@@ -184,4 +195,12 @@ add('mixture','Air-fuel mixture',[['fullAfr','Full load AFR',12.8,9,19]],m=>{
  m.scale*=clamp(1.035-.009*(afr-12.9)**2,.3,1.035)
  m.log.mix='AFR '+afr.toFixed(2)+' · lambda '+(afr/14.7).toFixed(3)
 })
+function interpolate(a,x){
+ const p=clamp(x,0,1)*(a.length-1),i=Math.min(a.length-2,Math.floor(p))
+ return a[i]+(a[i+1]-a[i])*(p-i)
+}
+// Approximate compressor efficiency at three pressure lines and five flow stations.
+const map=[[.42,.55,.62,.61,.44],[.38,.67,.79,.71,.49],[.3,.52,.71,.64,.4]]
+function compressor(flow,boost){return interpolate(map.map(row=>interpolate(row,flow)),boost)}
+add('turbo','Turbo compressor map',[['mapFlow','Flow range · g/s',210,40,1200],['boostBar','Peak boost · bar',.85,.1,2.5],['lag','Spool time · s',.45,.05,3]],()=>{})
 // features
