@@ -86,6 +86,9 @@ export function open(cfg,getDriver,commit){
  const nodes=s.nodes.filter(u=>!u.n.hub),nose=Math.min(...nodes.map(u=>u.n.z))
  for(const u of nodes)if(u.n.z<nose+.23)u.v.addScaledVector(s.forward,-17)
  })
+ if(cfg.persist)action('saveBody32','Keep damage',(s,d)=>{
+ save(s,snapshot(s));d.stats.saved='Damage saved to scene'
+ })
  // actions
 }
 function action(id,title,fn){
@@ -394,5 +397,28 @@ feature('precise','Deforming panel collision surfaces',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.panels='Panel checks '+checks+' · interior hits '+hits)
+})
+function snapshot(s){
+ const inv=s.rotation.clone().invert()
+ return {points:s.nodes.map(u=>u.p.clone().sub(s.mesh.position).applyQuaternion(inv).toArray()),marks:s.nodes.map(u=>u.scuff||0),links:s.beams.map(b=>[b.rest,b.broken]),ids:s.beams.map(b=>key(b.e.a,b.e.b))}
+}
+feature('persist','Keep dents and scratches',(s,d)=>{
+ const a=s.obj.damage32
+ if(a?.points?.length===s.nodes.length&&a.links?.length===s.beams.length&&s.beams.every((b,i)=>a.ids?.[i]===key(b.e.a,b.e.b))){
+ s.nodes.forEach((u,i)=>{
+ u.p.fromArray(a.points[i]).applyQuaternion(s.rotation).add(s.mesh.position);u.old.copy(u.p);u.scuff=a.marks[i]
+ })
+ s.beams.forEach((b,i)=>{
+ b.rest=a.links[i][0];b.broken=a.links[i][1];if(b.broken)s.broken.add(a.ids[i])
+ })
+ d.restored=true;d.stats.saved='Damage restored'
+ }
+ d.after.push(()=>{
+ for(const b of s.beams){
+ const wear=clamp(((b.peak||0)-.01)*4,0,1)
+ if(wear)for(const u of [b.a,b.b])u.scuff=Math.max(u.scuff||0,wear)
+ }
+ })
+ d.draw.push(()=>d.stats.marks='Scarred nodes '+s.nodes.filter(u=>u.scuff>0).length)
 })
 // features
