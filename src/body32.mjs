@@ -251,11 +251,33 @@ function hinges(s){
 }
 feature('fold','Plastic sheet hinges',(s,d)=>{
  const joints=hinges(s),axis=new V(),delta=new V(),normal=new V()
+ const a=new V(),b=new V(),pa=new V(),pb=new V()
+ function dihedral(j){
+ axis.subVectors(j.v.p,j.u.p).normalize()
+ pa.subVectors(j.p.p,j.u.p);pb.subVectors(j.q.p,j.u.p)
+ a.crossVectors(axis,pa).normalize();b.crossVectors(pb,axis).normalize()
+ return Math.atan2(normal.crossVectors(a,b).dot(axis),a.dot(b))
+ }
+ for(const j of joints)j.angle=dihedral(j)
  let peak=0
  d.project.push(h=>{
  for(const j of joints){
  if(s.broken.has(j.edge))continue
  const {u,v,p,q}=j
+ const diff=dihedral(j)-j.angle
+ const bend=Math.atan2(Math.sin(diff),Math.cos(diff))
+ if(Math.abs(bend)>.09)j.angle+=bend*Math.min(.3,42*h)
+ const impulse=clamp(bend*140*h*h,-.0002,.0002)
+ // Angular gradient at each wing, balanced by reactions along the shared edge.
+ const length=Math.max(.04,u.p.distanceTo(v.p))
+ for(const [node,arm,n] of [[p,pa,a],[q,pb,b]]){
+ const foot=arm.dot(axis)/length
+ const lever=Math.sqrt(Math.max(.01,arm.lengthSq()-arm.dot(axis)**2))
+ const amount=impulse/lever
+ node.p.addScaledVector(n,amount*node.w)
+ u.p.addScaledVector(n,-(1-foot)*amount*u.w)
+ v.p.addScaledVector(n,-foot*amount*v.w)
+ }
  delta.subVectors(p.p,q.p)
  const len=delta.length()
  if(len<.001)continue
@@ -362,7 +384,7 @@ function surfaceSkin(s,d){
  }
  tri.set(pos[t.a],pos[t.b],pos[t.c]);if(tri.getArea()<1e-7)return false
  axes()
- const rest=p.clone().applyQuaternion(s.rotation)
+ const rest=p.clone().sub(s.center).applyQuaternion(s.rotation)
  p.copy(tri.a).multiplyScalar(t.w.x).addScaledVector(tri.b,t.w.y).addScaledVector(tri.c,t.w.z)
  p.addScaledVector(e1,t.x).addScaledVector(e2,t.y).addScaledVector(normal,t.z)
  d.skinDelta=Math.max(d.skinDelta||0,p.distanceTo(rest))
@@ -413,7 +435,7 @@ feature('persist','Keep dents and scratches',(s,d)=>{
  const a=s.obj.damage32
  if(a?.points?.length===s.nodes.length&&a.links?.length===s.beams.length&&s.beams.every((b,i)=>a.ids?.[i]===key(b.e.a,b.e.b))){
  s.nodes.forEach((u,i)=>{
- u.p.fromArray(a.points[i]).applyQuaternion(s.rotation).add(s.mesh.position);u.old.copy(u.p);u.scuff=a.marks[i]
+ u.p.fromArray(a.points[i]).sub(s.center).applyQuaternion(s.rotation).add(s.mesh.position);u.old.copy(u.p);u.scuff=a.marks[i]
  })
  s.beams.forEach((b,i)=>{
  b.rest=a.links[i][0];b.broken=a.links[i][1];if(b.broken)s.broken.add(a.ids[i])
@@ -513,5 +535,19 @@ feature('press','Roof crush test',(s,d)=>{
  if(drop>=(top-floor)*.76)d.pressing=false
  })
  d.draw.push(()=>d.stats.press='Press travel '+Math.round(drop*1000)+' mm · peak '+Math.round(peak/1000)+' kN · '+Math.round(work)+' J')
+})
+feature('energy','Crash energy heat map',(s,d)=>{
+ let peak=0
+ d.after.push(()=>{
+ let sum=0
+ for(const b of s.beams)if(!b.broken){
+ const joules=.5*b.e.k*(b.rest-b.a.p.distanceTo(b.b.p))**2
+ sum+=joules
+ b.peakJ32=Math.max(b.peakJ32||0,joules)
+ for(const u of [b.a,b.b])u.peakJ32=Math.max(u.peakJ32||0,joules)
+ }
+ peak=Math.max(peak,sum)
+ })
+ d.draw.push(()=>d.stats.energy='Peak elastic energy '+peak.toFixed(1)+' J · blue 0 → red 100 J per beam')
 })
 // features

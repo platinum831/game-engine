@@ -1875,12 +1875,13 @@ let thick=e.type==='Spring'?.043:wire?.018:e.type==='Brace'?.008:.022
 tmp.scale.set(thick,l,thick);tmp.updateMatrix();bars.setMatrixAt(count,tmp.matrix)
 tint.set(wire||e.type==='Spring'?swatches[e.type]:'#28323a')
 if(b)tint.lerp(new T.Color('#ff3410'),Math.min(1,Math.max(Math.abs(b.strain),Math.abs(b.rest/b.initial-1))/e.yieldAt))
-if(wire&&state?.heatMap)tint.setHSL(.49*(1-damageFraction(b)),.9,.55);else if(wire&&state?.highlight===i)tint.set(b.broken?"#ff1761":"#ffffff");bars.setColorAt(count++,tint)
+if(b?.peakJ32!=null)tint.setHSL(.61*(1-Math.min(1,b.peakJ32/100)),1,.55);else if(wire&&state?.heatMap)tint.setHSL(.49*(1-damageFraction(b)),.9,.55);else if(wire&&state?.highlight===i)tint.set(b.broken?"#ff1761":"#ffffff");bars.setColorAt(count++,tint)
 }
 bars.count=count
 for(let m of [bars,markers]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingBox();m.computeBoundingSphere()}
 let a=geom.attributes
 r.faces.forEach((f,i)=>{let indices=[f.a,f.b,f.c];tint.set(f.color)
+if(state?.body32?.cfg.energy){const heat=Math.max(...indices.map(id=>state.nodes[id].peakJ32||0));tint.setHSL(.61*(1-Math.min(1,heat/100)),.88,.55)}
 if(state?.d25?.loose.has(i)||state&&indices.some((id,j)=>state.broken.has(edgeId(id,indices[(j+1)%3]))))indices.fill(f.a)
 indices.forEach((id,j)=>{const u=state?.nodes[id]
 a.wearMask.setXY(3*i+j,u?.scuff||0,(state?.grime||0)*Math.max(.15,Math.min(1,1.5-r.nodes[id].y)))

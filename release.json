@@ -1,4 +1,4 @@
 {
-  "version": 31,
-  "notes": "Vehicle physics, replay checks, calibration and C++ diagnostics."
+  "version": 32,
+  "notes": "Soft-body construction, damage persistence, repairs and crash energy maps."
 }

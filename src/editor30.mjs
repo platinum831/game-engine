@@ -321,7 +321,7 @@ tools.push(({bar,playing})=>{
  render()
 })
 tools.push(({bar})=>{
- const version=31,root='https://raw.githubusercontent.com/platinum831/game-engine/main/'
+ const version=32,root='https://raw.githubusercontent.com/platinum831/game-engine/main/'
  const d=panel('manager30','Relay updates','<p>Installed editor · '+version+'</p><p>Back up your project JSON before switching versions. Updates download a separate HTML editor. Open the file manually.</p><output></output><hr>')
  const out=d.querySelector('output')
  const get=async path=>{const r=await fetch(root+path,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('GitHub returned '+r.status);return r}
