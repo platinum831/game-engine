@@ -138,4 +138,14 @@ add('cam','Cam lobe profile',[['duration','Duration · crank degrees',250,150,33
  for(const p of m.pistons)p.intake=lift(p.phase*720,470,c.duration,c.lift)
  m.log.cam='Cam lift '+Math.max(...m.pistons.map(p=>p.intake)).toFixed(2)+' mm · '+c.duration+'°'
 })
+add('valves','Variable valve timing',[['advance','Intake advance · degrees',14,-35,45],['exhaust','Exhaust retard · degrees',4,-25,25]],(m,s,c)=>{
+ const shift=c.advance*clamp((6500-m.rpm)/4000,0,1),dur=c.cam?c.duration:230,max=c.cam?c.lift:9
+ const overlap=Math.max(0,dur-220+shift+c.exhaust)
+ for(const p of m.pistons){
+ p.intake=lift(p.phase*720,470-shift,dur,max)
+ p.exhaust=lift(p.phase*720,250+c.exhaust,dur,max)
+ }
+ m.scale*=clamp(1+shift*.002+overlap*(m.rpm/6500-.5)*.002,.75,1.2)
+ m.log.valves='Intake center '+(470-shift).toFixed(1)+'° · overlap '+overlap.toFixed(1)+'°'
+})
 // features

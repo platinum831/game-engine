@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 cases.push(async()=>{await wait(/rod peak [1-9]/)})
 cases.push(async()=>{await wait(/Order 1-2-4-3 · fires [1-9]/)})
 cases.push(async()=>{await wait(/Cam lift [1-9].*250°/)})
+cases.push(async()=>{await wait(/Intake center 456\.0° · overlap 28\.0°/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
