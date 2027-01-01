@@ -71,7 +71,7 @@ export function power(s,dt,base){
  m.load=clamp(Math.abs(s.gas),0,1);m.rpm=s.rpm;m.dt=dt
  const travel=s.rpm*dt/120
  m.phase+=travel;m.cycles+=Math.floor(m.phase);m.phase%=1
- m.scale=1;m.base=base
+ m.scale=1;m.base=base;m.density=undefined
  for(const p of m.pistons){
  p.phase=(1+m.phase-p.slot/n)%1
  p.angle=2*tau*p.phase
@@ -299,5 +299,29 @@ export function convert(s,torque,input,open,dt){
  s.slipRPM=open?0:Math.abs(s.rpm-input)
  m.log.converter='Converter '+multiplier.toFixed(2)+'× · '+(m.locked?'locked':'fluid')+' · ATF '+m.atf.toFixed(1)+' °C'
  return output
+}
+add('diff','Build a differential',[['split','Front torque · %',40,0,100],['front','Front locking rate · 1/s',8,0,500],['rear','Rear locking rate · 1/s',32,0,500],['coast','Coast lock · %',30,0,100]],()=>{})
+export function split(s,driven,sum){
+ const m=s.m33
+ if(!m?.c.diff)return
+ const middle=(Math.min(...s.hubs.map(u=>u.n.z))+Math.max(...s.hubs.map(u=>u.n.z)))/2
+ m.groups=[driven.filter(u=>u.n.z<middle),driven.filter(u=>u.n.z>=middle)]
+ const front=!m.groups[0].length?0:!m.groups[1].length?1:m.c.split/100
+ m.groups.forEach((axle,i)=>{
+ const weight=axle.reduce((v,u)=>v+(u.n.split??1),0)
+ for(const u of axle)u.drive14=(u.n.split??1)/Math.max(.00001,weight)*sum*(i?1-front:front)
+ })
+ m.log.diff='Torque split '+Math.round(front*100)+' / '+Math.round((1-front)*100)+' · driven '+driven.length
+}
+export function couple(s,h){
+ const m=s.m33
+ for(const [i,axle] of (m.groups||[]).entries()){
+ const rate=(i?m.c.rear:m.c.front)*(m.load>.05?1:m.c.coast/100)
+ const inertia=u=>.56*u.n.m*(u.n.r*(u.flat?.61:1))**2
+ const total=axle.reduce((sum,u)=>sum+inertia(u),0)
+ if(!total)continue
+ const speed=axle.reduce((sum,u)=>sum+inertia(u)*u.omega,0)/total
+ for(const u of axle)u.omega+=(speed-u.omega)*(1-Math.exp(-rate*h))
+ }
 }
 // features

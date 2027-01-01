@@ -29,6 +29,7 @@ cases.push(async()=>{await wait(/Fuel 3[45]\.\d+ L · [1-9]\d*\.\d+ mL used/)})
 cases.push(async()=>{await click('oil33');await wait(/Oil starvation · bearing [1-9]/);await wait(/Seized · bearing 100%/)})
 cases.push(async()=>{await click('chip33');await wait(/chipped 1\/23/)})
 cases.push(async()=>{await wait(/Converter [12]\.\d+× · fluid · ATF/)})
+cases.push(async()=>{await wait(/Torque split 40 \/ 60 · driven 4/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
