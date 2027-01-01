@@ -125,6 +125,7 @@ export function open(driver){
  hud.innerHTML='<summary style="color:#85e7cc">MOTOR 33 · LIVE</summary><div style="white-space:pre-line"></div>'
  document.body.append(hud)
  const action=(id,label,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=()=>{const s=driver();if(s?.m33)fn(s.m33,s)};hud.append(b)}
+ if(driver().m33.c.nitrous)action('nos33','Arm / disarm N₂O',m=>m.armed=!m.armed)
  // actions
 }
 export function draw(s){
@@ -227,4 +228,15 @@ function compressor(flow,boost){return interpolate(map.map(row=>interpolate(row,
 add('turbo','Turbo compressor map',[['mapFlow','Flow range · g/s',210,40,1200],['boostBar','Peak boost · bar',.85,.1,2.5],['lag','Spool time · s',.45,.05,3]],()=>{})
 add('blower','Belt-driven supercharger',[['pulley','Pulley ratio',2.2,1,5],['blowerBar','Boost at 12,000 rpm · bar',.9,.1,2]],()=>{})
 add('ecu','ECU maps · low then full load',[['fuelTable','Fuel % at 0, 3500, 7000 rpm','100,100,100,105,110,113'],['sparkTable','Spark ° at 0, 3500, 7000 rpm','12,23,34,8,19,30']],()=>{})
+add('nitrous','Nitrous injection',[['bottle','Bottle · kg',3,.1,10],['shot','Shot · kW',35,5,150],['minNos','Activation rpm',1200,900,6500]],(m,s,c)=>{
+ m.nos??=c.bottle
+ const active=m.armed&&m.nos>0&&m.load>.8&&m.rpm>=c.minNos&&!s.braking
+ if(active){
+ const fraction=Math.min(1,m.nos/(c.shot*.00065*m.dt))
+ m.nos-=c.shot*.00065*m.dt*fraction
+ m.base+=9550*c.shot*fraction/m.rpm
+ m.extraFuel=c.shot*.082*fraction
+ }else m.extraFuel=0
+ m.log.nos='N₂O '+(active?'flowing':m.armed?'armed':'off')+' · '+m.nos.toFixed(4)+' kg'
+})
 // features
