@@ -460,4 +460,37 @@ feature('rust','Corrosion by age and exposure',(s,d)=>{
  }
  d.stats.rust='Maximum section loss '+(100*worst).toFixed(1)+'%'
 })
+feature('parts','Component contact pairs',(s,d)=>{
+ const normal=new V(),velocity=new V()
+ const samples=s.rods.flatMap(b=>[.25,.5,.75].map(t=>({b,t,p:new V()})))
+ function place(){for(const {b,t,p} of samples)p.lerpVectors(b.a.p,b.b.p,t)}
+ place()
+ const pairs=[]
+ for(let i=0;i<samples.length;i++)for(let j=i+1;j<samples.length;j++){
+ const a=samples[i],b=samples[j],l=a.b,r=b.b
+ if(l.a===r.a||l.a===r.b||l.b===r.a||l.b===r.b)continue
+ const radius=(l.e.rail32||r.e.rail32)?.085:.058
+ if(a.p.distanceToSquared(b.p)>(radius+.018)**2)pairs.push({a,b,radius})
+ }
+ let hits=0
+ d.after.push(()=>{
+ place()
+ for(const {a,b,radius} of pairs){
+ if(a.b.broken||b.b.broken||Math.abs(a.p.z-b.p.z)>radius)continue
+ normal.subVectors(a.p,b.p)
+ const dist=normal.length()
+ if(dist>=radius||dist<1e-7)continue
+ hits++;normal.divideScalar(dist)
+ const terms=[[a.b.a,1-a.t],[a.b.b,a.t],[b.b.a,b.t-1],[b.b.b,-b.t]]
+ velocity.set(0,0,0);let inv=0
+ for(const [u,k] of terms){velocity.addScaledVector(u.v,k);inv+=u.w*k*k}
+ const j=Math.max(0,-velocity.dot(normal))/inv
+ for(const [u,k] of terms){
+ u.v.addScaledVector(normal,j*k*u.w)
+ u.p.addScaledVector(normal,.15*(radius-dist)*k*u.w/inv)
+ }
+ }
+ })
+ d.draw.push(()=>d.stats.parts='Component pairs '+pairs.length+' · contacts '+hits)
+})
 // features
