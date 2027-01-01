@@ -25,6 +25,28 @@ export function edit(g,apply){
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()
 }
 export function prepare(r,c,point,link){
+ if(c.chassis&&!r.nodes.some(n=>n.core32)){
+ const shell=r.nodes.map((n,i)=>({n,i})).filter(a=>!a.n.hub&&!a.n.mount).sort((a,b)=>a.n.z-b.n.z)
+ const bins=[]
+ for(const p of shell){
+ if(!bins.length||p.n.z-bins.at(-1)[0].n.z>.32)bins.push([])
+ bins.at(-1).push(p)
+ }
+ let prev
+ for(const bin of bins){
+ if(bin.length<3)continue
+ const center=new V()
+ for(const {n} of bin)center.add(n)
+ center.divideScalar(bin.length)
+ if(r.nodes.some(n=>center.distanceTo(n)<.16))continue
+ const idx=r.nodes.length
+ r.nodes.push({...point(center.x,center.y,center.z,7),core32:true,r:.04})
+ for(const {i} of bin)r.beams.push({...link(idx,i,'Brace'),core32:true})
+ if(prev!=null)r.beams.push({...link(prev,idx),core32:true})
+ prev=idx
+ }
+ if(prev==null)throw Error('Chassis generation needs three shell nodes at a common longitudinal station.')
+ }
  // generation
 }
 let driver,save
@@ -104,5 +126,8 @@ feature('volume','Tetrahedral volume constraints',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.volume='Volume cells '+cells.length+' · peak strain '+(100*peak).toFixed(3)+'%')
+})
+feature('chassis','Generate internal spine and braces',(s,d)=>{
+ d.stats.chassis='Spine nodes '+s.nodes.filter(u=>u.n.core32).length+' · internal beams '+s.beams.filter(b=>b.e.core32).length
 })
 // features
