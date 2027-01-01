@@ -45,6 +45,7 @@ export function attach(s,c){
  const active=features.filter(f=>c[f.key])
  if(!active.length)return
  const r=s.def={...s.def}
+ if(c.displacement){r.bore=c.bore;r.strokeMM=c.stroke}
  if(c.compression)r.compression=1+litres(r)*1000/(r.cylinders||4)/c.chamber
  // setup
  const n=r.cylinders||4
@@ -152,5 +153,8 @@ add('valves','Variable valve timing',[['advance','Intake advance · degrees',14,
 add('compression','Compression ratio',[['chamber','Clearance volume · cc per cylinder',55,10,250]],(m,s,c)=>{
  const ratio=m.r.compression
  m.log.compression='Compression '+ratio.toFixed(2)+':1 · ideal efficiency '+(100*(1-ratio**(-.35))).toFixed(1)+'%'
+})
+add('displacement','Bore and stroke',[['bore','Bore · mm',90,45,145],['stroke','Stroke · mm',90,40,155]],m=>{
+ m.log.size='Displacement '+(litres(m.r)*1000).toFixed(1)+' cc · '+m.n+' cylinders'
 })
 // features
