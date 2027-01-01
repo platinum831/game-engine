@@ -34,6 +34,10 @@ export function edit(g,save){
  const count=g.objects.find(o=>o.role==='Player')?.rig?.cylinders||4
  if(ids.length!==count||new Set(ids).size!==count||ids.some(i=>!Number.isInteger(i)||i<1||i>count))throw Error('Use each cylinder 1–'+count+' once, separated by dashes.')
  }
+ if(c.ecu)for(const name of ['fuelTable','sparkTable']){
+ const cells=c[name].split(',').map(Number)
+ if(cells.length!==6||cells.some(x=>!Number.isFinite(x)||x<(name==='fuelTable'?55:-10)||x>(name==='fuelTable'?150:60)))throw Error('Enter six valid ECU values in each map.')
+ }
  // validate
  save(c);d.close()
  }catch(e){d.querySelector('output').textContent=e.message}
@@ -56,6 +60,7 @@ export function attach(s,c){
  const ids=c.order.split('-').map(Number)
  if(ids.length===n)ids.forEach((id,slot)=>m.pistons[id-1].slot=slot)
  }
+ if(c.ecu){m.fuelMap=c.fuelTable.split(',').map(Number);m.ignition=c.sparkTable.split(',').map(Number)}
  // initialize
 }
 export function power(s,dt,base){
@@ -92,6 +97,14 @@ export function power(s,dt,base){
  }
  m.air=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(m.density??(1+(s.boost||0)))
  m.target=c.mixture?14.7+(c.fullAfr-14.7)*m.load:14.7;m.fuel=m.air/m.target
+ if(c.ecu){
+ const lookup=table=>interpolate([0,3].map(i=>interpolate(table.slice(i,i+3),m.rpm/7000)),m.load)
+ const trim=lookup(m.fuelMap),spark=lookup(m.ignition)
+ m.target*=100/trim;m.fuel=m.air/m.target
+ const best=12+22*m.rpm/7000-4*m.load
+ m.scale*=clamp(1-.00085*(spark-best)**2,.45,1)
+ m.log.ecu='ECU '+trim.toFixed(1)+'% · spark '+spark.toFixed(1)+'° BTDC'
+ }
  for(const f of m.active)f.run(m,s,c)
  if(c.inject||c.carb||c.mixture||c.ecu){
  m.afr=m.air/Math.max(1e-8,m.fuel)
@@ -213,4 +226,5 @@ const map=[[.42,.55,.62,.61,.44],[.38,.67,.79,.71,.49],[.3,.52,.71,.64,.4]]
 function compressor(flow,boost){return interpolate(map.map(row=>interpolate(row,flow)),boost)}
 add('turbo','Turbo compressor map',[['mapFlow','Flow range · g/s',210,40,1200],['boostBar','Peak boost · bar',.85,.1,2.5],['lag','Spool time · s',.45,.05,3]],()=>{})
 add('blower','Belt-driven supercharger',[['pulley','Pulley ratio',2.2,1,5],['blowerBar','Boost at 12,000 rpm · bar',.9,.1,2]],()=>{})
+add('ecu','ECU maps · low then full load',[['fuelTable','Fuel % at 0, 3500, 7000 rpm','100,100,100,105,110,113'],['sparkTable','Spark ° at 0, 3500, 7000 rpm','12,23,34,8,19,30']],()=>{})
 // features
