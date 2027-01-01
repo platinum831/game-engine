@@ -54,7 +54,7 @@ export function open(cfg,getDriver,commit){
  close();if(!cfg||!list.some(f=>cfg[f.key]))return
  driver=getDriver;save=commit
  const hud=document.createElement('details');hud.open=true;hud.id='live32'
- hud.style.cssText='position:fixed;right:12px;bottom:58px;z-index:60;color:#e0f5ff;background:#0d1c2ef2;border:1px solid #517687;border-radius:8px;max-width:355px;max-height:47vh;overflow:auto;padding:10px;font:12px/1.5 system-ui'
+ hud.style.cssText='position:fixed;right:12px;bottom:135px;z-index:140;color:#e0f5ff;background:#0d1c2ef2;border:1px solid #517687;border-radius:8px;max-width:355px;max-height:47vh;overflow:auto;padding:10px;font:12px/1.5 system-ui'
  hud.innerHTML='<summary>BODY 32 · STRUCTURES</summary><div style="white-space:pre-line"></div>'
  document.body.append(hud)
  action('pulse32','Front impact',s=>{
@@ -130,4 +130,25 @@ feature('volume','Tetrahedral volume constraints',(s,d)=>{
 feature('chassis','Generate internal spine and braces',(s,d)=>{
  d.stats.chassis='Spine nodes '+s.nodes.filter(u=>u.n.core32).length+' · internal beams '+s.beams.filter(b=>b.e.core32).length
 })
+function welds(s,d){
+ if(d.spots)return d.spots
+ const boundary=new Set(s.skin.flatMap(({a,b,c})=>[key(a.id,b.id),key(a.id,c.id),key(b.id,c.id)]))
+ const spots=d.spots=body(s).filter(b=>boundary.has(key(b.e.a,b.e.b)))
+ const area=Math.PI*(.003**2)
+ for(const b of spots){
+ b.spot32={area,damage:0,peak:0,limit:area*240e6*Math.max(1,Math.round(b.initial/.075))}
+ }
+ let peak=0
+ d.after.push(()=>{
+ for(const b of spots)if(!b.broken){
+ const q=b.spot32,force=Math.abs(b.force||0)
+ q.ratio=force/q.limit
+ q.peak=Math.max(q.peak,q.ratio);peak=Math.max(peak,q.ratio)
+ if(q.ratio>1.4)b.failure25='Spot weld overload'
+ }
+ })
+ d.draw.push(()=>d.stats.spots='Spot seams '+spots.length+' · peak load '+(peak*100).toFixed(2)+'%')
+ return spots
+}
+feature('spots','6 mm spot welds',welds)
 // features

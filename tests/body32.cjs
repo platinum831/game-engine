@@ -13,6 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const cases=[]
  cases.push(async()=>{await wait(/Volume cells [1-9]\d* · peak strain (?:[1-9]|0\.\d*[1-9])/)})
 cases.push(async()=>{await wait(/Spine nodes [1-9]\d* · internal beams [1-9]/)})
+cases.push(async()=>{await wait(/Spot seams [1-9]\d* · peak load [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
