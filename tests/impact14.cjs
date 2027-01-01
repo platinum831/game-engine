@@ -12,6 +12,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.getByText('Apply mechanics',{exact:true}).click()
  const [file]=await Promise.all([p.waitForEvent('download'),p.click('#save')])
  const data=JSON.parse(require('fs').readFileSync(await file.path(),'utf8'))
+ // Isolate scripted steering from any connected gamepad or wheel.
+ data.pad='Keyboard'
  const truck=data.objects.find(o=>o.role==='Player')
  assert.equal(truck.mechanics.cylinders,8)
  truck.p=[0,1.2,0];truck.r=[0,0,0];truck.damageMode='Soft';truck.force=14000
