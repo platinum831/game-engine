@@ -29,6 +29,7 @@ cases.push(async()=>{await wait(/Scarred nodes [1-9]/);await click('saveBody32')
 cases.push(async()=>{await click('play');await click('play');await wait(/Steps \d{4,}/);await click('pull32');await wait(/Straightened halfway/);await p.waitForTimeout(1100);await click('restore32');await wait(/Structure repaired/);await wait(/broken 0/)})
 cases.push(async()=>{await wait(/Maximum section loss [1-9]/)})
 cases.push(async()=>{await wait(/Component pairs [1-9]/)})
+cases.push(async()=>{await click('press32');await wait(/Press travel [1-9]\d{2,} mm · peak [1-9]/);await click('press32')})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue

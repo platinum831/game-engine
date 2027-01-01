@@ -95,6 +95,7 @@ export function open(cfg,getDriver,commit){
  action('pull32','Straighten 50%',s=>repair(s,.5))
  action('restore32','Full repair',s=>repair(s,1))
  }
+ if(cfg.press)action('press32','Toggle roof press',(s,d)=>{d.pressing=!d.pressing})
  // actions
 }
 function action(id,title,fn){
@@ -492,5 +493,25 @@ feature('parts','Component contact pairs',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.parts='Component pairs '+pairs.length+' · contacts '+hits)
+})
+feature('press','Roof crush test',(s,d)=>{
+ let drop=0,peak=0,work=0
+ const top=Math.max(...s.nodes.map(u=>u.p.y+u.n.r))
+ const floor=Math.min(...s.nodes.map(u=>u.p.y-u.n.r))
+ d.after.push(h=>{
+ if(!d.pressing)return
+ drop=Math.min(drop+h*.65,(top-floor)*.76)
+ let force=0
+ for(const u of s.nodes){
+ const depth=u.p.y+u.n.r-top+drop
+ if(depth<=0)continue
+ const load=clamp(depth*310000+1500*(u.v.y+.65),0,50000)
+ force+=load
+ u.v.y-=load*h*u.w
+ }
+ peak=Math.max(peak,force);work+=force*.65*h
+ if(drop>=(top-floor)*.76)d.pressing=false
+ })
+ d.draw.push(()=>d.stats.press='Press travel '+Math.round(drop*1000)+' mm · peak '+Math.round(peak/1000)+' kN · '+Math.round(work)+' J')
 })
 // features
