@@ -45,6 +45,7 @@ export function attach(s,c){
  const active=features.filter(f=>c[f.key])
  if(!active.length)return
  const r=s.def={...s.def}
+ if(c.compression)r.compression=1+litres(r)*1000/(r.cylinders||4)/c.chamber
  // setup
  const n=r.cylinders||4
  const m=s.m33={c,r,n,active,phase:0,log:{},pistons:Array.from({length:n},(_,i)=>({i,slot:i})),cycles:0,peak:0}
@@ -147,5 +148,9 @@ add('valves','Variable valve timing',[['advance','Intake advance · degrees',14,
  }
  m.scale*=clamp(1+shift*.002+overlap*(m.rpm/6500-.5)*.002,.75,1.2)
  m.log.valves='Intake center '+(470-shift).toFixed(1)+'° · overlap '+overlap.toFixed(1)+'°'
+})
+add('compression','Compression ratio',[['chamber','Clearance volume · cc per cylinder',55,10,250]],(m,s,c)=>{
+ const ratio=m.r.compression
+ m.log.compression='Compression '+ratio.toFixed(2)+':1 · ideal efficiency '+(100*(1-ratio**(-.35))).toFixed(1)+'%'
 })
 // features
