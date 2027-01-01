@@ -390,7 +390,7 @@ export function bindMesh(T,r,wrapper,group){
   geo.setAttribute('position',attr);geo.computeVertexNormals()
   const m=new T.Mesh(geo,src.material)
   m.frustumCulled=false;m.userData.skinBound=true;group.add(m)
-  pieces.push({m,base,weights,attr,geo})
+  pieces.push({m,base,weights,attr,geo,anchors:[]})
  })
  const deltas=r.nodes.map(()=>new T.Vector3())
  return (pos,state,wire)=>{
@@ -398,14 +398,17 @@ export function bindMesh(T,r,wrapper,group){
    q.copy(r.nodes[id]).applyQuaternion(state.rotation)
    deltas[id].copy(pos[id]).sub(q)
   }
-  for(const {m,base,weights,attr,geo} of pieces){
+  for(const {m,base,weights,attr,geo,anchors} of pieces){
    m.visible=!wire
    if(wire)continue
    for(let i=0;i<attr.count;i++){
     p.fromArray(base,i*3)
     if(state){
-     p.applyQuaternion(state.rotation)
-     for(const [id,w] of weights[i])p.addScaledVector(deltas[id],w)
+     const driver=state.body32?.skin
+     if(!driver||!driver(p,anchors,i,pos,ids)){
+      p.applyQuaternion(state.rotation)
+      for(const [id,w] of weights[i])p.addScaledVector(deltas[id],w)
+     }
     }
     attr.setXYZ(i,p.x,p.y,p.z)
    }

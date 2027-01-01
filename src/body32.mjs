@@ -322,4 +322,39 @@ feature('shell','Load-bearing unibody shell',(s,d)=>{
  })
  d.stats.shell='Unibody load paths '+shared.size
 })
+function surfaceSkin(s,d){
+ if(d.skin)return
+ const shell=s.def.faces
+ const tri=new T.Triangle(),near=new V(),bary=new V(),offset=new V(),e1=new V(),e2=new V(),normal=new V()
+ function axes(){
+ e1.subVectors(tri.b,tri.a).normalize();tri.getNormal(normal);e2.crossVectors(normal,e1)
+ }
+ let bound=0
+ d.skin=(p,anchors,i,pos,ids)=>{
+ if(anchors[i]===undefined){
+ let best=Infinity,anchor=null
+ for(const {a,b,c} of shell){
+ if(!ids.includes(a)||!ids.includes(b)||!ids.includes(c))continue
+ tri.set(s.def.nodes[a],s.def.nodes[b],s.def.nodes[c])
+ if(tri.getArea()<1e-7)continue
+ tri.closestPointToPoint(p,near)
+ const dist=near.distanceToSquared(p)
+ if(dist>=best)continue
+ best=dist;tri.getBarycoord(near,bary);axes();offset.subVectors(p,near)
+ anchor={a,b,c,w:bary.clone(),x:offset.dot(e1),y:offset.dot(e2),z:offset.dot(normal)}
+ }
+ anchors[i]=anchor;if(anchor)bound++
+ }
+ const t=anchors[i];if(!t)return false
+ tri.set(pos[t.a],pos[t.b],pos[t.c]);if(tri.getArea()<1e-7)return false
+ axes()
+ const rest=p.clone().applyQuaternion(s.rotation)
+ p.copy(tri.a).multiplyScalar(t.w.x).addScaledVector(tri.b,t.w.y).addScaledVector(tri.c,t.w.z)
+ p.addScaledVector(e1,t.x).addScaledVector(e2,t.y).addScaledVector(normal,t.z)
+ d.skinDelta=Math.max(d.skinDelta||0,p.distanceTo(rest))
+ return true
+ }
+ d.draw.push(()=>d.stats.skin='Surface anchors '+bound+' · displacement '+((d.skinDelta||0)*1000).toFixed(2)+' mm')
+}
+feature('skin','Surface-frame mesh skinning',surfaceSkin)
 // features

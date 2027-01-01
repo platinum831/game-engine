@@ -22,11 +22,24 @@ cases.push(async()=>{await wait(/Weak zone · [1-9]/)})
 cases.push(async()=>{await wait(/Torsion spans [1-9]\d* · peak (?:[1-9]|0\.\d*[1-9])/)})
 cases.push(async()=>{await wait(/Ladder frame · [1-9]/)})
 cases.push(async()=>{await wait(/Unibody load paths [1-9]/)})
+cases.push(async()=>{await wait(/Surface anchors 3 · displacement [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  await click('fresh');await click('perf19');await click('range19')
+ if(i===11||i===12){
+ const tri=new Float32Array([0,0,0,1,0,0,0,1,0])
+ const meta=JSON.stringify({asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3',max:[1,1,0],min:[0,0,0]}],buffers:[{byteLength:36}],bufferViews:[{buffer:0,byteLength:36}]})
+const json=Buffer.from(meta.padEnd(Math.ceil(meta.length/4)*4))
+const words=(...n)=>Buffer.from(new Uint32Array(n).buffer)
+const buffer=Buffer.concat([words(0x46546c67,2,64+json.length,json.length,0x4e4f534a),json,words(36,0x004e4942),Buffer.from(tri.buffer)])
+ const scene=JSON.parse(await download('save'))
+ scene.title='GLB body'
+ scene.objects[0].rig.binding={name:'fixture.glb',src:'data:model/gltf-binary;base64,'+buffer.toString('base64'),size:1,offset:[0,.8,-1.85],yaw:0,count:4,replace:false}
+ await el('file').setInputFiles({name:'shell.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(scene))})
+ await p.waitForFunction(()=>document.querySelector('#name').value==='GLB body')
+ }
  // import fixture
  await click('bodyBtn32');await p.locator('#body32 input[type=checkbox]').nth(i).check()
  await click('apply32');await click('play')
