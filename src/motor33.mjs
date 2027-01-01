@@ -171,4 +171,12 @@ add('inject','Electronic injection',[['flow','Injector cc/min per cylinder',330,
  m.fuel=capacity*duty
  m.log.inject='Injector pulse '+(120000/m.rpm*duty).toFixed(2)+' ms · '+(100*duty).toFixed(1)+'%'
 })
+add('carb','Carburetor override',[['jet','Main jet diameter · mm',1.35,.7,2.4],['pump','Accelerator pump · g',.35,0,2]],(m,s,c)=>{
+ const delta=Math.max(0,m.load-(m.prevLoad||0));m.prevLoad=m.load
+ m.shot=(m.shot||0)*Math.exp(-m.dt/.25)+delta*c.pump
+ const vacuum=clamp(m.rpm*m.load/2100,0,1)
+ const idle=m.air/14.7*(1-vacuum),main=m.air/13.4*(c.jet/1.35)**2*vacuum
+ m.fuel=idle+main+m.shot/.25
+ m.log.carb='Venturi '+(100*vacuum).toFixed(0)+'% · fuel '+m.fuel.toFixed(2)+' g/s'
+})
 // features
