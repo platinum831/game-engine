@@ -20,6 +20,7 @@ cases.push(async()=>{await wait(/Compression 10\.08:1/)})
 cases.push(async()=>{await wait(/Displacement 2290\.2 cc/)})
 cases.push(async()=>{await wait(/Injector pulse [1-9]/)})
 cases.push(async()=>{await wait(/Venturi \d+% · fuel [\d.]+ g\/s/)})
+cases.push(async()=>{await p.keyboard.down('w');await wait(/AFR 12\.80 · lambda 0\.871/);await p.keyboard.up('w')})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue

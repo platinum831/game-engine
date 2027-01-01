@@ -71,7 +71,7 @@ export function power(s,dt,base){
  p.fire=p.phase<travel
  }
  m.air=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(1+(s.boost||0))
- m.target=14.7;m.fuel=m.air/m.target
+ m.target=c.mixture?14.7+(c.fullAfr-14.7)*m.load:14.7;m.fuel=m.air/m.target
  for(const f of m.active)f.run(m,s,c)
  if(c.inject||c.carb||c.mixture||c.ecu){
  m.afr=m.air/Math.max(1e-8,m.fuel)
@@ -178,5 +178,10 @@ add('carb','Carburetor override',[['jet','Main jet diameter · mm',1.35,.7,2.4],
  const idle=m.air/14.7*(1-vacuum),main=m.air/13.4*(c.jet/1.35)**2*vacuum
  m.fuel=idle+main+m.shot/.25
  m.log.carb='Venturi '+(100*vacuum).toFixed(0)+'% · fuel '+m.fuel.toFixed(2)+' g/s'
+})
+add('mixture','Air-fuel mixture',[['fullAfr','Full load AFR',12.8,9,19]],m=>{
+ const afr=m.air/Math.max(.00001,m.fuel)
+ m.scale*=clamp(1.035-.009*(afr-12.9)**2,.3,1.035)
+ m.log.mix='AFR '+afr.toFixed(2)+' · lambda '+(afr/14.7).toFixed(3)
 })
 // features
