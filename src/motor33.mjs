@@ -1,4 +1,4 @@
-import {engineTorque,litres} from './powertrain.mjs'
+import {engineTorque,litres,inductionStep} from './powertrain.mjs'
 const features=[],add=(key,title,fields,run)=>features.push({key,title,fields,run})
 const $=id=>document.getElementById(id),pi=Math.PI,tau=2*pi,clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 export function edit(g,save){
@@ -28,21 +28,29 @@ export function edit(g,save){
  if(!n.reportValidity())return
  c[n.name]=n.type==='checkbox'?n.checked:n.type==='number'?+n.value:n.value
  }
- try{
+ try{validate(g,c);save(c);d.close()}
+ catch(e){d.querySelector('output').textContent=e.message}
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+export function validate(g,c=g.motor33){
+ if(!c)return
+ for(const f of features)if(c[f.key]){
+ for(const [name,label,value,min,max] of f.fields){
+ if(typeof c[name]!==typeof value||min!=null&&(!Number.isFinite(c[name])||c[name]<min||c[name]>max))throw Error('Check '+label)
+ }
+ }
  if(c.firing){
  const ids=c.order.split('-').map(Number)
  const count=g.objects.find(o=>o.role==='Player')?.rig?.cylinders||4
  if(ids.length!==count||new Set(ids).size!==count||ids.some(i=>!Number.isInteger(i)||i<1||i>count))throw Error('Use each cylinder 1–'+count+' once, separated by dashes.')
  }
+ if(c.rods&&g.objects.some(o=>o.rig&&c.rodMM<=(c.displacement?c.stroke:o.rig.strokeMM||86)/2))throw Error('Rod length must exceed crank radius.')
  if(c.ecu)for(const name of ['fuelTable','sparkTable']){
- const cells=c[name].split(',').map(Number)
+ const cells=c[name].split(',').map(v=>v.trim()?Number(v):NaN)
  if(cells.length!==6||cells.some(x=>!Number.isFinite(x)||x<(name==='fuelTable'?55:-10)||x>(name==='fuelTable'?150:60)))throw Error('Enter six valid ECU values in each map.')
  }
- // validate
- save(c);d.close()
- }catch(e){d.querySelector('output').textContent=e.message}
- }
- d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+
 }
 export function attach(s,c){
  if(!c)return
@@ -129,6 +137,7 @@ export function open(driver){
  if(driver().m33.c.nitrous)action('nos33','Arm / disarm N₂O',m=>m.armed=!m.armed)
  if(driver().m33.c.failure)action('oil33','Oil pressure fault',m=>m.oilFault=!m.oilFault)
  if(driver().m33.c.gearDamage)action('chip33','Chip active tooth',(m,s)=>{if(m.gears?.[s.gear])m.gears[s.gear][m.tooth]=1})
+ if(driver().m33.c.dyno)action('dyno33','Run dyno',runDyno)
  // actions
 }
 export function draw(s){
@@ -323,5 +332,53 @@ export function couple(s,h){
  const speed=axle.reduce((sum,u)=>sum+inertia(u)*u.omega,0)/total
  for(const u of axle)u.omega+=(speed-u.omega)*(1-Math.exp(-rate*h))
  }
+}
+add('dyno','Engine dynamometer',[['interval','Sample interval · rpm',250,100,1000]],()=>{})
+function runDyno(m,driver){
+ // Separate engine instance keeps the test from using the live tank or gearbox.
+ const test={def:{...driver.def},ratios:driver.ratios,gear:0,gas:1,oilBar:4,coolant:85}
+ attach(test,{...m.c,tank:false,gearDamage:false})
+ test.m33.armed=m.armed
+ const start=test.def.idle||900,end=test.def.redline||6900,rows=[]
+ for(let rpm=start;;rpm=Math.min(end,rpm+m.c.interval)){
+ test.rpm=rpm
+ const dt=120/(rpm*64)
+ let torque=0
+ for(let i=0;i<128;i++){
+ const nm=power(test,dt,inductionStep(test.def,test,dt))
+ if(i>=64)torque+=nm/64
+ }
+ rows.push([rpm,torque,torque*rpm*pi/30000])
+ if(rpm===end)break
+ }
+ const d=document.createElement('dialog');d.id='plot33'
+ d.innerHTML='<h2>Engine dyno · full throttle</h2><p>Estimated crank output before drivetrain losses</p><canvas width="580" height="270" style="position:static;display:block;width:100%;height:auto"></canvas><p id="peaks33"></p><button id="csv33">Export CSV</button> <button id="close33">Close</button>'
+ document.body.append(d)
+ d.onclose=()=>d.remove();$('close33').onclick=()=>d.close()
+ const pen=d.querySelector('canvas').getContext('2d')
+ pen.fillStyle='#101924';pen.fillRect(0,0,580,270);pen.font='13px system-ui'
+ const max=Math.ceil(Math.max(...rows.flatMap(row=>row.slice(1)))/50)*50||50
+ for(let i=0;i<=5;i++){
+ const y=230-i*40
+ pen.fillStyle='#344559';pen.fillRect(50,y,510,1);pen.fillStyle='#b5cadf';pen.fillText(max*i/5,6,y+4)
+ pen.fillText(Math.round(start+(end-start)*i/5),35+i*101,252)
+ }
+ for(const col of [1,2]){
+ pen.strokeStyle=pen.fillStyle=col===1?'#66eed0':'#ffad53';pen.lineWidth=3
+ pen.fillText(col===1?'Torque · Nm':'Power · kW',col===1?50:180,19)
+ pen.beginPath()
+ for(const row of rows)pen.lineTo(50+510*(row[0]-start)/(end-start),230-200*row[col]/max)
+ pen.stroke()
+ }
+ $('peaks33').textContent=[1,2].map(i=>{
+ const peak=rows.reduce((a,b)=>a[i]>b[i]?a:b)
+ return peak[i].toFixed(1)+(i===1?' Nm':' kW')+' at '+peak[0]+' rpm'
+ }).join(' · ')
+ $('csv33').onclick=()=>{
+ const a=document.createElement('a')
+ a.download='Relay-dyno.csv';a.href=URL.createObjectURL(new Blob(['rpm,Nm,kW\n'+rows.map(row=>row.join(',')).join('\n')],{type:'text/csv'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ d.showModal()
 }
 // features

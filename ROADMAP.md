@@ -4,7 +4,7 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **609** ・ 🟡 Partial **16** ・ 🔵 Planned **341** ・ ⚪ Later **3**
+🟢 Available **610** ・ 🟡 Partial **16** ・ 🔵 Planned **340** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 969 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -903,7 +903,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 | Transmission gear tooth damage | Advanced engine and drivetrain simulation | 🟢 Available |
 | Torque converter simulation | Advanced engine and drivetrain simulation | 🟢 Available |
 | Custom differential construction | Advanced engine and drivetrain simulation | 🟢 Available |
-| Engine dynamometer | Advanced engine and drivetrain simulation | 🔵 Planned |
+| Engine dynamometer | Advanced engine and drivetrain simulation | 🟢 Available |
 
 </details>
 

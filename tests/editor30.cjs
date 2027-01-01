@@ -32,7 +32,7 @@ cases.push(async()=>{await click('learn30');await click('next30');await click('t
 cases.push(async()=>{await el('file').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{')});await p.waitForFunction(()=>document.querySelector('#issues30').textContent.endsWith('1'));await click('issues30');assert.match(await el('errors30').innerText(),/Editor/);await click('clear30');await p.keyboard.press('Escape')})
 cases.push(async()=>{const root='https://raw.githubusercontent.com/platinum831/game-engine/main/'
  if(!process.env.LIVE30){
- await p.route(root+'release.json',r=>r.fulfill({json:{version:33,notes:'Test release'},headers:{'access-control-allow-origin':'*'}}))
+ await p.route(root+'release.json',r=>r.fulfill({json:{version:34,notes:'Test release'},headers:{'access-control-allow-origin':'*'}}))
  await p.route(root+'Relay-Collision-Range.html',r=>r.fulfill({path:'Relay-Collision-Range.html',headers:{'access-control-allow-origin':'*'}}))
  }
  await click('updates30');await click('check30')
