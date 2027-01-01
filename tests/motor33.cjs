@@ -13,12 +13,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const cases=[]
  cases.push(async()=>{await wait(/Piston travel mm · .* \/ .* \/ .* \//)})
 cases.push(async()=>{await wait(/rod peak [1-9]/)})
+cases.push(async()=>{await wait(/Order 1-2-4-3 · fires [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
  await p.goto(require('url').pathToFileURL(require('path').resolve('Relay-Collision-Range.html')).href)
  await click('fresh');await click('perf19');await click('range19');await click('motorBtn33')
  await p.locator('#motor33 input[type=checkbox]').nth(i).check()
+ if(i===2)await p.locator('[name=order]').fill('1-2-4-3')
  // settings
  await click('apply33');await click('play')
  await drive();await wait(/peak [1-9]/);await test()

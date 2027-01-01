@@ -29,6 +29,11 @@ export function edit(g,save){
  c[n.name]=n.type==='checkbox'?n.checked:n.type==='number'?+n.value:n.value
  }
  try{
+ if(c.firing){
+ const ids=c.order.split('-').map(Number)
+ const count=g.objects.find(o=>o.role==='Player')?.rig?.cylinders||4
+ if(ids.length!==count||new Set(ids).size!==count||ids.some(i=>!Number.isInteger(i)||i<1||i>count))throw Error('Use each cylinder 1–'+count+' once, separated by dashes.')
+ }
  // validate
  save(c);d.close()
  }catch(e){d.querySelector('output').textContent=e.message}
@@ -43,6 +48,10 @@ export function attach(s,c){
  // setup
  const n=r.cylinders||4
  const m=s.m33={c,r,n,active,phase:0,log:{},pistons:Array.from({length:n},(_,i)=>({i,slot:i})),cycles:0,peak:0}
+ if(c.firing){
+ const ids=c.order.split('-').map(Number)
+ if(ids.length===n)ids.forEach((id,slot)=>m.pistons[id-1].slot=slot)
+ }
  // initialize
 }
 export function power(s,dt,base){
@@ -108,5 +117,15 @@ add('rods','Crank and connecting rods',[['rodMM','Rod length · mm',145,100,280]
  }
  m.scale*=clamp(1-loss/Math.max(1,w*m.base),.6,1)
  m.log.rod='Crank '+Math.round(720*m.phase)+'° · rod peak '+Math.round(m.rodPeak)+' N'
+})
+add('firing','Firing order',[['order','Cylinder sequence','1-3-4-2']],m=>{
+ let ripple=0
+ for(const p of m.pistons){
+ if(p.fire){m.last=p.i+1;m.events=(m.events||0)+1}
+ // Propagation delay and torsional ripple along the crank.
+ if(p.phase<.25)ripple+=Math.sin(p.phase*4*pi)*(p.i-(m.n-1)*.5)
+ }
+ m.scale*=clamp(1+.025*ripple/m.n,.9,1.1)
+ m.log.firing='Order '+m.pistons.slice().sort((a,b)=>a.slot-b.slot).map(p=>p.i+1).join('-')+' · fires '+(m.events||0)+' · last '+(m.last||0)
 })
 // features
