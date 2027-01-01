@@ -151,4 +151,20 @@ function welds(s,d){
  return spots
 }
 feature('spots','6 mm spot welds',welds)
+feature('seams','Progressive seam separation',(s,d)=>{
+ const spots=welds(s,d)
+ for(const b of spots)b.spot32.adj=spots.filter(a=>a!==b&&(a.a===b.a||a.b===b.a||a.a===b.b||a.b===b.b))
+ let peak=0
+ d.after.push(h=>{
+ for(const b of spots)if(!b.broken){
+ const q=b.spot32
+ const stress=q.ratio*(1+.22*q.adj.filter(a=>a.broken).length)
+ q.damage=Math.min(1,q.damage+h*110*Math.max(0,stress-.12)**2)
+ b.seam32=1-.85*q.damage
+ peak=Math.max(peak,q.damage)
+ if(q.damage>=1)b.failure25='Weld separation'
+ }
+ })
+ d.draw.push(()=>d.stats.seams='Weld damage '+(100*peak).toFixed(3)+'% · separated '+spots.filter(b=>b.broken).length)
+})
 // features
