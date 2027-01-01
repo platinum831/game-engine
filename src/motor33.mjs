@@ -127,6 +127,7 @@ export function open(driver){
  document.body.append(hud)
  const action=(id,label,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=()=>{const s=driver();if(s?.m33)fn(s.m33,s)};hud.append(b)}
  if(driver().m33.c.nitrous)action('nos33','Arm / disarm N₂O',m=>m.armed=!m.armed)
+ if(driver().m33.c.failure)action('oil33','Oil pressure fault',m=>m.oilFault=!m.oilFault)
  // actions
 }
 export function draw(s){
@@ -248,5 +249,17 @@ add('tank','Fuel use and range',[['litres33','Starting gasoline · L',35,.01,60]
  m.used=(m.used||0)+spent
  if(!s.fuel)m.scale=0
  m.log.tank='Fuel '+s.fuel.toFixed(3)+' L · '+(m.used*1000).toFixed(2)+' mL used · '+(flow*3600).toFixed(1)+' L/h'
+})
+add('failure','Engine failure modes',[['oilLife','Dry bearing life · seconds',6,.3,120],['knock','Knock threshold · effective ratio',18,8,35]],(m,s,c)=>{
+ const dry=m.oilFault||s.oilBar<.3
+ m.bearing=clamp((m.bearing||0)+(dry?m.dt/c.oilLife:0),0,1)
+ m.gasket=clamp((m.gasket||0)+Math.max(0,(s.coolant||85)-115)*m.dt*.002,0,1)
+ const detonation=Math.max(0,(m.r.compression||10)*(m.density||1)-c.knock)
+ for(const p of m.pistons)if(p.fire){
+ p.damage=clamp((p.damage||0)+detonation*m.load*.00025+Math.max(0,m.rpm-(m.r.redline||6900))*.00001,0,1)
+ }
+ m.seized=m.bearing>=1
+ m.scale*=m.seized?0:(1-.65*m.bearing)*(1-.7*m.gasket)*m.pistons.reduce((a,p)=>a+1-(p.damage||0),0)/m.n
+ m.log.failure=(m.seized?'Seized':dry?'Oil starvation':'Running')+' · bearing '+Math.round(m.bearing*100)+'% · gasket '+Math.round(m.gasket*100)+'% · failed pistons '+m.pistons.filter(p=>p.damage>=1).length
 })
 // features
