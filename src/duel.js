@@ -258,7 +258,7 @@ $('hud').textContent=fault||((notice?notice+'  ·  ':'')+(score?'Score '+score+'
 if(standalone){publish24.localize($('hud'));publish24.caption(rig,pad.brake||keys.Space)}
 }
 let last=performance.now(),acc=0
-function frame(now){body32.render();
+function frame(now){body32.render();motor33.draw(rig);
  if(pending31){renderViews();return}
  const delta=now-last,t0=performance.now();let dt=Math.min(.08,(now-last)/1000);last=now
 if(running&&mode30!=="pause")playTools.tick();if(running&&mode30!=="pause"&&!playTools.paused&&!fx18?.frozen){if(pausedRig||studio29.paused())dt=0;pad=padState();acc+=dt*(slow?.25:1);const fixed=perf?.dt||1/120;dispatch31((function*(){
@@ -1176,6 +1176,10 @@ townButton.onclick=()=>living21.edit(g.living21,(c,town)=>{
 })
 import {configure as configure31} from './physics31.mjs'
 import * as body32 from './body32.mjs'
+import * as motor33 from './motor33.mjs'
+const motorButton=document.createElement('button')
+motorButton.id='motorBtn33';motorButton.textContent='Motor 33';perfButton.after(motorButton)
+motorButton.onclick=()=>motor33.edit(g,c=>{checkpoint();g.motor33=c})
 const bodyButton=document.createElement('button')
 bodyButton.id='bodyBtn32';bodyButton.textContent='Body 32';perfButton.after(bodyButton)
 bodyButton.onclick=()=>body32.edit(g,cfg=>{
@@ -1308,7 +1312,7 @@ function begin16(){
   }
  })
 }
-function clearRuntime(){pending31=null;body32.close();
+function clearRuntime(){pending31=null;body32.close();motor33.close();
 trial23?.close();trial23=null;mobile22?.close();mobile22=null;drivers28?.close();drivers28=null;district21?.close();district21=null;close20?.();close20=null;perf?.close();perf=null
 fx18?.close();fx18=null
 live17?.close();live17=null
@@ -1966,7 +1970,7 @@ const idle=r.idle??900,redline=r.redline??6900
 const free=idle+Math.abs(s.gas)*(redline-idle-100)
 const coupled=Math.max(idle+Math.abs(s.gas)*700,rpm*ratio)
 s.rpm+=((open?free:coupled+(free-coupled)*(1-(s.engagement??0)))-s.rpm)*(1-Math.exp(-17*dt))
-let torque=protectionStep(r,s,dt,inductionStep(r,s,dt))
+let torque=protectionStep(r,s,dt,motor33.power(s,dt,inductionStep(r,s,dt)))
 s.lostMount=s.nodes.find(u=>u.n.mount&&(!u.active||!s.beams.some(b=>b.e.mount===u.n.mount&&!b.broken&&(b.a===u||b.b===u))))?.n.mount
 const pMotor=s.mesh.position
 const hullDepth=wave(pMotor.x,pMotor.z)-pMotor.y
@@ -3150,10 +3154,11 @@ realism27.init(s,{g,wave,reset,groundInfo,stamp,repair:()=>{
  if(initialGame)initialGame=saved
  download(JSON.stringify(saved),'json')
 },rebuild:()=>components(s)})
-s.rebuild32=()=>components(s);body32.attach(s,g.body32);if(s.body32?.restored)components(s)
+motor33.attach(s,g.motor33);s.rebuild32=()=>components(s);body32.attach(s,g.body32);if(s.body32?.restored)components(s)
 fleet.push(s)
 }
 selectDriver(driverIndex)
+motor33.open(()=>rig)
 body32.open(g.body32,()=>rig,(s,data)=>{
  if(!initialGame)return
  const before=structuredClone(initialGame),target=scenes(initialGame)[stage].objects[s.index]

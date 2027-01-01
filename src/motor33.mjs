@@ -1,0 +1,97 @@
+import {engineTorque,litres} from './powertrain.mjs'
+const features=[],add=(key,title,fields,run)=>features.push({key,title,fields,run})
+const $=id=>document.getElementById(id),pi=Math.PI,tau=2*pi,clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+export function edit(g,save){
+ const d=document.createElement('dialog'),cfg=g.motor33||{}
+ d.id='motor33';d.style.cssText='width:min(930px,94vw);background:#101c2a;color:#e2edf8'
+ d.innerHTML='<h2>Motor 33 · Powertrain</h2><p>Applies to soft-body vehicles in this scene. Select a model to enable its settings.</p><article style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px"></article><footer style="position:sticky;bottom:0;background:#152439;padding:10px"><output style="color:#ffd08a"></output> <button>Cancel</button> <button id="apply33" style="background:#85e7cc;color:#123">Apply to scene</button></footer>'
+ for(const {key,title,fields} of features){
+ const card=document.createElement('div')
+ card.style.cssText='padding:9px;background:#203044;border-radius:6px'
+ card.innerHTML='<label style="margin:0;font-weight:600"><input type="checkbox" style="display:inline;width:auto" name="'+key+'"> '+title+'</label>'
+ const check=card.querySelector('input');check.checked=!!cfg[key]
+ const box=document.createElement('div')
+ card.append(box)
+ for(const [id,label,value,min,max] of fields){
+ const l=document.createElement('label'),n=document.createElement('input')
+ l.textContent=label;Object.assign(n,{name:id,required:true,type:typeof value==='number'?'number':'text',value:cfg[id]??value})
+ if(min!=null)Object.assign(n,{min,max,step:'any'})
+ l.append(n);box.append(l)
+ }
+ check.onchange=()=>{box.hidden=!check.checked;for(const i of box.querySelectorAll('input'))i.disabled=!check.checked}
+ check.onchange();d.querySelector('article').append(card)
+ }
+ d.querySelector('button').onclick=()=>d.close()
+ d.querySelector('#apply33').onclick=()=>{
+ const c={}
+ for(const n of d.querySelectorAll('input')){
+ if(!n.reportValidity())return
+ c[n.name]=n.type==='checkbox'?n.checked:n.type==='number'?+n.value:n.value
+ }
+ try{
+ // validate
+ save(c);d.close()
+ }catch(e){d.querySelector('output').textContent=e.message}
+ }
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+export function attach(s,c){
+ if(!c)return
+ const active=features.filter(f=>c[f.key])
+ if(!active.length)return
+ const r=s.def={...s.def}
+ // setup
+ const n=r.cylinders||4
+ const m=s.m33={c,r,n,active,phase:0,log:{},pistons:Array.from({length:n},(_,i)=>({i,slot:i})),cycles:0,peak:0}
+ // initialize
+}
+export function power(s,dt,base){
+ const m=s.m33
+ if(!m)return base
+ const {r,c,n}=m
+ m.load=clamp(Math.abs(s.gas),0,1);m.rpm=s.rpm;m.dt=dt
+ const travel=s.rpm*dt/120
+ m.phase+=travel;m.cycles+=Math.floor(m.phase);m.phase%=1
+ m.scale=1;m.base=base
+ for(const p of m.pistons){
+ p.phase=(1+m.phase-p.slot/n)%1
+ p.angle=2*tau*p.phase
+ p.stroke=(r.strokeMM||86)*.5*(1-Math.cos(p.angle))
+ p.fire=p.phase<travel
+ }
+ for(const f of m.active)f.run(m,s,c)
+ m.nm=clamp(m.base*m.scale,0,1e6)
+ m.peak=Math.max(m.peak,m.nm*m.load)
+ return m.nm
+}
+export function close(){$('live33')?.remove()}
+export function open(driver){
+ close()
+ if(!driver()?.m33)return
+ const hud=document.createElement('details')
+ hud.id='live33';hud.open=true
+ hud.style.cssText='position:fixed;right:12px;bottom:135px;z-index:150;color:#e0f5ff;background:#0d1c2ef5;border:1px solid #517687;border-radius:8px;width:300px;max-height:48vh;overflow:auto;padding:10px;font:12px/1.6 system-ui'
+ hud.innerHTML='<summary style="color:#85e7cc">MOTOR 33 · LIVE</summary><div style="white-space:pre-line"></div>'
+ document.body.append(hud)
+ const action=(id,label,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=()=>{const s=driver();if(s?.m33)fn(s.m33,s)};hud.append(b)}
+ // actions
+}
+export function draw(s){
+ const hud=$('live33');if(!hud)return
+ const m=s?.m33
+ if(!m)return
+ hud.querySelector('div').textContent=[Math.round(s.rpm)+' rpm · peak '+m.peak.toFixed(1)+' Nm',...Object.values(m.log)].join('\n')
+}
+add('piston','Individual pistons',[['drag33','Skirt drag · N',18,0,200]],(m,s,c)=>{
+ let pulses=0,loss=0
+ for(const p of m.pistons){
+ const v=Math.sin(p.angle)*m.rpm*tau/60*(m.r.strokeMM||86)/2000
+ p.speed=v;p.heat=(p.heat??25)+(25+175*m.load-(p.heat??25))*m.dt*.35
+ p.pressure=1+42*m.load*(p.phase<.25?Math.exp(-12*p.phase):0)
+ if(p.phase<.25)pulses+=Math.sin(pi*4*p.phase)
+ loss+=Math.abs(v)*c.drag33
+ }
+ m.scale*=clamp(.94+.06*pulses*tau/m.n-loss/(Math.max(10,m.base)*Math.max(1,m.rpm*tau/60)),.5,1.45)
+ m.log.piston='Piston travel mm · '+m.pistons.map(p=>p.stroke.toFixed(1)).join(' / ')
+})
+// features
