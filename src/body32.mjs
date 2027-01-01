@@ -17,6 +17,8 @@ export function edit(g,apply){
  options.insertAdjacentHTML('beforeend','<div class="row"><label>Weak zone Z (m)<input name="weakZ" type="number" step=".01" min="-100" max="100" required></label><label>Radius (m)<input name="radius" type="number" min=".05" max="50" step=".01" required></label></div>')
  options.querySelector('[name=weakZ]').value=old.weakZ??-1.8
  options.querySelector('[name=radius]').value=old.radius??.65
+ options.insertAdjacentHTML('beforeend','<label>Corrosion age · years<input name="age" type="number" min="0" max="60" required></label>')
+ options.querySelector('[name=age]').value=old.age??12
  // controls
  d.querySelector('button').onclick=()=>d.close()
  d.querySelector('#apply32').onclick=()=>{
@@ -444,5 +446,18 @@ function repair(s,amount){
 }
 feature('repair','Straightening and structural repair',(s,d)=>{
  d.stats.repair='Repair below 3.6 km/h'
+})
+feature('rust','Corrosion by age and exposure',(s,d)=>{
+ const bars=body(s)
+ let worst=0
+ const floor=Math.min(...s.nodes.map(u=>u.n.y))
+ for(const b of bars){
+ const h=(b.a.n.y+b.b.n.y)*.5-floor
+ const nearTire=s.hubs.some(u=>u.p.distanceTo(b.a.p)<.85)
+ const loss=clamp(1-Math.exp(-.021*d.cfg.age*(nearTire?1.8:1)/(1+h*3)),0,.8)
+ b.rust32=loss;worst=Math.max(worst,loss)
+ const e=setupBeam(b);e.k*=1-loss;e.limit*=1-.65*loss;e.yieldAt*=1-.7*loss
+ }
+ d.stats.rust='Maximum section loss '+(100*worst).toFixed(1)+'%'
 })
 // features
