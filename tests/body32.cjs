@@ -17,6 +17,7 @@ cases.push(async()=>{await wait(/Spot seams [1-9]\d* · peak load [1-9]/)})
 cases.push(async()=>{await wait(/Weld damage (?:[1-9]|0\.\d*[1-9])/)})
 cases.push(async()=>{await wait(/Minimum gauge 0\./)})
 cases.push(async()=>{await wait(/Steel · grain adjusted [1-9]/)})
+cases.push(async()=>{await wait(/Sheet hinges [1-9]\d* · set [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue

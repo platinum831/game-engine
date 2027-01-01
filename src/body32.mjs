@@ -205,4 +205,35 @@ feature('fracture','Material fracture and grain',(s,d)=>{
  })
  d.draw.push(()=>d.stats.fracture=metal+' · grain adjusted '+bars.length+' · fractures '+bars.filter(b=>b.broken).length)
 })
+function hinges(s){
+ const seams=new Map(),out=[]
+ for(const {a,b,c} of s.skin)for(const [u,v,p] of [[a,b,c],[b,c,a],[c,a,b]]){
+ const k=key(u.id,v.id),q=seams.get(k)
+ if(q&&p!==q){
+ const rest=p.p.distanceTo(q.p)
+ if(rest>.05)out.push({u,v,p,q,rest,initial:rest,edge:k})
+ }else seams.set(k,p)
+ }
+ return out
+}
+feature('fold','Plastic sheet hinges',(s,d)=>{
+ const joints=hinges(s),axis=new V(),delta=new V(),normal=new V()
+ let peak=0
+ d.project.push(h=>{
+ for(const j of joints){
+ if(s.broken.has(j.edge))continue
+ const {u,v,p,q}=j
+ delta.subVectors(p.p,q.p)
+ const len=delta.length()
+ if(len<.001)continue
+ const error=len-j.rest
+ if(Math.abs(error)>.008)j.rest+=error*Math.min(.3,65*h)
+ peak=Math.max(peak,Math.abs(j.rest-j.initial))
+ // Resist cross-edge bending with a yielding diagonal. Equal and opposite impulses.
+ delta.multiplyScalar(-error/(len*(p.w+q.w+.00004/(h*h))))
+ p.p.addScaledVector(delta,p.w);q.p.addScaledVector(delta,-q.w)
+ }
+ })
+ d.draw.push(()=>d.stats.fold='Sheet hinges '+joints.length+' · set '+(peak*1000).toFixed(2)+' mm')
+})
 // features
