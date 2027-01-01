@@ -1985,7 +1985,7 @@ if(s===rig)torque*=studio29.torque()
 torque*=s.lab23?.torque??1
 if(s.lab23){s.lab23.nm=torque;torque*=1-(s.lab23.absorb||0)}
 const demand=s.lostMount||s.rpm>redline||s.braking?0:s.gas*torque
-const delivered=clutch(r,s,demand,rpm*ratio,open,dt)
+const delivered=s.m33?.c.converter?motor33.convert(s,demand,rpm*ratio,open,dt):clutch(r,s,demand,rpm*ratio,open,dt)
 s.perWheel=shaft(r,s,delivered*ratio/Math.max(.001,r.final),dt)*r.final*.9/sum
 for(let u of s.hubs){let n=u.n
  if(n.layout==='Independent'){

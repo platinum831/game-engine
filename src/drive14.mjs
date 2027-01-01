@@ -169,7 +169,7 @@ export function engine(state,o,dt,gas,speed,brake,active){
  m.scale=rpm>m.limit?0:m.map[rpm<2000?0:rpm<4500?1:2]
  factor*=m.scale
  m.transmission=m.automatic?m.pack:1
- m.converter=m.automatic&&!m.locked?1+(c.stall-1)*m.slip:1
+ m.converter=!state.m33?.c.converter&&m.automatic&&!m.locked?1+(c.stall-1)*m.slip:1
  m.transmission*=m.converter
  if(m.mode==='EV')factor=0
  m.factor=factor

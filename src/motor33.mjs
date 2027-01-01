@@ -282,4 +282,22 @@ add('gearDamage','Gear tooth fatigue',[['teeth','Pinion teeth',23,10,70],['ratin
  m.scale*=mesh/cycles
  m.log.teeth='Gear '+(s.gear+1)+' · chipped '+teeth.filter(x=>x>=1).length+'/'+count+' · mesh '+Math.round(mesh/cycles*100)+'%'
 })
+add('converter','Torque converter',[['stall','Stall multiplication',2.1,1,3],['lockup','Lockup speed ratio',.88,.65,.99],['capacity','Stall speed · rpm',2350,1100,5000]],()=>{})
+export function convert(s,torque,input,open,dt){
+ const m=s.m33,c=m.c
+ const ratio=clamp(input/Math.max(1,s.rpm),0,1)
+ m.locked=!open&&s.speed>5&&ratio>(m.locked?c.lockup-.08:c.lockup)
+ const target=open?0:m.locked?1:clamp(.25+ratio*.75,.25,.96)
+ s.engagement=(s.engagement||0)+(target-(s.engagement||0))*(1-Math.exp(-dt*14))
+ const multiplier=m.locked?1:1+(c.stall-1)*(1-ratio)**2
+ const capacity=m.locked?1e6:450*(s.rpm/c.capacity)**2/Math.max(.2,1-ratio)
+ const pump=open?0:clamp(torque,-capacity,capacity)
+ const output=pump*multiplier
+ const heat=Math.max(0,(Math.abs(pump)*s.rpm-Math.abs(output)*input)*tau/60)
+ m.atf??=75
+ m.atf+=dt*(heat/32000-(m.atf-75)*.04)
+ s.slipRPM=open?0:Math.abs(s.rpm-input)
+ m.log.converter='Converter '+multiplier.toFixed(2)+'× · '+(m.locked?'locked':'fluid')+' · ATF '+m.atf.toFixed(1)+' °C'
+ return output
+}
 // features

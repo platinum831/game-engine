@@ -28,6 +28,7 @@ cases.push(async()=>{await click('nos33');await p.keyboard.down('w');await wait(
 cases.push(async()=>{await wait(/Fuel 3[45]\.\d+ L · [1-9]\d*\.\d+ mL used/)})
 cases.push(async()=>{await click('oil33');await wait(/Oil starvation · bearing [1-9]/);await wait(/Seized · bearing 100%/)})
 cases.push(async()=>{await click('chip33');await wait(/chipped 1\/23/)})
+cases.push(async()=>{await wait(/Converter [12]\.\d+× · fluid · ATF/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
@@ -38,7 +39,7 @@ cases.push(async()=>{await click('chip33');await wait(/chipped 1\/23/)})
  // settings
  await click('apply33');await click('play')
  await drive();await wait(/peak [1-9]/);await test()
- assert(!/NaN|Infinity/.test(await el('live33').innerText()))
+ const readout=await el('live33').innerText();assert(!/NaN|Infinity/.test(readout),readout)
  await click('play');assert.deepEqual(errors,[]);console.log('Motor',i+1,'passed')
  }
  // combined
