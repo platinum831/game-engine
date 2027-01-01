@@ -309,4 +309,17 @@ feature('ladder','Build ladder frame and isolators',(s,d)=>{
  const mounts=s.beams.filter(b=>b.e.mount32)
  d.draw.push(()=>d.stats.ladder='Ladder frame · '+mounts.filter(b=>!b.broken).length+' mounts intact')
 })
+feature('shell','Load-bearing unibody shell',(s,d)=>{
+ const shared=new Map()
+ for(const f of panels(s))for(const b of f.links)shared.set(b,(shared.get(b)||0)+1)
+ for(const [b,n] of shared){
+ const e=setupBeam(b)
+ e.k*=1+.32*n;e.c*=1.15;e.yieldAt*=1.05
+ }
+ d.breaks.push(b=>{
+ if(!shared.has(b))return
+ for(const a of shared.keys())if(a.a===b.a||a.b===b.a||a.a===b.b||a.b===b.b)a.e.k*=.92
+ })
+ d.stats.shell='Unibody load paths '+shared.size
+})
 // features

@@ -21,6 +21,7 @@ cases.push(async()=>{await wait(/Sheet hinges [1-9]\d* · set [1-9]/)})
 cases.push(async()=>{await wait(/Weak zone · [1-9]/)})
 cases.push(async()=>{await wait(/Torsion spans [1-9]\d* · peak (?:[1-9]|0\.\d*[1-9])/)})
 cases.push(async()=>{await wait(/Ladder frame · [1-9]/)})
+cases.push(async()=>{await wait(/Unibody load paths [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
