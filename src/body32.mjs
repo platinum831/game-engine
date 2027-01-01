@@ -14,6 +14,9 @@ export function edit(g,apply){
  const options=d.querySelector('section')
  options.innerHTML='<label>Sheet material<select name="metal"><option>Steel</option><option>Aluminum</option><option>Composite</option></select></label>'
  options.querySelector('select').value=old.metal||'Steel'
+ options.insertAdjacentHTML('beforeend','<div class="row"><label>Weak zone Z (m)<input name="weakZ" type="number" step=".01" min="-100" max="100" required></label><label>Radius (m)<input name="radius" type="number" min=".05" max="50" step=".01" required></label></div>')
+ options.querySelector('[name=weakZ]').value=old.weakZ??-1.8
+ options.querySelector('[name=radius]').value=old.radius??.65
  // controls
  d.querySelector('button').onclick=()=>d.close()
  d.querySelector('#apply32').onclick=()=>{
@@ -235,5 +238,15 @@ feature('fold','Plastic sheet hinges',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.fold='Sheet hinges '+joints.length+' · set '+(peak*1000).toFixed(2)+' mm')
+})
+feature('weak','Localized weakness',(s,d)=>{
+ let n=0
+ for(const b of body(s)){
+ const weight=1-Math.abs(midpoint(b)-d.cfg.weakZ)/d.cfg.radius
+ if(weight<=0)continue
+ const e=setupBeam(b)
+ e.k*=1-.45*weight;e.yieldAt*=1-.68*weight;e.limit*=1-.38*weight;n++
+ }
+ d.stats.weak='Weak zone · '+n+' members'
 })
 // features
