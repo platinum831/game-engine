@@ -140,6 +140,7 @@ export function collision(state,o,z,speed){
 }
 export function engine(state,o,dt,gas,speed,brake,active){
  const m=machine(state,o),c=m.c
+ if(state.m33?.c.tank)m.burn=0
  const rpm=state.rpm
  m.rpm=m.running?rpm:m.start?220:0
  m.speed=Math.abs(speed)*3.6

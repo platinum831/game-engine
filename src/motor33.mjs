@@ -61,6 +61,7 @@ export function attach(s,c){
  if(ids.length===n)ids.forEach((id,slot)=>m.pistons[id-1].slot=slot)
  }
  if(c.ecu){m.fuelMap=c.fuelTable.split(',').map(Number);m.ignition=c.sparkTable.split(',').map(Number)}
+ if(c.tank)s.fuel=c.litres33
  // initialize
 }
 export function power(s,dt,base){
@@ -238,5 +239,14 @@ add('nitrous','Nitrous injection',[['bottle','Bottle · kg',3,.1,10],['shot','Sh
  m.extraFuel=c.shot*.082*fraction
  }else m.extraFuel=0
  m.log.nos='N₂O '+(active?'flowing':m.armed?'armed':'off')+' · '+m.nos.toFixed(4)+' kg'
+})
+add('tank','Fuel use and range',[['litres33','Starting gasoline · L',35,.01,60]],(m,s,c)=>{
+ const running=s.mechanics14?.running!==false&&!s.hydrolocked&&!m.seized
+ const flow=running?(m.fuel+(m.extraFuel||0))/745:0
+ const spent=Math.min(Math.max(0,s.fuel),flow*m.dt)
+ s.fuel=Math.max(0,s.fuel-spent)
+ m.used=(m.used||0)+spent
+ if(!s.fuel)m.scale=0
+ m.log.tank='Fuel '+s.fuel.toFixed(3)+' L · '+(m.used*1000).toFixed(2)+' mL used · '+(flow*3600).toFixed(1)+' L/h'
 })
 // features

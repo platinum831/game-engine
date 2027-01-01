@@ -25,6 +25,7 @@ cases.push(async()=>{await p.keyboard.down('w');await wait(/Turbo .*PR 1\.(?:0[1
 cases.push(async()=>{await wait(/Blower .*peak drag [1-9]/)})
 cases.push(async()=>{await p.keyboard.down('w');await wait(/ECU 1(?:0[5-9]|1[0-3])\.\d% · spark/);await p.keyboard.up('w')})
 cases.push(async()=>{await click('nos33');await p.keyboard.down('w');await wait(/N₂O flowing · 2\./);await p.keyboard.up('w')})
+cases.push(async()=>{await wait(/Fuel 3[45]\.\d+ L · [1-9]\d*\.\d+ mL used/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
