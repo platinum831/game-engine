@@ -128,6 +128,7 @@ export function open(driver){
  const action=(id,label,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=()=>{const s=driver();if(s?.m33)fn(s.m33,s)};hud.append(b)}
  if(driver().m33.c.nitrous)action('nos33','Arm / disarm N₂O',m=>m.armed=!m.armed)
  if(driver().m33.c.failure)action('oil33','Oil pressure fault',m=>m.oilFault=!m.oilFault)
+ if(driver().m33.c.gearDamage)action('chip33','Chip active tooth',(m,s)=>{if(m.gears?.[s.gear])m.gears[s.gear][m.tooth]=1})
  // actions
 }
 export function draw(s){
@@ -261,5 +262,24 @@ add('failure','Engine failure modes',[['oilLife','Dry bearing life · seconds',6
  m.seized=m.bearing>=1
  m.scale*=m.seized?0:(1-.65*m.bearing)*(1-.7*m.gasket)*m.pistons.reduce((a,p)=>a+1-(p.damage||0),0)/m.n
  m.log.failure=(m.seized?'Seized':dry?'Oil starvation':'Running')+' · bearing '+Math.round(m.bearing*100)+'% · gasket '+Math.round(m.gasket*100)+'% · failed pistons '+m.pistons.filter(p=>p.damage>=1).length
+})
+add('gearDamage','Gear tooth fatigue',[['teeth','Pinion teeth',23,10,70],['rating','Tooth load rating · Nm',520,60,3000]],(m,s,c)=>{
+ const count=Math.round(c.teeth)
+ m.gears??=s.ratios.map(()=>new Float64Array(count))
+ const teeth=m.gears[s.gear]
+ const travel=m.rpm/60*m.dt*count
+ let angle=m.shaftAngle||0
+ const stress=m.load*m.base*m.scale/c.rating
+ const cycles=Math.max(1,Math.ceil(travel))
+ let mesh=0
+ for(let i=0;i<cycles;i++){
+ angle=(angle+travel/cycles)%count
+ const j=Math.floor(angle)
+ teeth[j]=Math.min(1,teeth[j]+Math.max(0,stress-.5)**3*.0006*travel/cycles)
+ mesh+=teeth[j]>=1?0:1-.35*teeth[j]
+ }
+ m.tooth=Math.floor(angle);m.shaftAngle=angle
+ m.scale*=mesh/cycles
+ m.log.teeth='Gear '+(s.gear+1)+' · chipped '+teeth.filter(x=>x>=1).length+'/'+count+' · mesh '+Math.round(mesh/cycles*100)+'%'
 })
 // features
