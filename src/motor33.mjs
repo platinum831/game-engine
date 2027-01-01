@@ -128,4 +128,14 @@ add('firing','Firing order',[['order','Cylinder sequence','1-3-4-2']],m=>{
  m.scale*=clamp(1+.025*ripple/m.n,.9,1.1)
  m.log.firing='Order '+m.pistons.slice().sort((a,b)=>a.slot-b.slot).map(p=>p.i+1).join('-')+' · fires '+(m.events||0)+' · last '+(m.last||0)
 })
+function lift(angle,center,duration,max){
+ const distance=Math.abs((angle-center+1080)%720-360)
+ return distance<duration/2?max*Math.cos(distance*pi/duration)**2:0
+}
+add('cam','Cam lobe profile',[['duration','Duration · crank degrees',250,150,330],['lift','Peak lift · mm',10,3,18]],(m,s,c)=>{
+ const high=clamp(m.rpm/6500,0,1)
+ m.scale*=clamp(1+(c.duration-235)*(.0025*high-.0008)+(c.lift-9)*(.012+.012*high),.65,1.35)
+ for(const p of m.pistons)p.intake=lift(p.phase*720,470,c.duration,c.lift)
+ m.log.cam='Cam lift '+Math.max(...m.pistons.map(p=>p.intake)).toFixed(2)+' mm · '+c.duration+'°'
+})
 // features
