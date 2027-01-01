@@ -70,7 +70,14 @@ export function power(s,dt,base){
  p.stroke=(r.strokeMM||86)*.5*(1-Math.cos(p.angle))
  p.fire=p.phase<travel
  }
+ m.air=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(1+(s.boost||0))
+ m.target=14.7;m.fuel=m.air/m.target
  for(const f of m.active)f.run(m,s,c)
+ if(c.inject||c.carb||c.mixture||c.ecu){
+ m.afr=m.air/Math.max(1e-8,m.fuel)
+ const rich=clamp(m.afr/10,0,1),lean=clamp(14.7/m.afr,0,1)
+ m.scale*=rich*lean
+ }
  m.nm=clamp(m.base*m.scale,0,1e6)
  m.peak=Math.max(m.peak,m.nm*m.load)
  return m.nm
@@ -156,5 +163,12 @@ add('compression','Compression ratio',[['chamber','Clearance volume · cc per cy
 })
 add('displacement','Bore and stroke',[['bore','Bore · mm',90,45,145],['stroke','Stroke · mm',90,40,155]],m=>{
  m.log.size='Displacement '+(litres(m.r)*1000).toFixed(1)+' cc · '+m.n+' cylinders'
+})
+add('inject','Electronic injection',[['flow','Injector cc/min per cylinder',330,60,2000],['rail','Rail differential · bar',3,1,8]],(m,s,c)=>{
+ if(c.carb){m.log.inject='Injection bypassed · carb selected';return}
+ const capacity=c.flow*.745/60*Math.sqrt(c.rail/3)*m.n
+ const duty=clamp(m.air/(m.target*capacity),0,.95)
+ m.fuel=capacity*duty
+ m.log.inject='Injector pulse '+(120000/m.rpm*duty).toFixed(2)+' ms · '+(100*duty).toFixed(1)+'%'
 })
 // features

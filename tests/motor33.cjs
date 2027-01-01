@@ -18,6 +18,7 @@ cases.push(async()=>{await wait(/Cam lift [1-9].*250°/)})
 cases.push(async()=>{await wait(/Intake center 456\.0° · overlap 28\.0°/)})
 cases.push(async()=>{await wait(/Compression 10\.08:1/)})
 cases.push(async()=>{await wait(/Displacement 2290\.2 cc/)})
+cases.push(async()=>{await wait(/Injector pulse [1-9]/)})
 // cases
  for(const [i,test] of cases.entries()){
  if(process.argv[2]&&+process.argv[2]!==i+1)continue
