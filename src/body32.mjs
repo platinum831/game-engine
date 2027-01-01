@@ -249,4 +249,40 @@ feature('weak','Localized weakness',(s,d)=>{
  }
  d.stats.weak='Weak zone · '+n+' members'
 })
+feature('twist','Chassis torsion',(s,d)=>{
+ const shell=s.nodes.filter(u=>!u.n.hub&&!u.n.core32)
+ const stations=[]
+ for(const u of shell.sort((a,b)=>a.n.z-b.n.z)){
+ if(!stations.length||u.n.z-stations.at(-1)[0].n.z>.15)stations.push([])
+ stations.at(-1).push(u)
+ }
+ const rails=stations.map(row=>row.sort((a,b)=>a.n.x-b.n.x||a.n.y-b.n.y)).filter(row=>row.at(-1).n.x-row[0].n.x>.3).map(row=>[row[0],row.at(-1)])
+ const pairs=[]
+ for(let i=1;i<rails.length;i++){
+ const nodes=[...rails[i-1],...rails[i]]
+ const x=new V(),y=new V(),axis=new V(),normal=new V()
+ function angle(){
+ const [a,b,c,e]=nodes
+ x.subVectors(b.p,a.p).normalize();y.subVectors(e.p,c.p).normalize()
+ axis.addVectors(c.p,e.p).sub(a.p).sub(b.p).normalize()
+ return Math.atan2(normal.crossVectors(x,y).dot(axis),x.dot(y))
+ }
+ pairs.push({nodes,angle,rest:angle(),axis,x,y})
+ }
+ let peak=0
+ d.project.push(h=>{
+ for(const j of pairs){
+ const delta=j.angle()-j.rest
+ const twist=Math.atan2(Math.sin(delta),Math.cos(delta))
+ peak=Math.max(peak,Math.abs(twist))
+ const torque=clamp(twist*14000,-1800,1800)*h*h
+ for(const k of [0,2]){
+ const a=j.nodes[k],b=j.nodes[k+1]
+ const impulse=new V().crossVectors(j.axis,k?j.y:j.x).multiplyScalar((k?-1:1)*torque/Math.max(.3,a.p.distanceTo(b.p)))
+ a.p.addScaledVector(impulse,-a.w);b.p.addScaledVector(impulse,b.w)
+ }
+ }
+ })
+ d.draw.push(()=>d.stats.twist='Torsion spans '+pairs.length+' · peak '+(peak*180/Math.PI).toFixed(4)+'°')
+})
 // features
