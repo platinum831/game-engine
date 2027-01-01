@@ -48,6 +48,7 @@ export function attach(s,c){
  if(c.displacement){r.bore=c.bore;r.strokeMM=c.stroke}
  if(c.compression)r.compression=1+litres(r)*1000/(r.cylinders||4)/c.chamber
  if(c.turbo){r.induction='Turbo';r.boostLimit=c.boostBar;r.spoolTime=c.lag}
+ if(c.blower&&!c.turbo)r.induction='Naturally aspirated'
  // setup
  const n=r.cylinders||4
  const m=s.m33={c,r,n,active,phase:0,log:{},pistons:Array.from({length:n},(_,i)=>({i,slot:i})),cycles:0,peak:0}
@@ -80,6 +81,14 @@ export function power(s,dt,base){
  m.base=engineTorque(r,m.rpm)*density
  m.log.turbo='Turbo '+flow.toFixed(1)+' g/s · PR '+pr.toFixed(2)+' · '+Math.round(eff*100)+'%'
  m.density=density
+ }
+ if(c.blower){
+ const speed=m.rpm*c.pulley
+ const boost=Math.min(1.4,speed/12000*c.blowerBar)*m.load
+ m.density=(m.density??1)*(1+boost*.82)
+ const loss=litres(r)*boost*100000/1000/(4*pi*.72)
+ m.base=Math.max(0,m.base*(1+boost*.82)-loss)
+ m.log.blower='Blower '+Math.round(speed)+' rpm · peak drag '+(m.beltPeak=Math.max(m.beltPeak||0,loss)).toFixed(1)+' Nm'
  }
  m.air=litres(r)*1.184*m.rpm/120*(.08+.82*m.load)*(m.density??(1+(s.boost||0)))
  m.target=c.mixture?14.7+(c.fullAfr-14.7)*m.load:14.7;m.fuel=m.air/m.target
@@ -203,4 +212,5 @@ function interpolate(a,x){
 const map=[[.42,.55,.62,.61,.44],[.38,.67,.79,.71,.49],[.3,.52,.71,.64,.4]]
 function compressor(flow,boost){return interpolate(map.map(row=>interpolate(row,flow)),boost)}
 add('turbo','Turbo compressor map',[['mapFlow','Flow range · g/s',210,40,1200],['boostBar','Peak boost · bar',.85,.1,2.5],['lag','Spool time · s',.45,.05,3]],()=>{})
+add('blower','Belt-driven supercharger',[['pulley','Pulley ratio',2.2,1,5],['blowerBar','Boost at 12,000 rpm · bar',.9,.1,2]],()=>{})
 // features
