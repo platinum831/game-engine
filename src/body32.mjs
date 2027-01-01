@@ -52,6 +52,26 @@ export function prepare(r,c,point,link){
  }
  if(prev==null)throw Error('Chassis generation needs three shell nodes at a common longitudinal station.')
  }
+ if(c.ladder&&!r.nodes.some(n=>n.rail32)){
+ const shell=r.nodes.map((n,i)=>({n,i})).filter(a=>!a.n.hub&&!a.n.core32&&!a.n.mount)
+ const bounds=new T.Box3().setFromPoints(shell.map(a=>a.n))
+ const size=bounds.getSize(new V()),center=bounds.getCenter(new V())
+ if(size.x<.4||size.z<1)throw Error('Choose a wider and longer vehicle for ladder rails.')
+ let prev
+ for(let j=0;j<5;j++){
+ const row=[]
+ for(const side of [-1,1]){
+ const p=point(center.x+side*size.x*.28,bounds.min.y-.15,center.z+(j-2)*size.z*.2,12)
+ const i=r.nodes.push({...p,r:.045,rail32:true})-1
+ row.push(i)
+ const near=shell.slice().sort((a,b)=>new V().copy(p).distanceTo(a.n)-new V().copy(p).distanceTo(b.n))
+ for(const a of near.slice(0,3))r.beams.push({...link(i,a.i,'Brace'),mount32:true,k:370000,c:2000,limit:.55})
+ }
+ r.beams.push({...link(...row),rail32:true})
+ if(prev)for(const a of row)for(const b of prev)r.beams.push({...link(a,b),rail32:true})
+ prev=row
+ }
+ }
  // generation
 }
 let driver,save
@@ -284,5 +304,9 @@ feature('twist','Chassis torsion',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.twist='Torsion spans '+pairs.length+' · peak '+(peak*180/Math.PI).toFixed(4)+'°')
+})
+feature('ladder','Build ladder frame and isolators',(s,d)=>{
+ const mounts=s.beams.filter(b=>b.e.mount32)
+ d.draw.push(()=>d.stats.ladder='Ladder frame · '+mounts.filter(b=>!b.broken).length+' mounts intact')
 })
 // features
