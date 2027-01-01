@@ -167,4 +167,23 @@ feature('seams','Progressive seam separation',(s,d)=>{
  })
  d.draw.push(()=>d.stats.seams='Weld damage '+(100*peak).toFixed(3)+'% · separated '+spots.filter(b=>b.broken).length)
 })
+function panels(s){
+ const map=edges(s)
+ return s.skin.map(({a,b,c,triangle})=>({a,b,c,triangle,area:triangle.getArea(),links:[map.get(key(a.id,b.id)),map.get(key(b.id,c.id)),map.get(key(a.id,c.id))].filter(Boolean)}))
+}
+feature('thin','Permanent sheet thinning',(s,d)=>{
+ const faces=panels(s)
+ let min=1
+ d.after.push(()=>{
+ for(const f of faces){
+ if(f.area<1e-6||f.links.some(b=>b.broken))continue
+ const stretch=f.triangle.getArea()/f.area
+ if(stretch<=1.002)continue
+ const ratio=Math.max(.2,1.002/stretch)
+ min=Math.min(min,ratio)
+ for(const b of f.links)b.thickness32=Math.min(b.thickness32??1,ratio)
+ }
+ })
+ d.draw.push(()=>d.stats.thin='Minimum gauge '+min.toFixed(5)+' mm')
+})
 // features
