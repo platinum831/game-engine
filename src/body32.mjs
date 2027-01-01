@@ -346,6 +346,10 @@ function surfaceSkin(s,d){
  anchors[i]=anchor;if(anchor)bound++
  }
  const t=anchors[i];if(!t)return false
+ if(d.cfg.imported&&[key(t.a,t.b),key(t.a,t.c),key(t.b,t.c)].some(k=>s.broken.has(k))){
+ const id=t.w.x>=t.w.y&&t.w.x>=t.w.z?t.a:t.w.y>=t.w.z?t.b:t.c
+ p.sub(s.def.nodes[id]).applyQuaternion(s.rotation).add(pos[id]);return true
+ }
  tri.set(pos[t.a],pos[t.b],pos[t.c]);if(tri.getArea()<1e-7)return false
  axes()
  const rest=p.clone().applyQuaternion(s.rotation)
@@ -357,4 +361,10 @@ function surfaceSkin(s,d){
  d.draw.push(()=>d.stats.skin='Surface anchors '+bound+' · displacement '+((d.skinDelta||0)*1000).toFixed(2)+' mm')
 }
 feature('skin','Surface-frame mesh skinning',surfaceSkin)
+feature('imported','Fracture-aware GLB deformation',(s,d)=>{
+ surfaceSkin(s,d)
+ let meshes=0
+ s.mesh.traverse(m=>{if(m.userData.skinBound)meshes++})
+ d.stats.imported=meshes?'Deforming GLB parts '+meshes:'Bind a GLB in Frame Lab → Mesh binding'
+})
 // features

@@ -4,7 +4,7 @@
 
 Browse the 50 phases below. The [interactive roadmap](https://github.com/platinum831/game-engine/raw/refs/heads/main/roadmap.html?download=1) lets you filter entries and copy a Codex task for a feature or section. To run tasks directly on Windows, open **Relay-Roadmap.cmd** in your local checkout. [Launcher instructions](README.md#run-a-roadmap-task). Both public views are read-only.
 
-🟢 Available **582** ・ 🟡 Partial **16** ・ 🔵 Planned **368** ・ ⚪ Later **3**
+🟢 Available **583** ・ 🟡 Partial **16** ・ 🔵 Planned **367** ・ ⚪ Later **3**
 
 Partial means a narrower version exists. The 969 entries include overlapping goals and tools, so the counts measure entries rather than overall progress.
 
@@ -868,7 +868,7 @@ Phase 30 history covers scene checkpoints and Frame Lab drafts. Other tools can 
 | Body-on-frame construction | Professional soft-body vehicle simulation | 🟢 Available |
 | Unibody construction | Professional soft-body vehicle simulation | 🟢 Available |
 | Complete vehicle mesh skinning overhaul | Professional soft-body vehicle simulation | 🟢 Available |
-| Deformation of imported vehicle models | Professional soft-body vehicle simulation | 🔵 Planned |
+| Deformation of imported vehicle models | Professional soft-body vehicle simulation | 🟢 Available |
 | Accurate panel collision geometry | Professional soft-body vehicle simulation | 🔵 Planned |
 | Persistent dents and scratches | Professional soft-body vehicle simulation | 🔵 Planned |
 | Structural repair and straightening | Professional soft-body vehicle simulation | 🔵 Planned |
