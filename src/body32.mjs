@@ -89,6 +89,10 @@ export function open(cfg,getDriver,commit){
  if(cfg.persist)action('saveBody32','Keep damage',(s,d)=>{
  save(s,snapshot(s));d.stats.saved='Damage saved to scene'
  })
+ if(cfg.repair){
+ action('pull32','Straighten 50%',s=>repair(s,.5))
+ action('restore32','Full repair',s=>repair(s,1))
+ }
  // actions
 }
 function action(id,title,fn){
@@ -400,7 +404,7 @@ feature('precise','Deforming panel collision surfaces',(s,d)=>{
 })
 function snapshot(s){
  const inv=s.rotation.clone().invert()
- return {points:s.nodes.map(u=>u.p.clone().sub(s.mesh.position).applyQuaternion(inv).toArray()),marks:s.nodes.map(u=>u.scuff||0),links:s.beams.map(b=>[b.rest,b.broken]),ids:s.beams.map(b=>key(b.e.a,b.e.b))}
+ return {points:s.nodes.map(u=>u.p.clone().sub(s.mesh.position).applyQuaternion(inv).add(s.center).toArray()),marks:s.nodes.map(u=>u.scuff||0),links:s.beams.map(b=>[b.rest,b.broken]),ids:s.beams.map(b=>key(b.e.a,b.e.b))}
 }
 feature('persist','Keep dents and scratches',(s,d)=>{
  const a=s.obj.damage32
@@ -420,5 +424,25 @@ feature('persist','Keep dents and scratches',(s,d)=>{
  }
  })
  d.draw.push(()=>d.stats.marks='Scarred nodes '+s.nodes.filter(u=>u.scuff>0).length)
+})
+function repair(s,amount){
+ const d=s.body32
+ if(s.speed>1){d.stats.repair='Stop vehicle before repair';return}
+ for(const u of s.nodes){
+ const goal=new V().copy(u.n).sub(s.center).applyQuaternion(s.rotation).add(s.mesh.position)
+ u.p.lerp(goal,amount);u.old.copy(u.p);u.v.set(0,0,0);u.omega=0;u.scuff=(u.scuff||0)*(1-amount)
+ }
+ for(const b of s.beams){
+ b.rest+=(b.initial-b.rest)*amount;b.lambda=0;b.peak=0;b.strain=0
+ if(amount===1){
+ b.broken=false;b.fatigue=0;b.failure25=null;b.reason=null;b.thickness32=1;b.seam32=1
+ if(b.spot32){b.spot32.damage=0;b.spot32.peak=0}
+ }
+ }
+ if(amount===1){s.broken.clear();s.damage=0;s.rebuild32();if(d.cfg.persist)save(s,null)}
+ d.stats.repair=amount===1?'Structure repaired':'Straightened halfway'
+}
+feature('repair','Straightening and structural repair',(s,d)=>{
+ d.stats.repair='Repair below 3.6 km/h'
 })
 // features

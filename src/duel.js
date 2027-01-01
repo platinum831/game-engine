@@ -3149,7 +3149,7 @@ realism27.init(s,{g,wave,reset,groundInfo,stamp,repair:()=>{
  if(initialGame)initialGame=saved
  download(JSON.stringify(saved),'json')
 },rebuild:()=>components(s)})
-body32.attach(s,g.body32);if(s.body32?.restored)components(s)
+s.rebuild32=()=>components(s);body32.attach(s,g.body32);if(s.body32?.restored)components(s)
 fleet.push(s)
 }
 selectDriver(driverIndex)
